@@ -1,4 +1,42 @@
+# WeatherlyX — production-shaped docker-compose stack.
+#
+# Services and their compose profiles:
+#   - core (default)        : postgres, redis, migrate (one-shot), backend api, web
+#   - workers               : provider-health, alerts-ingest, push-fanout
+#   - proxy                 : caddy fronting backend + web
+#
+# Quick starts:
+#   docker compose up -d                       # postgres + redis + migrate + backend + web
+#   docker compose --profile workers up -d     # everything above + 3 BullMQ workers
+#   docker compose --profile proxy up -d       # add caddy on :8080
+#
+# Local dev overrides (hot reload, mounted source) live in docker-compose.dev.yml
+# and load when you run:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+x-backend-image: &backend-image
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: weatherlyx-backend:local
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://weatherlyx:weatherlyx@postgres:5432/weatherlyx
+    REDIS_URL: redis://redis:6379
+    NODE_ENV: production
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis:    { condition: service_healthy }
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
 services:
+  # ---------- data plane ----------
   postgres:
     image: postgis/postgis:16-3.4
     container_name: weatherlyx-postgres
@@ -11,7 +49,6 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/db/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U weatherlyx -d weatherlyx"]
       interval: 5s
@@ -33,21 +70,46 @@ services:
       timeout: 3s
       retries: 10
 
+  # ---------- one-shot DB migrator ----------
+  # Runs once on `up`, exits cleanly. Idempotent — replay-safe.
+  migrate:
+    <<: *backend-image
+    container_name: weatherlyx-migrate
+    command: ["migrate"]
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  # ---------- API server ----------
   backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+    <<: *backend-image
     container_name: weatherlyx-backend
-    restart: unless-stopped
+    command: ["api"]
+    ports:
+      - "4000:4000"
     depends_on:
       postgres: { condition: service_healthy }
       redis:    { condition: service_healthy }
-    env_file: .env
+      migrate:  { condition: service_completed_successfully }
+
+  # ---------- web (Next.js) ----------
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: weatherlyx-web:local
+    container_name: weatherlyx-web
+    restart: unless-stopped
     environment:
-      DATABASE_URL: postgres://weatherlyx:weatherlyx@postgres:5432/weatherlyx
-      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      PORT: "3000"
+      NEXT_PUBLIC_API_URL: http://backend:4000
+      NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:8080}
+      NEXT_PUBLIC_MAP_STYLE_URL: ${PUBLIC_MAP_STYLE_URL:-https://demotiles.maplibre.org/style.json}
+    depends_on:
+      backend: { condition: service_started }
     ports:
-      - "4000:4000"
+      - "3000:3000"
     read_only: true
     tmpfs:
       - /tmp:size=64m
@@ -55,6 +117,62 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # ---------- workers ----------
+  worker-health:
+    <<: *backend-image
+    container_name: weatherlyx-worker-health
+    command: ["worker-health"]
+    profiles: ["workers"]
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "provider-health.worker"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker-alerts:
+    <<: *backend-image
+    container_name: weatherlyx-worker-alerts
+    command: ["worker-alerts"]
+    profiles: ["workers"]
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "alerts-ingest.worker"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker-push:
+    <<: *backend-image
+    container_name: weatherlyx-worker-push
+    command: ["worker-push"]
+    profiles: ["workers"]
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "push-fanout.worker"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ---------- reverse proxy ----------
+  proxy:
+    image: caddy:2-alpine
+    container_name: weatherlyx-proxy
+    restart: unless-stopped
+    profiles: ["proxy"]
+    ports:
+      - "8080:8080"
+      - "8443:443"
+    environment:
+      WEB_HOST: ${WEB_HOST:-:8080}
+      ACME_EMAIL: ${ACME_EMAIL:-dev@weatherlyx.local}
+    volumes:
+      - ./infra/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      backend: { condition: service_started }
+      web:     { condition: service_started }
+
 volumes:
   pgdata:
   redisdata:
+  caddydata:
+  caddyconfig:

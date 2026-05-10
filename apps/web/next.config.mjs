@@ -10,9 +10,12 @@ const withNextIntl = createNextIntlPlugin('./i18n.ts');
  *   - PWA service worker (we hand-roll it in public/sw.js — see app/_lib/register-sw.tsx)
  *   - typed routes
  *   - workspace package transpile list
+ *   - standalone output so the production Docker image can ship a tiny self-contained
+ *     server bundle without node_modules at runtime
  */
 const nextConfig = {
   reactStrictMode: true,
+  output: 'standalone',
   experimental: {
     typedRoutes: true,
   },

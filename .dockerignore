@@ -1,0 +1,31 @@
+# Repo-root .dockerignore — applied to every build context that points at `.`
+.git
+.github
+.turbo
+.vscode
+.idea
+
+# generated dirs
+**/node_modules
+**/dist
+**/build
+**/.next
+**/coverage
+**/.dart_tool
+**/.flutter-plugins*
+
+# editor / OS
+**/*.log
+**/.DS_Store
+**/Thumbs.db
+
+# secrets — anything matching these never lands in an image layer
+.env
+.env.*.local
+secrets/
+*.pem
+*.key
+
+# we want compose / docs / etc. — explicitly NOT excluded
+!docker-compose*.yml
+!Dockerfile*

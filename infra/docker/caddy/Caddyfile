@@ -1,0 +1,36 @@
+{
+	# Auto-HTTPS comes "for free" with Caddy. Set ACME_EMAIL in env for
+	# production, or override the address block to a `:80` site on localhost.
+	email {$ACME_EMAIL:dev@weatherlyx.local}
+}
+
+# Default site — works for `localhost`, override `WEB_HOST` / `API_HOST`
+# for production deploys.
+{$WEB_HOST::8080} {
+	encode zstd gzip
+
+	# /v1/* hits the API directly (no rewrite), everything else hits Next.
+	@api path /v1/* /docs /docs/* /openapi.json
+	handle @api {
+		reverse_proxy backend:4000 {
+			# Trust hops from caddy back into the cluster only.
+			trusted_proxies private_ranges
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			trusted_proxies private_ranges
+		}
+	}
+
+	# Tighten edge headers — these complement the per-request CSP nonce
+	# emitted by Next.js middleware.
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Stripped because Next sets a per-request CSP itself.
+		-Server
+	}
+}

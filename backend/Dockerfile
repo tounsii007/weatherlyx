@@ -1,3 +1,16 @@
+# Multi-stage build for the NestJS backend.
+#
+# The same image is reused for three runtime modes — the difference is which
+# Node entrypoint the container starts:
+#   - default (CMD)               → API server (`dist/main.js`)
+#   - WORKER=health  (env)        → provider health worker
+#   - WORKER=alerts  (env)        → alerts ingest worker
+#   - WORKER=push    (env)        → push fanout worker
+#   - MIGRATE=true   (env)        → one-shot DB migration, then exit
+#
+# The dispatch happens in `docker-entrypoint.sh` so adding a new worker is a
+# single line in the case statement instead of a new image.
+
 # --- build stage ---
 FROM node:20-bookworm-slim AS build
 WORKDIR /repo
@@ -14,7 +27,7 @@ RUN pnpm install --frozen-lockfile
 COPY backend ./backend
 RUN pnpm --filter @weatherlyx/backend build
 
-# Prune dev deps for runtime
+# Prune dev deps and copy the dist output for runtime
 RUN pnpm --filter @weatherlyx/backend deploy --prod /pruned
 
 # --- runtime stage ---
@@ -23,11 +36,22 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NODE_OPTIONS=--enable-source-maps
 
-RUN groupadd -g 10001 app && useradd -u 10001 -g 10001 -m -s /usr/sbin/nologin app
+# tini gives us proper PID-1 signal handling so SIGTERM gracefully shuts the
+# Nest app, BullMQ workers and Postgres pool.
+RUN apt-get update && apt-get install -y --no-install-recommends tini \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd -g 10001 app && useradd -u 10001 -g 10001 -m -s /usr/sbin/nologin app
+
 COPY --from=build --chown=app:app /pruned ./
+COPY --chown=app:app backend/db/migrations ./db/migrations
+COPY --chown=app:app backend/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
+RUN chmod +x /usr/local/bin/docker-entrypoint
 
 USER app
 EXPOSE 4000
+
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:4000/v1/health').then(r=>r.ok?process.exit(0):process.exit(1))"
-CMD ["node", "dist/main.js"]
+  CMD node -e "if (process.env.WORKER) { process.exit(0); } else { fetch('http://127.0.0.1:4000/v1/health').then(r=>r.ok?process.exit(0):process.exit(1)).catch(()=>process.exit(1)); }"
+
+ENTRYPOINT ["tini", "--", "docker-entrypoint"]
+CMD ["api"]

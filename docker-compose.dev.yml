@@ -1,0 +1,43 @@
+# Local development overrides — applied on top of docker-compose.yml.
+#
+# What changes vs prod:
+#   - mount source so changes hot-reload without rebuilding the image
+#   - `pnpm dev` instead of the production node entrypoint
+#   - `read_only` filesystem disabled (Next/Nest write to .next, .turbo at dev)
+#   - bypass docker-entrypoint.sh dispatcher (we want literal pnpm)
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  backend:
+    build:
+      target: build           # stop after build stage so dev tools (tsx, pnpm) are present
+    entrypoint: []            # bypass tini+dispatcher so pnpm runs directly
+    command: ["pnpm", "--filter", "@weatherlyx/backend", "dev"]
+    working_dir: /repo
+    volumes:
+      - ./backend:/repo/backend:cached
+      - ./packages:/repo/packages:cached
+      - backend-node-modules:/repo/node_modules
+    read_only: false
+    tmpfs: []
+
+  web:
+    build:
+      target: build
+    entrypoint: []
+    command: ["pnpm", "--filter", "@weatherlyx/web", "dev"]
+    working_dir: /repo
+    volumes:
+      - ./apps/web:/repo/apps/web:cached
+      - ./packages:/repo/packages:cached
+      - web-node-modules:/repo/node_modules
+    read_only: false
+    tmpfs: []
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+
+volumes:
+  backend-node-modules:
+  web-node-modules:
