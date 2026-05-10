@@ -23,33 +23,31 @@ export class WeatherService {
   ) {}
 
   async getWeather(q: WeatherQueryDto): Promise<WeatherResponse> {
-    // 1. resolve place
     const place = q.placeId
       ? await this.locations.byId(q.placeId)
       : await this.locations.nearestOrSynthetic(q.lat!, q.lon!);
 
-    const units: Units = {
-      ...DEFAULT_UNITS_METRIC,
-      ...(q['units.temperature'] ? { temperature: q['units.temperature'] } : {}),
-      ...(q['units.wind']        ? { wind:        q['units.wind']        } : {}),
-      ...(q['units.precipitation'] ? { precipitation: q['units.precipitation'] } : {}),
-      ...(q['units.pressure']    ? { pressure:    q['units.pressure']    } : {}),
-      ...(q['units.distance']    ? { distance:    q['units.distance']    } : {}),
-    };
+    const units: Units = { ...DEFAULT_UNITS_METRIC, ...(q.units ?? {}) };
     const locale = (q.lang ?? 'en').slice(0, 5);
+    const ensemble = q.ensemble === true;
 
-    // 2. cache key — coords rounded to 3 decimals for hit rate (≈110m)
     const r3 = (n: number) => Math.round(n * 1000) / 1000;
-    const cacheKey = `wx:${r3(place.lat)}:${r3(place.lon)}:${units.temperature}:${units.wind}:${locale}`;
+    const cacheKey = `wx:${r3(place.lat)}:${r3(place.lon)}:${units.temperature}:${units.wind}:${locale}:${ensemble ? 'ens' : 'one'}`;
 
     const cached = await this.cache.get<WeatherResponse>(cacheKey);
     if (cached) {
-      cached.meta.ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(cached.current.observedAt).getTime()) / 1000));
+      cached.meta.ageSeconds = Math.max(
+        0,
+        Math.floor((Date.now() - new Date(cached.current.observedAt).getTime()) / 1000),
+      );
       return cached;
     }
 
-    // 3. provider call
-    const { data, chain, source } = await this.router.fetchWeather({
+    const fetcher = ensemble
+      ? this.router.fetchEnsemble.bind(this.router)
+      : this.router.fetchWeather.bind(this.router);
+
+    const { data, chain, source } = await fetcher({
       lat: place.lat,
       lon: place.lon,
       countryCode: place.countryCode,

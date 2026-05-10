@@ -32,4 +32,10 @@ export class LocationsController {
     }
     return this.svc.nearest(la, lo);
   }
+
+  @Get('top')
+  @ApiOperation({ summary: 'Top N most-populated places worldwide — used by web SSG' })
+  async top(@Query('limit') limit = '200') {
+    return this.svc.top(Math.min(20_000, Number(limit) || 200));
+  }
 }

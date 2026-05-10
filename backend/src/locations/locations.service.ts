@@ -134,6 +134,47 @@ export class LocationsService {
     };
   }
 
+  /**
+   * Top-N most-populated places worldwide. Cached for 24h; backs the web SSG
+   * `generateStaticParams` and the sitemap.
+   */
+  async top(limit: number): Promise<PlaceSuggestion[]> {
+    const cacheKey = `place:top:${limit}`;
+    const cached = await this.cache.get<PlaceSuggestion[]>(cacheKey);
+    if (cached) return cached;
+
+    const sql = this.db.query();
+    const rows = await sql<PlaceRow[]>`
+      SELECT p.id, p.name, p.ascii_name, p.country_code, c.name AS country,
+             p.admin1, p.admin2, p.population, p.feature_class, p.timezone,
+             ST_Y(p.geom::geometry) AS lat, ST_X(p.geom::geometry) AS lon,
+             p.popularity, p.names_i18n
+        FROM places p
+        LEFT JOIN countries c ON c.code = p.country_code
+       WHERE p.feature_class = 'P'
+         AND p.population IS NOT NULL
+       ORDER BY p.population DESC NULLS LAST
+       LIMIT ${limit}
+    `;
+    const result: PlaceSuggestion[] = rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      asciiName: r.ascii_name,
+      countryCode: r.country_code,
+      country: r.country,
+      admin1: r.admin1,
+      admin2: r.admin2,
+      population: r.population,
+      featureClass: r.feature_class,
+      timezone: r.timezone,
+      lat: r.lat,
+      lon: r.lon,
+      popularity: r.popularity,
+    }));
+    await this.cache.set(cacheKey, result, 86_400);
+    return result;
+  }
+
   /** When client supplies coords with no nearest in DB, return a synthetic place so weather still works. */
   async nearestOrSynthetic(lat: number, lon: number): Promise<PlaceSuggestion & { id: number }> {
     const found = await this.nearest(lat, lon);

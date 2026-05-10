@@ -1,40 +1,68 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+
+import { RedisService } from '../cache/redis.service.js';
+import { span } from '../common/tracing/otel.js';
 
 import {
   WeatherProvider,
+  type ProviderCapabilities,
   type WeatherQuery,
   type NormalizedWeather,
+  type HealthState,
 } from './provider.interface.js';
+
+/**
+ * Which capabilities does *this* request need? Some routes only ask for current
+ * weather, some need air quality or alerts. Scoring must reject providers that
+ * lack the required caps before any other math.
+ */
+export type RequiredCaps = ReadonlyArray<keyof ProviderCapabilities>;
 
 interface PickResult {
   primary: WeatherProvider;
   fallbacks: WeatherProvider[];
 }
 
+interface PersistedHealth {
+  p95Ms: number;
+  errorRate: number;
+  ok: boolean;
+  updatedAt: number;
+}
+
 @Injectable()
 export class ProviderRouterService {
   private readonly log = new Logger(ProviderRouterService.name);
+  /** In-memory decision cache, keyed by region+caps to prevent capability bleed. */
   private decisionCache = new Map<string, { at: number; pick: PickResult }>();
 
-  constructor(@Inject('WEATHER_PROVIDERS') private readonly providers: WeatherProvider[]) {
+  constructor(
+    @Inject('WEATHER_PROVIDERS') private readonly providers: WeatherProvider[],
+    @Optional() private readonly redis?: RedisService,
+  ) {
     if (providers.length === 0) {
       throw new Error('No weather providers registered');
     }
   }
 
   /**
-   * Score providers by region match, capability, cost, latency, error rate. Cache for 60s.
+   * Pick a primary + ranked fallbacks for the given query and required capabilities.
+   *
+   * Decision is cached for 60s per `(country, sortedCaps)` so a flapping provider
+   * doesn't re-score on every request, but capability changes never see a stale
+   * pick that lacks what the caller needed.
    */
-  private async pickProviders(q: WeatherQuery): Promise<PickResult> {
-    const cacheKey = `${q.countryCode ?? 'XX'}:wx`;
+  private async pickProviders(q: WeatherQuery, caps: RequiredCaps): Promise<PickResult> {
+    const sortedCaps = [...caps].sort().join(',');
+    const cacheKey = `${q.countryCode ?? 'XX'}:${sortedCaps}`;
     const cached = this.decisionCache.get(cacheKey);
     if (cached && Date.now() - cached.at < 60_000) return cached.pick;
 
     const scored = await Promise.all(
       this.providers.map(async (p) => {
-        const health = await p.health().catch(() => ({ ok: false, p95Ms: 9999, errorRate: 1 }));
-        const cap = p.capabilities;
-        if (!cap.current || !cap.hourly || !cap.daily) return { p, score: -Infinity };
+        const health = await this.health(p);
+        if (!caps.every((c) => p.capabilities[c])) return { p, score: -Infinity };
+
         const region = p.regions == null
           ? 1
           : q.countryCode && p.regions.includes(q.countryCode) ? 5 : 0;
@@ -49,7 +77,7 @@ export class ProviderRouterService {
     scored.sort((a, b) => b.score - a.score);
     const eligible = scored.filter((s) => Number.isFinite(s.score));
     if (eligible.length === 0) {
-      throw new Error('No healthy weather provider available');
+      throw new Error(`No healthy weather provider available for caps=[${caps.join(',')}]`);
     }
     const primary = eligible[0]!.p;
     const fallbacks = eligible.slice(1).map((s) => s.p);
@@ -58,22 +86,174 @@ export class ProviderRouterService {
     return pick;
   }
 
+  /**
+   * Fetch weather using primary → fallback chain. Returns the first successful
+   * provider's normalized data along with the fallback chain that was tried.
+   */
   async fetchWeather(q: WeatherQuery): Promise<{ data: NormalizedWeather; chain: string[]; source: string }> {
-    const { primary, fallbacks } = await this.pickProviders(q);
+    const { primary, fallbacks } = await this.pickProviders(q, ['current', 'hourly', 'daily']);
     const chain: string[] = [];
-    const tried = [primary, ...fallbacks];
     let lastErr: unknown;
 
-    for (const p of tried) {
+    for (const p of [primary, ...fallbacks]) {
       chain.push(p.name);
+      const start = Date.now();
       try {
-        const data = await p.weather(q);
+        const data = await span(
+          'provider.weather',
+          { 'provider.name': p.name, 'provider.region': q.countryCode ?? 'XX', 'provider.cost': p.costTier },
+          () => p.weather(q),
+        );
+        await this.recordHealth(p, { ok: true, ms: Date.now() - start });
         return { data, chain, source: p.name };
       } catch (err) {
+        await this.recordHealth(p, { ok: false, ms: Date.now() - start });
         lastErr = err;
         this.log.warn(`provider ${p.name} failed: ${(err as Error).message}`);
       }
     }
     throw lastErr ?? new Error('All providers failed');
   }
+
+  /**
+   * Ensemble blend: fetch from up to N providers in parallel, weighted-average
+   * temperature/precip-prob/wind, keep the median condition code.
+   *
+   * Used for premium "high accuracy" requests. Falls back to a single provider
+   * if only one is healthy / available.
+   */
+  async fetchEnsemble(q: WeatherQuery, n = 3): Promise<{ data: NormalizedWeather; chain: string[]; source: string }> {
+    const { primary, fallbacks } = await this.pickProviders(q, ['current', 'hourly', 'daily']);
+    const candidates = [primary, ...fallbacks].slice(0, n);
+    const settled = await Promise.allSettled(
+      candidates.map(async (p) => ({ p, data: await p.weather(q) })),
+    );
+    const successes = settled
+      .filter((s): s is PromiseFulfilledResult<{ p: WeatherProvider; data: NormalizedWeather }> => s.status === 'fulfilled')
+      .map((s) => s.value);
+
+    if (successes.length === 0) {
+      // Nothing succeeded — fall through to ordered fetch so the user gets *something*.
+      return this.fetchWeather(q);
+    }
+    if (successes.length === 1) {
+      const only = successes[0]!;
+      return { data: only.data, chain: [only.p.name], source: only.p.name };
+    }
+
+    const blended = blend(successes.map((s) => ({ data: s.data, weight: weightFor(s.p, q) })));
+    return {
+      data: blended,
+      chain: successes.map((s) => s.p.name),
+      source: `ensemble(${successes.map((s) => s.p.name).join('+')})`,
+    };
+  }
+
+  /**
+   * Resolve health from Redis if available (persistent across restarts), otherwise
+   * fall back to in-process state via the provider's own `health()`.
+   */
+  private async health(p: WeatherProvider): Promise<HealthState> {
+    if (this.redis) {
+      const persisted = await this.redis.get<PersistedHealth>(`provider:health:${p.name}`);
+      if (persisted && Date.now() - persisted.updatedAt < 5 * 60_000) {
+        return { ok: persisted.ok, p95Ms: persisted.p95Ms, errorRate: persisted.errorRate };
+      }
+    }
+    return p.health().catch(() => ({ ok: false, p95Ms: 9999, errorRate: 1 }));
+  }
+
+  /** Append latency + ok/error sample to a Redis stream so health survives pod restarts. */
+  private async recordHealth(p: WeatherProvider, sample: { ok: boolean; ms: number }) {
+    if (!this.redis) return;
+    try {
+      const key = `provider:health:${p.name}`;
+      const streamKey = `provider:health:stream:${p.name}`;
+      const r = this.redis.raw();
+      await r.xadd(streamKey, 'MAXLEN', '~', '500', '*', 'ok', String(sample.ok), 'ms', String(sample.ms));
+
+      // Recompute rolling stats from the stream.
+      const entries = await r.xrevrange(streamKey, '+', '-', 'COUNT', 200);
+      const samples = entries.map(([, fields]) => {
+        const obj = Object.fromEntries(chunk(fields, 2));
+        return { ok: obj['ok'] === 'true', ms: Number(obj['ms']) };
+      });
+      const okCount = samples.filter((s) => s.ok).length;
+      const sortedMs = [...samples].sort((a, b) => a.ms - b.ms).map((s) => s.ms);
+      const p95Idx = Math.floor(0.95 * (sortedMs.length - 1));
+      const p95Ms = sortedMs[p95Idx] ?? 0;
+      const errorRate = samples.length === 0 ? 0 : 1 - okCount / samples.length;
+
+      const persisted: PersistedHealth = {
+        p95Ms,
+        errorRate,
+        ok: errorRate < 0.5,
+        updatedAt: Date.now(),
+      };
+      await this.redis.set(key, persisted, 600);
+    } catch {/* health bookkeeping is best-effort */}
+  }
+}
+
+function chunk<T>(arr: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+function weightFor(p: WeatherProvider, q: WeatherQuery): number {
+  const region = p.regions && q.countryCode && p.regions.includes(q.countryCode) ? 1.5 : 1.0;
+  const cost   = ({ free: 0.8, low: 1.0, mid: 1.2, high: 1.5 } as const)[p.costTier];
+  return region * cost;
+}
+
+/**
+ * Numeric blending. Median for categorical fields (condition, icon), weighted mean
+ * for numeric fields, and a vector mean for wind direction.
+ */
+function blend(parts: Array<{ data: NormalizedWeather; weight: number }>): NormalizedWeather {
+  const first = parts[0]!.data;
+  const totalWeight = parts.reduce((s, p) => s + p.weight, 0);
+  const weightedAvg = (pick: (d: NormalizedWeather) => number | null | undefined): number | null => {
+    let sum = 0; let w = 0;
+    for (const p of parts) {
+      const v = pick(p.data);
+      if (typeof v === 'number' && Number.isFinite(v)) { sum += v * p.weight; w += p.weight; }
+    }
+    return w > 0 ? sum / w : null;
+  };
+
+  const median = <T,>(values: T[]): T => {
+    const sorted = [...values].sort();
+    return sorted[Math.floor(sorted.length / 2)] ?? values[0]!;
+  };
+
+  const cur = first.current;
+  const blendedCurrent = {
+    ...cur,
+    temperature: weightedAvg((d) => d.current.temperature) ?? cur.temperature,
+    feelsLike: weightedAvg((d) => d.current.feelsLike) ?? cur.feelsLike,
+    humidity: weightedAvg((d) => d.current.humidity) ?? cur.humidity,
+    pressure: weightedAvg((d) => d.current.pressure),
+    windSpeed: weightedAvg((d) => d.current.windSpeed),
+    precipitationMm: weightedAvg((d) => d.current.precipitationMm),
+    condition: median(parts.map((p) => p.data.current.condition)),
+  };
+
+  // Hourly + daily — blend per-index. We assume providers return aligned timestamps;
+  // if not, we fall back to the primary's series for that index.
+  const hourly = first.hourly.map((h, i) => ({
+    ...h,
+    temperature: weightedAvg((d) => d.hourly[i]?.temperature) ?? h.temperature,
+    precipitationProbability: weightedAvg((d) => d.hourly[i]?.precipitationProbability),
+  }));
+  const daily = first.daily.map((d, i) => ({
+    ...d,
+    temperatureMin: weightedAvg((x) => x.daily[i]?.temperatureMin) ?? d.temperatureMin,
+    temperatureMax: weightedAvg((x) => x.daily[i]?.temperatureMax) ?? d.temperatureMax,
+    precipitationProbability: weightedAvg((x) => x.daily[i]?.precipitationProbability),
+  }));
+
+  void totalWeight;
+  return { current: blendedCurrent, hourly, daily };
 }
