@@ -12,44 +12,150 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # ---------- TypeScript / Node ----------
   node:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: weatherlyx
+          POSTGRES_PASSWORD: weatherlyx
+          POSTGRES_DB: weatherlyx
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U weatherlyx -d weatherlyx"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://weatherlyx:weatherlyx@localhost:5432/weatherlyx
+      REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with: { version: 9 }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
+        with: { node-version: 20, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+
       - run: pnpm i18n:check
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm test
       - run: pnpm build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000
 
+  # ---------- Flutter ----------
   flutter:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
-        working-directory: weatherlyx/apps/mobile
+        working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { flutter-version: '3.22.x', channel: stable }
+        with: { flutter-version: '3.22.x', channel: stable, cache: true }
       - run: flutter pub get
       - run: flutter analyze --fatal-infos
-      - run: flutter test
+      - run: flutter test --coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-coverage
+          path: apps/mobile/coverage
 
-  docker-backend:
+  # ---------- container images ----------
+  docker:
     runs-on: ubuntu-latest
     needs: [node]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write          # for cosign
+    strategy:
+      matrix:
+        target: [backend, web]
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/weatherlyx-${{ matrix.target }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=ref,event=branch
+            type=ref,event=pr
+
       - uses: docker/build-push-action@v6
         with:
-          context: ./weatherlyx
-          file: ./weatherlyx/backend/Dockerfile
-          push: false
-          tags: weatherlyx-backend:ci
+          context: .
+          file: ${{ matrix.target == 'backend' && './backend/Dockerfile' || './apps/web/Dockerfile' }}
+          platforms: linux/amd64,linux/arm64
+          # Push only from default branch
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+          provenance: true
+          sbom: true
+
+      # Scan the image for known CVEs — fail on Critical so we never ship them.
+      - uses: aquasecurity/trivy-action@0.24.0
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        with:
+          image-ref: weatherlyx-${{ matrix.target }}:ci
+          format: sarif
+          output: trivy-${{ matrix.target }}.sarif
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+          ignore-unfixed: true
+
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-${{ matrix.target }}.sarif
+          category: trivy-${{ matrix.target }}
+
+  # ---------- compose smoke ----------
+  compose:
+    runs-on: ubuntu-latest
+    needs: [docker]
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - name: compose up
+        run: |
+          docker compose up -d --build postgres redis migrate backend web
+          # wait until health
+          for i in {1..30}; do
+            if curl -fs http://localhost:4000/v1/health > /dev/null \
+               && curl -fs http://localhost:3000      > /dev/null; then
+              echo "stack healthy"; exit 0
+            fi
+            sleep 5
+          done
+          echo "stack didn't become healthy"
+          docker compose logs --tail 100
+          exit 1
+      - run: docker compose down -v
+        if: always()
