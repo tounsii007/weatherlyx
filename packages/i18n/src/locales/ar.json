@@ -67,5 +67,8 @@
   "radar.layers.precipitation": "هطول",
   "radar.layers.clouds": "غيوم",
   "radar.layers.wind": "رياح",
-  "radar.layers.temperature": "حرارة"
+  "radar.layers.temperature": "حرارة",
+  "compare.empty": "أضف مكانين على الأقل للمقارنة.",
+  "common.search": "بحث",
+  "errors.tile": "البلاطات غير متاحة"
 }

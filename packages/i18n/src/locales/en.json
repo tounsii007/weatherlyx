@@ -67,5 +67,8 @@
   "radar.layers.precipitation": "Precipitation",
   "radar.layers.clouds": "Clouds",
   "radar.layers.wind": "Wind",
-  "radar.layers.temperature": "Temperature"
+  "radar.layers.temperature": "Temperature",
+  "compare.empty": "Add at least two places to compare them side by side.",
+  "common.search": "Search",
+  "errors.tile": "Map tiles unavailable"
 }

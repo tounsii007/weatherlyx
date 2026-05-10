@@ -3,9 +3,13 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { isRTL, SUPPORTED_LOCALES } from '@weatherlyx/shared';
 
 import { Providers } from '@/app/providers';
+import { RegisterSW } from '@/app/_lib/register-sw';
+
+const LOCALES = SUPPORTED_LOCALES;
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://weatherlyx.app';
 
 export function generateStaticParams() {
-  return SUPPORTED_LOCALES.map((locale) => ({ locale }));
+  return LOCALES.map((locale) => ({ locale }));
 }
 
 export default async function LocaleLayout({
@@ -22,11 +26,20 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} dir={isRTL(locale) ? 'rtl' : 'ltr'} suppressHydrationWarning>
+      <head>
+        {/* hreflang alternates so Google understands the locale variants compete on
+            the same query, not against each other. */}
+        {LOCALES.map((l) => (
+          <link key={l} rel="alternate" hrefLang={l} href={`${SITE}/${l}`} />
+        ))}
+        <link rel="alternate" hrefLang="x-default" href={`${SITE}/en`} />
+      </head>
       <body className="font-sans antialiased min-h-dvh">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers locale={locale} apiBaseUrl={apiBaseUrl}>
             {children}
           </Providers>
+          <RegisterSW />
         </NextIntlClientProvider>
       </body>
     </html>

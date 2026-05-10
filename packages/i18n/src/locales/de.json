@@ -67,5 +67,8 @@
   "radar.layers.precipitation": "Niederschlag",
   "radar.layers.clouds": "Wolken",
   "radar.layers.wind": "Wind",
-  "radar.layers.temperature": "Temperatur"
+  "radar.layers.temperature": "Temperatur",
+  "compare.empty": "Mindestens zwei Orte hinzufügen, um sie zu vergleichen.",
+  "common.search": "Suchen",
+  "errors.tile": "Kartenkacheln nicht verfügbar"
 }

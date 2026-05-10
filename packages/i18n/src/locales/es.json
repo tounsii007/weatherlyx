@@ -67,5 +67,8 @@
   "radar.layers.precipitation": "Precipitación",
   "radar.layers.clouds": "Nubes",
   "radar.layers.wind": "Viento",
-  "radar.layers.temperature": "Temperatura"
+  "radar.layers.temperature": "Temperatura",
+  "compare.empty": "Añade al menos dos lugares para compararlos.",
+  "common.search": "Buscar",
+  "errors.tile": "Mosaicos no disponibles"
 }

@@ -67,5 +67,8 @@
   "radar.layers.precipitation": "降水",
   "radar.layers.clouds": "云量",
   "radar.layers.wind": "风",
-  "radar.layers.temperature": "温度"
+  "radar.layers.temperature": "温度",
+  "compare.empty": "至少添加两个地点进行对比。",
+  "common.search": "搜索",
+  "errors.tile": "地图瓦片不可用"
 }

@@ -10,27 +10,44 @@ import { useUi } from '@/lib/store';
 import { CitySearchTrigger } from '@/components/CitySearchTrigger';
 import { AiSummaryCard } from '@/components/AiSummaryCard';
 
-export function HomeDashboard() {
+interface HomeDashboardProps {
+  /** Edge-geo hint from middleware (Cloudflare/Vercel headers). Lets us paint a
+   *  real forecast on the first SSR pass without a browser permission prompt. */
+  initialGeo?: { lat: number; lon: number; country?: string | null; timezone?: string | null } | null;
+}
+
+export function HomeDashboard({ initialGeo }: HomeDashboardProps) {
   const t = useTranslations();
   const api = useApi();
   const units = useUi((s) => s.units);
   const setGeo = useUi((s) => s.setGeo);
   const lastGeo = useUi((s) => s.lastGeo);
 
-  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(lastGeo ?? null);
+  // Priority: persisted user pick → edge-geo hint → null (waits for browser API)
+  const initial =
+    lastGeo
+      ? { lat: lastGeo.lat, lon: lastGeo.lon }
+      : initialGeo
+        ? { lat: initialGeo.lat, lon: initialGeo.lon }
+        : null;
+
+  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(initial);
 
   useEffect(() => {
     if (!('geolocation' in navigator)) return;
+    // Only ask the browser if we don't already have a usable location.
+    if (coords) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const c = { lat: pos.coords.latitude, lon: pos.coords.longitude };
         setCoords(c);
         setGeo(c.lat, c.lon);
       },
-      () => {/* permission denied — fall back to lastGeo or default city */},
+      () => {/* user said no — keep edge-geo or null */},
       { enableHighAccuracy: false, timeout: 6000, maximumAge: 5 * 60_000 },
     );
-  }, [setGeo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const wx = useWeather({
     client: api,

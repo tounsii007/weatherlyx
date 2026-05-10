@@ -67,5 +67,8 @@
   "radar.layers.precipitation": "Precipitazioni",
   "radar.layers.clouds": "Nuvole",
   "radar.layers.wind": "Vento",
-  "radar.layers.temperature": "Temperatura"
+  "radar.layers.temperature": "Temperatura",
+  "compare.empty": "Aggiungi almeno due luoghi per confrontarli.",
+  "common.search": "Cerca",
+  "errors.tile": "Tile non disponibili"
 }

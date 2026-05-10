@@ -67,5 +67,8 @@
   "radar.layers.precipitation": "Yağış",
   "radar.layers.clouds": "Bulutlar",
   "radar.layers.wind": "Rüzgar",
-  "radar.layers.temperature": "Sıcaklık"
+  "radar.layers.temperature": "Sıcaklık",
+  "compare.empty": "Karşılaştırmak için en az iki yer ekleyin.",
+  "common.search": "Ara",
+  "errors.tile": "Harita parçaları yok"
 }

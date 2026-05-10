@@ -67,5 +67,8 @@
   "radar.layers.precipitation": "वर्षा",
   "radar.layers.clouds": "बादल",
   "radar.layers.wind": "हवा",
-  "radar.layers.temperature": "तापमान"
+  "radar.layers.temperature": "तापमान",
+  "compare.empty": "तुलना के लिए कम से कम दो स्थान जोड़ें.",
+  "common.search": "खोजें",
+  "errors.tile": "टाइलें अनुपलब्ध"
 }
