@@ -1,0 +1,58 @@
+name: e2e
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'backend/**'
+      - '.github/workflows/e2e.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: weatherlyx
+          POSTGRES_PASSWORD: weatherlyx
+          POSTGRES_DB: weatherlyx
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U weatherlyx"
+          --health-interval 5s
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s
+    env:
+      DATABASE_URL: postgres://weatherlyx:weatherlyx@localhost:5432/weatherlyx
+      REDIS_URL: redis://localhost:6379
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @weatherlyx/backend run migrate
+      - name: start backend
+        run: pnpm --filter @weatherlyx/backend run start &
+      - run: pnpm --filter @weatherlyx/web build
+      - run: pnpm --filter @weatherlyx/web exec playwright install --with-deps chromium firefox
+      - run: pnpm --filter @weatherlyx/web run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
