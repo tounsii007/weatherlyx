@@ -1,0 +1,10 @@
+targets:
+  $default:
+    builders:
+      openapi_generator|openapi_generator:
+        generate_for:
+          - lib/data/generated/weatherly_api_client.dart
+        options:
+          additional_properties:
+            pubName: weatherlyx_openapi
+            serializationLibrary: json_serializable

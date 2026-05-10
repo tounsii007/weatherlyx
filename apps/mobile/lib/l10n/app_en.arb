@@ -1,0 +1,87 @@
+{
+  "@@locale": "en",
+  "appName": "WeatherlyX",
+  "appTagline": "Weather you can plan around",
+
+  "navHome": "Home",
+  "navRadar": "Radar",
+  "navFavorites": "Favorites",
+  "navCompare": "Compare",
+  "navSettings": "Settings",
+  "navPremium": "Premium",
+
+  "searchPlaceholder": "Search city, town, or postcode",
+  "searchEmpty": "No places match — try another spelling.",
+  "searchUseLocation": "Use my location",
+  "searchRecent": "Recent",
+
+  "weatherFeelsLike": "Feels like {value}",
+  "@weatherFeelsLike": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "weatherHumidity": "Humidity",
+  "weatherWind": "Wind",
+  "weatherGust": "Gust",
+  "weatherPressure": "Pressure",
+  "weatherVisibility": "Visibility",
+  "weatherUv": "UV index",
+  "weatherPrecipitation": "Precipitation",
+  "weatherPrecipitationChance": "{value}% chance of rain",
+  "@weatherPrecipitationChance": {
+    "placeholders": { "value": { "type": "int" } }
+  },
+  "weatherDewpoint": "Dew point",
+  "weatherCloudCover": "Cloud cover",
+  "weatherSunrise": "Sunrise",
+  "weatherSunset": "Sunset",
+  "weatherAirQuality": "Air quality",
+  "weatherPollen": "Pollen",
+  "weatherMoonPhase": "Moon phase",
+
+  "forecastHourly": "Next hours",
+  "forecastDaily": "{n}-day forecast",
+  "@forecastDaily": {
+    "placeholders": { "n": { "type": "int" } }
+  },
+  "forecastTomorrow": "Tomorrow",
+  "forecastToday": "Today",
+  "forecastNow": "Now",
+
+  "alertsHeading": "Active alerts",
+  "alertsNone": "No active warnings",
+
+  "aiSummaryTitle": "Today, in plain English",
+  "aiSummaryLoading": "Generating your summary…",
+  "aiSummaryRegenerate": "Regenerate",
+
+  "settingsUnitsTitle": "Units",
+  "settingsUnitsMetric": "Metric",
+  "settingsUnitsImperial": "Imperial",
+  "settingsLanguageTitle": "Language",
+  "settingsThemeTitle": "Appearance",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsNotificationsTitle": "Notifications",
+  "settingsAbout": "About",
+
+  "premiumTitle": "Go Premium",
+  "premiumCta": "Try free for 7 days",
+
+  "errorsGeneric": "Something went wrong. Please try again.",
+  "errorsOffline": "You're offline. Showing the last cached forecast.",
+  "errorsLocationDenied": "Location permission denied — search for a place instead.",
+  "commonRetry": "Retry",
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonSearch": "Search",
+
+  "compareTitle": "Compare",
+  "compareAddCity": "Add city",
+  "compareEmpty": "Add at least two places to compare them side by side.",
+
+  "offlineBannerStale": "Showing cached data from {minutes} min ago",
+  "@offlineBannerStale": {
+    "placeholders": { "minutes": { "type": "int" } }
+  }
+}

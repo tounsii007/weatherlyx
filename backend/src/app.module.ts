@@ -1,0 +1,38 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { TerminusModule } from '@nestjs/terminus';
+import { APP_GUARD } from '@nestjs/core';
+
+import { WeatherModule } from './weather/weather.module.js';
+import { ProvidersModule } from './providers/providers.module.js';
+import { LocationsModule } from './locations/locations.module.js';
+import { CacheModule } from './cache/cache.module.js';
+import { AlertsModule } from './alerts/alerts.module.js';
+import { AiModule } from './ai/ai.module.js';
+import { HealthModule } from './health/health.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { DbModule } from './db/db.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, cache: true, expandVariables: true }),
+    ThrottlerModule.forRoot([
+      { name: 'short',  ttl: 1_000,  limit: 5 },
+      { name: 'medium', ttl: 10_000, limit: 30 },
+      { name: 'long',   ttl: 60_000, limit: Number(process.env['RATELIMIT_ANON_PER_MIN'] ?? 60) },
+    ]),
+    TerminusModule,
+    DbModule,
+    CacheModule,
+    ProvidersModule,
+    LocationsModule,
+    WeatherModule,
+    AlertsModule,
+    AiModule,
+    AuthModule,
+    HealthModule,
+  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}

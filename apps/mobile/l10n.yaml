@@ -1,0 +1,22 @@
+# Configuration for `flutter gen-l10n`. Reads ARB files in lib/l10n/, emits AppLocalizations.
+# Keep `template-arb-file` aligned with the canonical English copy. Other locales must
+# match its key set — CI gate: `pnpm --filter @weatherlyx/i18n run check` mirrors this.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppL
+output-dir: lib/l10n/gen
+synthetic-package: false
+nullable-getter: false
+use-deferred-loading: false
+preferred-supported-locales:
+  - en
+  - de
+  - fr
+  - ar
+  - es
+  - it
+  - tr
+  - hi
+  - zh
+  - pt

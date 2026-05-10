@@ -1,0 +1,264 @@
+openapi: 3.1.0
+info:
+  title: WeatherlyX API
+  version: 1.0.0
+  description: |
+    Multi-provider weather aggregation, places, alerts, AI summaries.
+    This file is the source-of-truth for the mobile (Dart) and any future external clients.
+servers:
+  - url: https://api.weatherlyx.app/v1
+  - url: http://localhost:4000/v1
+
+paths:
+  /weather:
+    get:
+      operationId: getWeather
+      summary: Current + hourly + daily for lat/lon or place id
+      parameters:
+        - { in: query, name: lat,    schema: { type: number, format: double } }
+        - { in: query, name: lon,    schema: { type: number, format: double } }
+        - { in: query, name: placeId, schema: { type: integer } }
+        - { in: query, name: lang,   schema: { type: string } }
+        - { in: query, name: 'units.temperature', schema: { type: string, enum: [c, f] } }
+        - { in: query, name: 'units.wind',        schema: { type: string, enum: [kmh, ms, mph, kn, bft] } }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeatherResponse' }
+
+  /places/search:
+    get:
+      operationId: searchPlaces
+      parameters:
+        - { in: query, name: q,     required: true, schema: { type: string } }
+        - { in: query, name: lang,  schema: { type: string, default: en } }
+        - { in: query, name: limit, schema: { type: integer, default: 10, maximum: 20 } }
+        - { in: query, name: lat,   schema: { type: number, format: double } }
+        - { in: query, name: lon,   schema: { type: number, format: double } }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PlaceSuggestion' }
+
+  /places/nearby:
+    get:
+      operationId: nearbyPlace
+      parameters:
+        - { in: query, name: lat, required: true, schema: { type: number } }
+        - { in: query, name: lon, required: true, schema: { type: number } }
+      responses:
+        '200':
+          description: ok or null
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlaceSuggestion'
+                  - type: 'null'
+
+  /alerts:
+    get:
+      operationId: alertsAtPoint
+      parameters:
+        - { in: query, name: lat, required: true, schema: { type: number } }
+        - { in: query, name: lon, required: true, schema: { type: number } }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WeatherAlert' }
+
+  /ai/summary:
+    post:
+      operationId: aiSummary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [placeId, locale]
+              properties:
+                placeId:  { type: integer }
+                locale:   { type: string }
+                audience: { type: string, enum: [general, commute, family, outdoor] }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  text:        { type: string }
+                  ageSeconds:  { type: integer }
+
+  /me/push/subscribe:
+    post:
+      operationId: pushSubscribe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, platform]
+              properties:
+                token:    { type: string }
+                platform: { type: string, enum: [web, ios, android] }
+                placeId:  { type: integer }
+                types:    { type: array, items: { type: string } }
+      responses:
+        '204':
+          description: no content
+
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+components:
+  schemas:
+    WindDirection:
+      type: object
+      required: [degrees, cardinal]
+      properties:
+        degrees:  { type: integer, minimum: 0, maximum: 360 }
+        cardinal: { type: string }
+    CurrentWeather:
+      type: object
+      required: [observedAt, temperature, feelsLike, humidity, condition, icon, isDay]
+      properties:
+        observedAt:       { type: string, format: date-time }
+        temperature:      { type: number }
+        feelsLike:        { type: number }
+        humidity:         { type: number }
+        pressure:         { type: number, nullable: true }
+        dewPoint:         { type: number, nullable: true }
+        visibilityKm:     { type: number, nullable: true }
+        uvIndex:          { type: number, nullable: true }
+        cloudCover:       { type: number, nullable: true }
+        windSpeed:        { type: number, nullable: true }
+        windGust:         { type: number, nullable: true }
+        windDirection:
+          oneOf:
+            - $ref: '#/components/schemas/WindDirection'
+            - type: 'null'
+        precipitationMm:  { type: number, nullable: true }
+        snowMm:           { type: number, nullable: true }
+        condition:        { type: string }
+        icon:             { type: string }
+        isDay:            { type: boolean }
+    HourlyPoint:
+      type: object
+      required: [time, temperature, condition, icon, isDay]
+      properties:
+        time:                       { type: string, format: date-time }
+        temperature:                { type: number }
+        feelsLike:                  { type: number, nullable: true }
+        precipitationMm:            { type: number, nullable: true }
+        precipitationProbability:   { type: integer, nullable: true }
+        windSpeed:                  { type: number, nullable: true }
+        windGust:                   { type: number, nullable: true }
+        cloudCover:                 { type: number, nullable: true }
+        humidity:                   { type: number, nullable: true }
+        uvIndex:                    { type: number, nullable: true }
+        condition:                  { type: string }
+        icon:                       { type: string }
+        isDay:                      { type: boolean }
+    DailyPoint:
+      type: object
+      required: [date, temperatureMin, temperatureMax, condition, icon]
+      properties:
+        date:                       { type: string }
+        temperatureMin:             { type: number }
+        temperatureMax:             { type: number }
+        precipitationMm:            { type: number, nullable: true }
+        precipitationProbability:   { type: integer, nullable: true }
+        windSpeedMax:               { type: number, nullable: true }
+        uvIndexMax:                 { type: number, nullable: true }
+        sunrise:                    { type: string, format: date-time, nullable: true }
+        sunset:                     { type: string, format: date-time, nullable: true }
+        moonPhase:                  { type: number, nullable: true }
+        condition:                  { type: string }
+        icon:                       { type: string }
+        summary:                    { type: string, nullable: true }
+    PlaceRef:
+      type: object
+      required: [name, country, timezone, lat, lon]
+      properties:
+        id:           { type: integer, nullable: true }
+        name:         { type: string }
+        country:      { type: string }
+        countryCode:  { type: string, nullable: true }
+        admin1:       { type: string, nullable: true }
+        timezone:     { type: string }
+        lat:          { type: number }
+        lon:          { type: number }
+    SourceMeta:
+      type: object
+      required: [source, ageSeconds, stale]
+      properties:
+        source:        { type: string }
+        ageSeconds:    { type: integer }
+        stale:         { type: boolean }
+        fallbackChain: { type: array, items: { type: string } }
+    WeatherResponse:
+      type: object
+      required: [locale, place, current, hourly, daily, meta]
+      properties:
+        locale:  { type: string }
+        place:   { $ref: '#/components/schemas/PlaceRef' }
+        current: { $ref: '#/components/schemas/CurrentWeather' }
+        hourly:
+          type: array
+          items: { $ref: '#/components/schemas/HourlyPoint' }
+        daily:
+          type: array
+          items: { $ref: '#/components/schemas/DailyPoint' }
+        meta:    { $ref: '#/components/schemas/SourceMeta' }
+    PlaceSuggestion:
+      type: object
+      required: [id, name, asciiName, countryCode, country, timezone, lat, lon]
+      properties:
+        id:          { type: integer }
+        name:        { type: string }
+        asciiName:   { type: string }
+        countryCode: { type: string }
+        country:     { type: string }
+        admin1:      { type: string, nullable: true }
+        population:  { type: integer, nullable: true }
+        timezone:    { type: string }
+        lat:         { type: number }
+        lon:         { type: number }
+        distanceKm:  { type: number, nullable: true }
+    WeatherAlert:
+      type: object
+      required: [id, source, severity, category, certainty, startsAt, headline, body, areas]
+      properties:
+        id:        { type: string }
+        source:    { type: string }
+        severity:  { type: string, enum: [minor, moderate, severe, extreme, unknown] }
+        category:  { type: string }
+        certainty: { type: string, enum: [observed, likely, possible, unknown] }
+        startsAt:  { type: string, format: date-time }
+        endsAt:    { type: string, format: date-time, nullable: true }
+        headline:  { type: string }
+        body:      { type: string }
+        areas:
+          type: array
+          items: { type: string }

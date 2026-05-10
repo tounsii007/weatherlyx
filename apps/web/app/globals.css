@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: 222 47% 6%;
+    --fg: 210 40% 98%;
+    --muted: 215 16% 25%;
+    --muted-fg: 215 20% 65%;
+    --card: 222 35% 12%;
+    --card-fg: 210 40% 98%;
+    --border: 215 22% 20%;
+    --primary: 210 100% 60%;
+    --primary-fg: 222 47% 6%;
+    --accent: 199 89% 60%;
+    --danger: 0 72% 60%;
+    --warning: 38 95% 58%;
+    --success: 142 70% 45%;
+  }
+  .light {
+    --bg: 210 40% 98%;
+    --fg: 222 47% 11%;
+    --muted: 210 16% 90%;
+    --muted-fg: 215 16% 45%;
+    --card: 0 0% 100%;
+    --card-fg: 222 47% 11%;
+    --border: 215 16% 84%;
+  }
+  html, body { background: hsl(var(--bg)); color: hsl(var(--fg)); }
+  body { font-feature-settings: "ss01", "cv05", "cv10"; }
+}
+
+@layer utilities {
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .scrollbar-none { scrollbar-width: none; }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "weatherlyx",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Globally-competitive modern weather product (web + mobile + API)",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.10.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml}\"",
+    "i18n:check": "node packages/i18n/scripts/check.mjs",
+    "places:import": "pnpm --filter @weatherlyx/backend run places:import"
+  },
+  "devDependencies": {
+    "@weatherlyx/config": "workspace:*",
+    "prettier": "3.3.3",
+    "turbo": "2.1.3",
+    "typescript": "5.5.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "react": "19.0.0",
+      "react-dom": "19.0.0"
+    }
+  }
+}

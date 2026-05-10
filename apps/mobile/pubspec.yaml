@@ -1,0 +1,82 @@
+name: weatherlyx
+description: WeatherlyX — globally-competitive weather, native iOS + Android.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.5.0
+  flutter: ^3.22.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # state + DI
+  flutter_riverpod: ^2.5.1
+  riverpod_annotation: ^2.3.5
+
+  # data
+  dio: ^5.7.0
+  freezed_annotation: ^2.4.4
+  json_annotation: ^4.9.0
+
+  # storage / offline
+  sqflite: ^2.3.3+1
+  path: ^1.9.0
+  path_provider: ^2.1.4
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.2
+
+  # ui / motion
+  go_router: ^14.6.2
+  rive: ^0.13.13
+  flutter_animate: ^4.5.0
+  flutter_svg: ^2.0.10+1
+  cached_network_image: ^3.4.1
+
+  # maps
+  maplibre_gl: ^0.20.0
+
+  # location + permissions
+  geolocator: ^13.0.1
+  permission_handler: ^11.3.1
+
+  # firebase + push + integrity
+  firebase_core: ^3.6.0
+  firebase_messaging: ^15.1.3
+  firebase_app_check: ^0.3.1+5
+  flutter_local_notifications: ^17.2.3
+
+  # i18n + dates
+  intl: ^0.19.0
+  timezone: ^0.9.4
+
+  # misc
+  cupertino_icons: ^1.0.8
+  package_info_plus: ^8.0.2
+  connectivity_plus: ^6.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  build_runner: ^2.4.13
+  freezed: ^2.5.7
+  json_serializable: ^6.8.0
+  riverpod_generator: ^2.4.3
+  custom_lint: ^0.6.7
+  riverpod_lint: ^2.3.13
+  openapi_generator: ^5.0.4
+  openapi_generator_annotations: ^5.0.4
+  mocktail: ^1.0.4
+  golden_toolkit: ^0.15.0
+
+flutter:
+  uses-material-design: true
+  generate: true # enables flutter gen-l10n
+  assets:
+    - assets/rive/
+    - assets/lottie/
+    - assets/icons/

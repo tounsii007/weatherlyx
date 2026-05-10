@@ -1,0 +1,75 @@
+{
+  "@@locale": "de",
+  "appName": "WeatherlyX",
+  "appTagline": "Wetter, mit dem du planen kannst",
+
+  "navHome": "Start",
+  "navRadar": "Radar",
+  "navFavorites": "Favoriten",
+  "navCompare": "Vergleichen",
+  "navSettings": "Einstellungen",
+  "navPremium": "Premium",
+
+  "searchPlaceholder": "Stadt, Ort oder PLZ suchen",
+  "searchEmpty": "Kein Ort gefunden — andere Schreibweise probieren.",
+  "searchUseLocation": "Meinen Standort verwenden",
+  "searchRecent": "Zuletzt",
+
+  "weatherFeelsLike": "Gefühlt {value}",
+  "weatherHumidity": "Luftfeuchte",
+  "weatherWind": "Wind",
+  "weatherGust": "Böen",
+  "weatherPressure": "Luftdruck",
+  "weatherVisibility": "Sichtweite",
+  "weatherUv": "UV-Index",
+  "weatherPrecipitation": "Niederschlag",
+  "weatherPrecipitationChance": "{value} % Regenwahrscheinlichkeit",
+  "weatherDewpoint": "Taupunkt",
+  "weatherCloudCover": "Bewölkung",
+  "weatherSunrise": "Sonnenaufgang",
+  "weatherSunset": "Sonnenuntergang",
+  "weatherAirQuality": "Luftqualität",
+  "weatherPollen": "Pollen",
+  "weatherMoonPhase": "Mondphase",
+
+  "forecastHourly": "Nächste Stunden",
+  "forecastDaily": "{n}-Tage-Vorhersage",
+  "forecastTomorrow": "Morgen",
+  "forecastToday": "Heute",
+  "forecastNow": "Jetzt",
+
+  "alertsHeading": "Aktive Warnungen",
+  "alertsNone": "Keine aktiven Warnungen",
+
+  "aiSummaryTitle": "Heute, kurz erklärt",
+  "aiSummaryLoading": "Zusammenfassung wird erstellt…",
+  "aiSummaryRegenerate": "Neu generieren",
+
+  "settingsUnitsTitle": "Einheiten",
+  "settingsUnitsMetric": "Metrisch",
+  "settingsUnitsImperial": "Imperial",
+  "settingsLanguageTitle": "Sprache",
+  "settingsThemeTitle": "Erscheinungsbild",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Hell",
+  "settingsThemeDark": "Dunkel",
+  "settingsNotificationsTitle": "Benachrichtigungen",
+  "settingsAbout": "Über",
+
+  "premiumTitle": "Premium freischalten",
+  "premiumCta": "7 Tage kostenlos testen",
+
+  "errorsGeneric": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+  "errorsOffline": "Du bist offline. Zeige zuletzt gespeicherte Vorhersage.",
+  "errorsLocationDenied": "Standortzugriff verweigert — bitte einen Ort suchen.",
+  "commonRetry": "Erneut versuchen",
+  "commonCancel": "Abbrechen",
+  "commonSave": "Speichern",
+  "commonSearch": "Suchen",
+
+  "compareTitle": "Vergleich",
+  "compareAddCity": "Stadt hinzufügen",
+  "compareEmpty": "Mindestens zwei Orte hinzufügen, um sie zu vergleichen.",
+
+  "offlineBannerStale": "Zeige zwischengespeicherte Daten von vor {minutes} Min."
+}

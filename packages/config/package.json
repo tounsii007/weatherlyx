@@ -1,0 +1,15 @@
+{
+  "name": "@weatherlyx/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    "./eslint": "./eslint/index.js",
+    "./typescript/base": "./typescript/base.json",
+    "./typescript/nextjs": "./typescript/nextjs.json",
+    "./typescript/node": "./typescript/node.json",
+    "./tailwind": "./tailwind/index.js",
+    "./tailwind/tokens": "./tailwind/tokens.js"
+  }
+}

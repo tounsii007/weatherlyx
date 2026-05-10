@@ -1,0 +1,126 @@
+import { z } from 'zod';
+import { UnitsSchema } from './units';
+
+/**
+ * Canonical, provider-agnostic weather schema. Every adapter normalizes into this.
+ * Keep numeric fields nullable when a provider may not deliver them — never invent values.
+ */
+
+export const WindDirectionSchema = z.object({
+  degrees: z.number().min(0).max(360),
+  cardinal: z.enum([
+    'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+    'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW',
+  ]),
+});
+
+export const WeatherConditionCodeSchema = z.enum([
+  'clear-day',
+  'clear-night',
+  'partly-cloudy-day',
+  'partly-cloudy-night',
+  'cloudy',
+  'overcast',
+  'fog',
+  'drizzle',
+  'rain',
+  'heavy-rain',
+  'sleet',
+  'snow',
+  'heavy-snow',
+  'thunderstorm',
+  'thunderstorm-rain',
+  'hail',
+  'tornado',
+  'hurricane',
+  'wind',
+  'dust',
+  'haze',
+  'unknown',
+]);
+export type WeatherConditionCode = z.infer<typeof WeatherConditionCodeSchema>;
+
+export const CurrentWeatherSchema = z.object({
+  observedAt: z.string().datetime(),
+  temperature: z.number(),
+  feelsLike: z.number(),
+  humidity: z.number().min(0).max(100),
+  pressure: z.number().nullable(),
+  dewPoint: z.number().nullable(),
+  visibilityKm: z.number().nullable(),
+  uvIndex: z.number().nullable(),
+  cloudCover: z.number().min(0).max(100).nullable(),
+  windSpeed: z.number().nullable(),
+  windGust: z.number().nullable(),
+  windDirection: WindDirectionSchema.nullable(),
+  precipitationMm: z.number().nullable(),
+  snowMm: z.number().nullable(),
+  condition: WeatherConditionCodeSchema,
+  icon: z.string(),
+  isDay: z.boolean(),
+});
+
+export const HourlyPointSchema = z.object({
+  time: z.string().datetime(),
+  temperature: z.number(),
+  feelsLike: z.number().nullable(),
+  precipitationMm: z.number().nullable(),
+  precipitationProbability: z.number().min(0).max(100).nullable(),
+  windSpeed: z.number().nullable(),
+  windGust: z.number().nullable(),
+  cloudCover: z.number().min(0).max(100).nullable(),
+  humidity: z.number().min(0).max(100).nullable(),
+  uvIndex: z.number().nullable(),
+  condition: WeatherConditionCodeSchema,
+  icon: z.string(),
+  isDay: z.boolean(),
+});
+
+export const DailyPointSchema = z.object({
+  date: z.string(), // YYYY-MM-DD
+  temperatureMin: z.number(),
+  temperatureMax: z.number(),
+  precipitationMm: z.number().nullable(),
+  precipitationProbability: z.number().min(0).max(100).nullable(),
+  windSpeedMax: z.number().nullable(),
+  uvIndexMax: z.number().nullable(),
+  sunrise: z.string().datetime().nullable(),
+  sunset: z.string().datetime().nullable(),
+  moonPhase: z.number().min(0).max(1).nullable(),
+  condition: WeatherConditionCodeSchema,
+  icon: z.string(),
+  summary: z.string().nullable(),
+});
+
+export const SourceMetaSchema = z.object({
+  source: z.string(),                // provider name
+  ageSeconds: z.number().nonnegative(),
+  stale: z.boolean(),
+  fallbackChain: z.array(z.string()).default([]),
+});
+
+export const WeatherResponseSchema = z.object({
+  units: UnitsSchema,
+  locale: z.string(),
+  place: z.object({
+    id: z.union([z.number(), z.string()]).nullable(),
+    name: z.string(),
+    country: z.string(),
+    countryCode: z.string().length(2).nullable(),
+    admin1: z.string().nullable(),
+    timezone: z.string(),
+    lat: z.number(),
+    lon: z.number(),
+  }),
+  current: CurrentWeatherSchema,
+  hourly: z.array(HourlyPointSchema),
+  daily: z.array(DailyPointSchema),
+  meta: SourceMetaSchema,
+});
+
+export type CurrentWeather = z.infer<typeof CurrentWeatherSchema>;
+export type HourlyPoint = z.infer<typeof HourlyPointSchema>;
+export type DailyPoint = z.infer<typeof DailyPointSchema>;
+export type WeatherResponse = z.infer<typeof WeatherResponseSchema>;
+export type WindDirection = z.infer<typeof WindDirectionSchema>;
+export type SourceMeta = z.infer<typeof SourceMetaSchema>;

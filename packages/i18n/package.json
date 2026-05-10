@@ -1,0 +1,25 @@
+{
+  "name": "@weatherlyx/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./locales/*.json": "./src/locales/*.json"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check.mjs",
+    "sync:flutter": "node scripts/sync-flutter-arb.mjs"
+  },
+  "dependencies": {
+    "@weatherlyx/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@weatherlyx/config": "workspace:*",
+    "typescript": "5.5.4"
+  }
+}
