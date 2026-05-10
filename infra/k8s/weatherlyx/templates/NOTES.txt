@@ -1,0 +1,24 @@
+WeatherlyX deployed.
+
+  Release:    {{ .Release.Name }}
+  Namespace:  {{ .Release.Namespace }}
+  Chart:      {{ .Chart.Name }}-{{ .Chart.Version }}
+  AppVersion: {{ .Chart.AppVersion }}
+
+Watch the rollout:
+
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "weatherlyx.fullname" . }}-backend
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "weatherlyx.fullname" . }}-web
+
+{{- if .Values.ingress.enabled }}
+
+Public URLs:
+{{- range .Values.ingress.hosts }}
+  https://{{ .host }}
+{{- end }}
+{{- end }}
+
+Required secret '{{ .Values.secretsRef.name }}' must include:
+  DATABASE_URL, REDIS_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET
+  (optional) ANTHROPIC_API_KEY, OPENWEATHERMAP_KEY, WEATHERAPI_KEY,
+            VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, FCM_PRIVATE_KEY.

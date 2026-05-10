@@ -1,0 +1,23 @@
+# Staging-specific overlay — apply with `helm upgrade -f values.staging.yaml`.
+global:
+  imageTag: "main"
+backend:
+  replicaCount: 2
+  hpa: { minReplicas: 2, maxReplicas: 4 }
+web:
+  replicaCount: 2
+  hpa: { minReplicas: 2, maxReplicas: 4 }
+workers:
+  health: { replicaCount: 1 }
+  alerts: { replicaCount: 1 }
+  push:   { replicaCount: 1 }
+ingress:
+  hosts:
+    - host: staging.weatherlyx.app
+      paths:
+        - { path: /v1, pathType: Prefix, service: backend }
+        - { path: /docs, pathType: Prefix, service: backend }
+        - { path: /,   pathType: Prefix, service: web }
+  tls:
+    - hosts: [staging.weatherlyx.app]
+      secretName: weatherlyx-staging-tls

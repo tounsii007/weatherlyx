@@ -1,0 +1,13 @@
+apiVersion: v2
+name: weatherlyx
+description: WeatherlyX — globally-competitive weather product. Web + Backend + Workers + Ingress.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords: [weather, forecast, pwa, multi-region]
+home: https://weatherlyx.app
+sources:
+  - https://github.com/weatherlyx/weatherlyx
+maintainers:
+  - name: weatherlyx
+icon: https://weatherlyx.app/icons/icon-512.png

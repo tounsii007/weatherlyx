@@ -1,0 +1,170 @@
+# WeatherlyX umbrella chart values.
+#
+# Five workload kinds:
+#   - backend       (API server, Deployment + HPA)
+#   - web           (Next.js, Deployment + HPA)
+#   - workerHealth, workerAlerts, workerPush  (BullMQ consumers, Deployments)
+#
+# Postgres and Redis are EXTERNAL — provided as URLs via a sealed Secret.
+# In-cluster databases are not recommended for prod (use Neon / Upstash etc.).
+
+global:
+  imageRegistry: ghcr.io
+  imageRepository: weatherlyx
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: []
+  # Image tag override — defaults to .Chart.AppVersion
+  imageTag: ""
+  # Comma-separated CIDR list passed as TRUSTED_PROXIES (Cloudflare / private LAN)
+  trustedProxies: "cloudflare"
+
+# Service account used by all workloads. Bind it to IRSA / Workload Identity
+# externally to grant cloud-API access without baking keys into env vars.
+serviceAccount:
+  create: true
+  name: weatherlyx
+  annotations: {}
+
+# Sealed/external secret with sensitive env. Render with sops or sealed-secrets.
+secretsRef:
+  # Existing secret name. Required keys:
+  #   DATABASE_URL, REDIS_URL,
+  #   JWT_ACCESS_SECRET, JWT_REFRESH_SECRET,
+  #   ANTHROPIC_API_KEY, OPENWEATHERMAP_KEY (optional), WEATHERAPI_KEY (optional),
+  #   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (worker-push only),
+  #   FCM_PRIVATE_KEY (worker-push only)
+  name: weatherlyx-secrets
+
+backend:
+  enabled: true
+  image: weatherlyx-backend
+  replicaCount: 3
+  port: 4000
+  resources:
+    requests: { cpu: 200m, memory: 256Mi }
+    limits:   { cpu: 1500m, memory: 768Mi }
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 12
+    targetCpuPercent: 70
+  service:
+    type: ClusterIP
+  env:
+    PORT: "4000"
+    LOG_LEVEL: "info"
+    RATELIMIT_ANON_PER_MIN: "60"
+    RATELIMIT_USER_PER_MIN: "600"
+    RATELIMIT_PREMIUM_PER_MIN: "3000"
+  livenessProbe:
+    httpGet: { path: /v1/health, port: 4000 }
+    initialDelaySeconds: 10
+    periodSeconds: 30
+  readinessProbe:
+    httpGet: { path: /v1/health, port: 4000 }
+    initialDelaySeconds: 5
+    periodSeconds: 5
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+
+web:
+  enabled: true
+  image: weatherlyx-web
+  replicaCount: 2
+  port: 3000
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits:   { cpu: 1000m, memory: 768Mi }
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCpuPercent: 70
+  env:
+    NODE_ENV: production
+    PORT: "3000"
+  # NEXT_PUBLIC_* baked into the image at build time; provide build-time overrides via CI
+
+workers:
+  health:
+    enabled: true
+    image: weatherlyx-backend
+    command: ["worker-health"]
+    replicaCount: 1
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits:   { cpu: 500m, memory: 256Mi }
+  alerts:
+    enabled: true
+    image: weatherlyx-backend
+    command: ["worker-alerts"]
+    replicaCount: 1
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits:   { cpu: 750m, memory: 512Mi }
+  push:
+    enabled: true
+    image: weatherlyx-backend
+    command: ["worker-push"]
+    replicaCount: 1
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits:   { cpu: 500m, memory: 256Mi }
+
+# One-shot migration Job that runs before app workloads receive traffic.
+# Uses Helm hooks (pre-install + pre-upgrade) so it's automatic.
+migrate:
+  enabled: true
+  image: weatherlyx-backend
+  command: ["migrate"]
+  backoffLimit: 2
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits:   { cpu: 500m, memory: 512Mi }
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: 64k
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+    nginx.ingress.kubernetes.io/limit-rps: "10"
+  hosts:
+    - host: weatherlyx.app
+      paths:
+        - path: /v1
+          pathType: Prefix
+          service: backend
+        - path: /docs
+          pathType: Prefix
+          service: backend
+        - path: /
+          pathType: Prefix
+          service: web
+  tls:
+    - hosts: [weatherlyx.app]
+      secretName: weatherlyx-tls
+
+# OTel collector connection — leave blank to disable tracing
+otel:
+  endpoint: ""
+  serviceName: weatherlyx-backend
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile: { type: RuntimeDefault }
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: [ALL] }
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

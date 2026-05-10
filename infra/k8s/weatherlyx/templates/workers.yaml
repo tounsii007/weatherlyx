@@ -1,0 +1,54 @@
+{{- range $name, $worker := .Values.workers }}
+{{- if $worker.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "weatherlyx.fullname" $ }}-worker-{{ $name }}
+  labels:
+    {{- include "weatherlyx.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker-{{ $name }}
+spec:
+  replicas: {{ $worker.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "weatherlyx.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: worker-{{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "weatherlyx.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: worker-{{ $name }}
+    spec:
+      serviceAccountName: {{ $.Values.serviceAccount.name | default (include "weatherlyx.fullname" $) }}
+      securityContext: {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      {{- with $.Values.global.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: worker
+          image: {{ include "weatherlyx.image" (dict "root" $ "image" $worker.image) }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          securityContext: {{- toYaml $.Values.securityContext | nindent 12 }}
+          args: {{- toYaml $worker.command | nindent 12 }}
+          envFrom:
+            - secretRef:
+                name: {{ $.Values.secretsRef.name }}
+          env:
+            {{- if $.Values.otel.endpoint }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ $.Values.otel.endpoint | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: weatherlyx-worker-{{ $name }}
+            {{- end }}
+          resources: {{- toYaml $worker.resources | nindent 12 }}
+          # No HTTP probes; we treat the container as "alive" if the process is up
+          # and BullMQ is healthy. A separate /healthz sidecar could expose this,
+          # but the simplest reliable check is the process itself + restartPolicy.
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+{{- end }}
+{{- end }}
