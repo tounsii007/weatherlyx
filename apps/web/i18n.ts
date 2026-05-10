@@ -1,14 +1,35 @@
 import { getRequestConfig } from 'next-intl/server';
+import { headers } from 'next/headers';
 import { messages, negotiateLocale, type SupportedLocale } from '@weatherlyx/i18n';
 
 export const locales: SupportedLocale[] = ['en','de','fr','ar','es','it','tr','hi','zh','pt'];
 export const defaultLocale: SupportedLocale = 'en';
 
+/**
+ * Per-request next-intl config.
+ *
+ * Timezone resolution priority:
+ *   1. `x-weatherlyx-tz` header (set by route handlers / RSC code that knows the place)
+ *   2. `cf-timezone` (Cloudflare edge hint)
+ *   3. UTC fallback — surfaced clearly so we never show a misleading "local time"
+ *      against a place we couldn't geo-resolve.
+ *
+ * Components rendering forecast hours/sunrise should usually pass the place's IANA
+ * zone explicitly via `Intl.DateTimeFormat({ timeZone })` — this default is just the
+ * fallback for top-level layouts and SSR errors.
+ */
 export default getRequestConfig(async ({ locale }) => {
   const negotiated = negotiateLocale(locale);
+  const h = await headers();
+  const timeZone =
+    h.get('x-weatherlyx-tz') ||
+    h.get('cf-timezone') ||
+    'UTC';
+
   return {
     locale: negotiated,
     messages: messages[negotiated] as Record<string, string>,
-    timeZone: 'UTC',
+    timeZone,
+    now: new Date(),
   };
 });

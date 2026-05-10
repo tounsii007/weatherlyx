@@ -1,19 +1,16 @@
 {
   "app.name": "WeatherlyX",
   "app.tagline": "Wetter, mit dem du planen kannst",
-
   "nav.home": "Start",
   "nav.radar": "Radar",
   "nav.favorites": "Favoriten",
   "nav.compare": "Vergleichen",
   "nav.settings": "Einstellungen",
   "nav.premium": "Premium",
-
   "search.placeholder": "Stadt, Ort oder PLZ suchen",
   "search.empty": "Kein Ort gefunden — andere Schreibweise probieren.",
   "search.useLocation": "Meinen Standort verwenden",
   "search.recent": "Zuletzt",
-
   "weather.feelsLike": "Gefühlt {value}",
   "weather.humidity": "Luftfeuchte",
   "weather.wind": "Wind",
@@ -30,24 +27,20 @@
   "weather.airQuality": "Luftqualität",
   "weather.pollen": "Pollen",
   "weather.moonPhase": "Mondphase",
-
   "forecast.hourly": "Nächste Stunden",
   "forecast.daily": "{n}-Tage-Vorhersage",
   "forecast.tomorrow": "Morgen",
   "forecast.today": "Heute",
   "forecast.now": "Jetzt",
-
   "alerts.heading": "Aktive Warnungen",
   "alerts.none": "Keine aktiven Warnungen",
   "alerts.severity.minor": "Gering",
   "alerts.severity.moderate": "Moderat",
   "alerts.severity.severe": "Stark",
   "alerts.severity.extreme": "Extrem",
-
   "ai.summary.title": "Heute, kurz erklärt",
   "ai.summary.loading": "Zusammenfassung wird erstellt…",
   "ai.summary.regenerate": "Neu generieren",
-
   "settings.units.title": "Einheiten",
   "settings.units.metric": "Metrisch",
   "settings.units.imperial": "Imperial",
@@ -59,18 +52,20 @@
   "settings.theme.dark": "Dunkel",
   "settings.notifications.title": "Benachrichtigungen",
   "settings.about": "Über",
-
   "premium.title": "Premium freischalten",
   "premium.cta": "7 Tage kostenlos testen",
   "premium.features.history": "40 Jahre historische Daten",
   "premium.features.advancedRadar": "Erweiterte Radar-Layer",
   "premium.features.aiPlanner": "KI-Reiseplaner",
   "premium.features.adsFree": "Werbefrei überall",
-
   "errors.generic": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
   "errors.offline": "Du bist offline. Zeige zuletzt gespeicherte Vorhersage.",
   "errors.location.denied": "Standortzugriff verweigert — bitte einen Ort suchen.",
   "common.retry": "Erneut versuchen",
   "common.cancel": "Abbrechen",
-  "common.save": "Speichern"
+  "common.save": "Speichern",
+  "radar.layers.precipitation": "Niederschlag",
+  "radar.layers.clouds": "Wolken",
+  "radar.layers.wind": "Wind",
+  "radar.layers.temperature": "Temperatur"
 }

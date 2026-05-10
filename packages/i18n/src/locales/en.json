@@ -1,19 +1,16 @@
 {
   "app.name": "WeatherlyX",
   "app.tagline": "Weather you can plan around",
-
   "nav.home": "Home",
   "nav.radar": "Radar",
   "nav.favorites": "Favorites",
   "nav.compare": "Compare",
   "nav.settings": "Settings",
   "nav.premium": "Premium",
-
   "search.placeholder": "Search city, town, or postcode",
   "search.empty": "No places match — try another spelling.",
   "search.useLocation": "Use my location",
   "search.recent": "Recent",
-
   "weather.feelsLike": "Feels like {value}",
   "weather.humidity": "Humidity",
   "weather.wind": "Wind",
@@ -30,24 +27,20 @@
   "weather.airQuality": "Air quality",
   "weather.pollen": "Pollen",
   "weather.moonPhase": "Moon phase",
-
   "forecast.hourly": "Next hours",
   "forecast.daily": "{n}-day forecast",
   "forecast.tomorrow": "Tomorrow",
   "forecast.today": "Today",
   "forecast.now": "Now",
-
   "alerts.heading": "Active alerts",
   "alerts.none": "No active warnings",
   "alerts.severity.minor": "Minor",
   "alerts.severity.moderate": "Moderate",
   "alerts.severity.severe": "Severe",
   "alerts.severity.extreme": "Extreme",
-
   "ai.summary.title": "Today, in plain English",
   "ai.summary.loading": "Generating your summary…",
   "ai.summary.regenerate": "Regenerate",
-
   "settings.units.title": "Units",
   "settings.units.metric": "Metric",
   "settings.units.imperial": "Imperial",
@@ -59,18 +52,20 @@
   "settings.theme.dark": "Dark",
   "settings.notifications.title": "Notifications",
   "settings.about": "About",
-
   "premium.title": "Go Premium",
   "premium.cta": "Try free for 7 days",
   "premium.features.history": "40-year historical data",
   "premium.features.advancedRadar": "Advanced radar layers",
   "premium.features.aiPlanner": "AI-powered trip planner",
   "premium.features.adsFree": "Ad-free everywhere",
-
   "errors.generic": "Something went wrong. Please try again.",
   "errors.offline": "You're offline. Showing the last cached forecast.",
   "errors.location.denied": "Location permission denied — search for a place instead.",
   "common.retry": "Retry",
   "common.cancel": "Cancel",
-  "common.save": "Save"
+  "common.save": "Save",
+  "radar.layers.precipitation": "Precipitation",
+  "radar.layers.clouds": "Clouds",
+  "radar.layers.wind": "Wind",
+  "radar.layers.temperature": "Temperature"
 }

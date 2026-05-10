@@ -46,30 +46,32 @@ export const conditionToIcon: Record<WeatherConditionCode, string> = {
 };
 
 /**
- * Color/gradient suggestion for animated backgrounds.
- * Returned as Tailwind-compatible token names; the design system maps tokens to actual colors.
+ * HSL gradient stops per condition. We use HSL component strings (no `hsl()` wrapper)
+ * so they can be embedded as CSS-vars OR formatted into runtime style props.
+ *
+ * Order: [lighter top-left stop, darker bottom-right stop].
  */
 export const conditionToGradient: Record<WeatherConditionCode, [string, string]> = {
-  'clear-day':           ['sky-300', 'amber-200'],
-  'clear-night':         ['indigo-900', 'slate-800'],
-  'partly-cloudy-day':   ['sky-400', 'slate-200'],
-  'partly-cloudy-night': ['indigo-800', 'slate-600'],
-  cloudy:                ['slate-400', 'slate-300'],
-  overcast:              ['slate-500', 'slate-400'],
-  fog:                   ['slate-300', 'slate-200'],
-  drizzle:               ['sky-500', 'slate-400'],
-  rain:                  ['sky-700', 'slate-600'],
-  'heavy-rain':          ['indigo-800', 'slate-700'],
-  sleet:                 ['cyan-600', 'slate-500'],
-  snow:                  ['sky-200', 'slate-100'],
-  'heavy-snow':          ['sky-300', 'white'],
-  thunderstorm:          ['violet-900', 'slate-900'],
-  'thunderstorm-rain':   ['violet-900', 'slate-800'],
-  hail:                  ['cyan-700', 'slate-600'],
-  tornado:               ['neutral-800', 'neutral-900'],
-  hurricane:             ['neutral-800', 'rose-900'],
-  wind:                  ['cyan-400', 'slate-300'],
-  dust:                  ['amber-700', 'amber-500'],
-  haze:                  ['amber-300', 'slate-300'],
-  unknown:               ['slate-500', 'slate-400'],
+  'clear-day':           ['199 95% 60%', '45 95% 70%'],
+  'clear-night':         ['230 60% 18%', '222 47% 8%'],
+  'partly-cloudy-day':   ['199 90% 60%', '210 30% 80%'],
+  'partly-cloudy-night': ['224 65% 28%', '215 25% 30%'],
+  cloudy:                ['215 20% 70%', '215 20% 60%'],
+  overcast:              ['215 16% 50%', '215 16% 38%'],
+  fog:                   ['210 20% 75%', '210 14% 55%'],
+  drizzle:               ['203 80% 50%', '215 20% 40%'],
+  rain:                  ['208 80% 35%', '215 25% 25%'],
+  'heavy-rain':          ['230 60% 25%', '222 47% 12%'],
+  sleet:                 ['190 60% 45%', '215 20% 35%'],
+  snow:                  ['199 90% 88%', '210 40% 96%'],
+  'heavy-snow':          ['199 90% 92%', '210 30% 99%'],
+  thunderstorm:          ['262 60% 30%', '222 47% 8%'],
+  'thunderstorm-rain':   ['262 55% 28%', '215 30% 18%'],
+  hail:                  ['185 60% 40%', '215 25% 30%'],
+  tornado:               ['0 0% 18%', '0 0% 8%'],
+  hurricane:             ['350 60% 25%', '0 0% 10%'],
+  wind:                  ['190 75% 55%', '210 25% 50%'],
+  dust:                  ['30 60% 40%', '30 70% 55%'],
+  haze:                  ['38 80% 70%', '38 30% 60%'],
+  unknown:               ['215 16% 45%', '215 16% 28%'],
 };
