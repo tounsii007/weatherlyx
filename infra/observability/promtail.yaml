@@ -1,0 +1,36 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+    relabel_configs:
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: 'container'
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
+        target_label: 'compose_project'
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        target_label: 'compose_service'
+      # Only ship logs from weatherlyx containers
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
+        regex: 'weatherlyx'
+        action: keep
+    pipeline_stages:
+      # Backend emits JSON via Pino — parse the level out so Grafana can colour-code.
+      - json:
+          expressions:
+            level: level
+            msg: msg
+            req_id: req_id
+      - labels:
+          level:

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 
 import { RedisService } from '../cache/redis.service.js';
 import { WeatherService } from '../weather/weather.service.js';
+import { aiCacheHits, aiCacheMisses } from '../common/metrics/metrics.controller.js';
 
 interface AiSummaryResult {
   text: string;
@@ -60,7 +61,11 @@ export class AiSummaryService {
 
     const cacheKey = `ai:sum:${placeId}:${locale}:${audience}:${inputHash}`;
     const cached = await this.cache.get<AiSummaryResult>(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      aiCacheHits.inc();
+      return cached;
+    }
+    aiCacheMisses.inc();
 
     const today = wx.daily[0];
     const tomorrow = wx.daily[1];

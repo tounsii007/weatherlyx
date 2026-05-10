@@ -1,0 +1,52 @@
+{
+  "uid": "wxlyx-red",
+  "title": "WeatherlyX — RED",
+  "tags": ["weatherlyx", "red"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Requests/sec by route",
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (route) (rate(http_request_duration_seconds_count{job=\"weatherlyx-backend\"}[5m]))",
+          "refId": "A" }
+      ],
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "p95 latency by route",
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum by (route, le) (rate(http_request_duration_seconds_bucket{job=\"weatherlyx-backend\"}[5m])))",
+          "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Errors/sec by route",
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (route) (rate(http_request_duration_seconds_count{job=\"weatherlyx-backend\",status_code=~\"5..\"}[5m]))",
+          "refId": "A" }
+      ],
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 }
+    },
+    {
+      "type": "logs",
+      "title": "Recent errors",
+      "targets": [
+        { "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "{compose_service=\"backend\", level=~\"error|warn\"}",
+          "refId": "A" }
+      ],
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 }
+    }
+  ]
+}

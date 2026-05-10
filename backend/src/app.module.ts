@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { TerminusModule } from '@nestjs/terminus';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 
 import { WeatherModule } from './weather/weather.module.js';
 import { ProvidersModule } from './providers/providers.module.js';
@@ -13,6 +13,8 @@ import { AiModule } from './ai/ai.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { DbModule } from './db/db.module.js';
+import { MetricsModule } from './common/metrics/metrics.module.js';
+import { MetricsInterceptor } from './common/metrics/metrics.interceptor.js';
 
 @Module({
   imports: [
@@ -25,6 +27,7 @@ import { DbModule } from './db/db.module.js';
     TerminusModule,
     DbModule,
     CacheModule,
+    MetricsModule,
     ProvidersModule,
     LocationsModule,
     WeatherModule,
@@ -33,6 +36,9 @@ import { DbModule } from './db/db.module.js';
     AuthModule,
     HealthModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_INTERCEPTOR, useClass: MetricsInterceptor },
+  ],
 })
 export class AppModule {}

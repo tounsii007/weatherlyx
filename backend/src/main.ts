@@ -10,8 +10,11 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 
 import { AppModule } from './app.module.js';
 import { buildLogger } from './common/logging/logger.js';
+import { initSentry } from './common/sentry/sentry.bootstrap.js';
 
 async function bootstrap() {
+  initSentry();
+
   // Trust proxy is allowlisted to known reverse-proxy CIDRs to prevent
   // X-Forwarded-For spoofing — bypass attempts won't satisfy the rate limiter.
   const trustedProxies = parseTrustedProxies(process.env['TRUSTED_PROXIES']);

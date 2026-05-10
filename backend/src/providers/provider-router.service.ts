@@ -2,6 +2,11 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
 import { RedisService } from '../cache/redis.service.js';
 import { span } from '../common/tracing/otel.js';
+import {
+  providerCallCount,
+  providerCallDuration,
+  providerFallbackChain,
+} from '../common/metrics/metrics.controller.js';
 
 import {
   WeatherProvider,
@@ -98,16 +103,24 @@ export class ProviderRouterService {
     for (const p of [primary, ...fallbacks]) {
       chain.push(p.name);
       const start = Date.now();
+      const region = q.countryCode ?? 'XX';
       try {
         const data = await span(
           'provider.weather',
-          { 'provider.name': p.name, 'provider.region': q.countryCode ?? 'XX', 'provider.cost': p.costTier },
+          { 'provider.name': p.name, 'provider.region': region, 'provider.cost': p.costTier },
           () => p.weather(q),
         );
-        await this.recordHealth(p, { ok: true, ms: Date.now() - start });
+        const ms = Date.now() - start;
+        providerCallCount.inc({ provider_name: p.name, outcome: 'ok', region });
+        providerCallDuration.observe({ provider_name: p.name, region }, ms / 1000);
+        providerFallbackChain.observe(chain.length);
+        await this.recordHealth(p, { ok: true, ms });
         return { data, chain, source: p.name };
       } catch (err) {
-        await this.recordHealth(p, { ok: false, ms: Date.now() - start });
+        const ms = Date.now() - start;
+        providerCallCount.inc({ provider_name: p.name, outcome: 'error', region });
+        providerCallDuration.observe({ provider_name: p.name, region }, ms / 1000);
+        await this.recordHealth(p, { ok: false, ms });
         lastErr = err;
         this.log.warn(`provider ${p.name} failed: ${(err as Error).message}`);
       }

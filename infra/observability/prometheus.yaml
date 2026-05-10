@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: weatherlyx-local
+
+scrape_configs:
+  # Backend exposes /metrics (prom-client)
+  - job_name: weatherlyx-backend
+    metrics_path: /v1/metrics
+    static_configs:
+      - targets: ['backend:4000']
+        labels: { app: backend }
+
+  # OTel Collector re-exports trace metrics here
+  - job_name: otel-collector
+    static_configs:
+      - targets: ['otel-collector:8889']
+        labels: { app: otel-collector }
+
+  # Self
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+# Sample alerting rules — wire to Alertmanager via `alerting:` if you have one.
+rule_files:
+  - /etc/prometheus/rules/*.yaml
