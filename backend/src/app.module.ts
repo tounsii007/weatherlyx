@@ -15,6 +15,9 @@ import { AuthModule } from './auth/auth.module.js';
 import { DbModule } from './db/db.module.js';
 import { MetricsModule } from './common/metrics/metrics.module.js';
 import { MetricsInterceptor } from './common/metrics/metrics.interceptor.js';
+import { BillingModule } from './billing/billing.module.js';
+import { MeModule } from './me/me.module.js';
+import { PremiumModule } from './premium/premium.module.js';
 
 @Module({
   imports: [
@@ -34,6 +37,9 @@ import { MetricsInterceptor } from './common/metrics/metrics.interceptor.js';
     AlertsModule,
     AiModule,
     AuthModule,
+    BillingModule,
+    MeModule,
+    PremiumModule,
     HealthModule,
   ],
   providers: [
