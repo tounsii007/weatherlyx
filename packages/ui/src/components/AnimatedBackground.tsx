@@ -1,8 +1,8 @@
 'use client';
 
+import { conditionToGradient, type WeatherConditionCode } from '@weatherlyx/shared';
 import { motion, type MotionProps } from 'framer-motion';
 import type { ComponentType, HTMLAttributes } from 'react';
-import { conditionToGradient, type WeatherConditionCode } from '@weatherlyx/shared';
 
 import { cn } from '../cn';
 

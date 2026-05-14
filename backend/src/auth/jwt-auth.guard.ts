@@ -1,7 +1,8 @@
-import {
-  CanActivate, ExecutionContext, Injectable, UnauthorizedException,
+import type {
+  CanActivate, ExecutionContext} from '@nestjs/common';
+import { Injectable, UnauthorizedException,
 } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
+import type { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 
 export const PUBLIC = Symbol('PUBLIC');

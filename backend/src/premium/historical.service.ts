@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { PgService } from '../db/pg.service.js';
 import { RedisService } from '../cache/redis.service.js';
+import { PgService } from '../db/pg.service.js';
 
 export interface HistoricalDay {
   date: string;

@@ -3,8 +3,14 @@ import { Inter, Manrope } from 'next/font/google';
 
 import './globals.css';
 
-const sans = Inter({ subsets: ['latin'], variable: '--font-sans' });
-const display = Manrope({ subsets: ['latin'], variable: '--font-display' });
+// Next's font loaders register CSS variables via side effects; the returned
+// objects aren't otherwise used in this root layout because the locale-aware
+// layout actually renders <html>. Underscore-prefixed so the unused-vars lint
+// rule still treats real dead bindings as errors.
+const _sans = Inter({ subsets: ['latin'], variable: '--font-sans' });
+const _display = Manrope({ subsets: ['latin'], variable: '--font-display' });
+void _sans;
+void _display;
 
 export const metadata: Metadata = {
   title: { default: 'WeatherlyX', template: '%s · WeatherlyX' },

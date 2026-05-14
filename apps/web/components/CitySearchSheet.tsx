@@ -1,10 +1,10 @@
 'use client';
 
+import { usePlaceSearch } from '@weatherlyx/api';
 import { motion, AnimatePresence, type MotionProps } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ComponentType, type HTMLAttributes, type MouseEvent } from 'react';
-import { usePlaceSearch } from '@weatherlyx/api';
 
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';

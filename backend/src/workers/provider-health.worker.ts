@@ -10,7 +10,7 @@
 import { Queue, QueueEvents, Worker } from 'bullmq';
 
 import { ProviderRouterService } from '../providers/provider-router.service.js';
-import { WeatherProvider } from '../providers/provider.interface.js';
+import type { WeatherProvider } from '../providers/provider.interface.js';
 
 import { REDIS_CONN, bootstrapContext } from './bootstrap.js';
 

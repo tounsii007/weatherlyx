@@ -12,7 +12,7 @@ class AppTheme {
       brightness: brightness,
     );
 
-    final textTheme = const TextTheme(
+    const textTheme = TextTheme(
       displayLarge: TextStyle(
         fontFamily: 'Manrope',
         fontWeight: FontWeight.w200,

@@ -1,8 +1,8 @@
 'use client';
 
+import { fmtTemp, fmtWind, fmtPrecip, type CurrentWeather as Current, type Units } from '@weatherlyx/shared';
 import { motion, type MotionProps } from 'framer-motion';
 import type { ComponentType, HTMLAttributes } from 'react';
-import { fmtTemp, fmtWind, fmtPrecip, type CurrentWeather as Current, type Units } from '@weatherlyx/shared';
 
 import { GlassCard } from './GlassCard';
 import { WeatherIcon } from './WeatherIcon';

@@ -89,7 +89,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       padding: const EdgeInsets.all(24),
                       child: Text(l.searchEmpty,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white54)),
+                          style: const TextStyle(color: Colors.white54),),
                     ),
                   )
                 : ListView.separated(
@@ -102,7 +102,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         subtitle: Text([p.admin1, p.country].whereType<String>().join(' · ')),
                         trailing: p.distanceKm != null
                             ? Text('${p.distanceKm!.toStringAsFixed(0)} km',
-                                style: const TextStyle(color: Colors.white54, fontSize: 12))
+                                style: const TextStyle(color: Colors.white54, fontSize: 12),)
                             : null,
                         onTap: () async {
                           await ref.read(favoritesProvider.notifier).add(p);

@@ -69,13 +69,13 @@ class DailyGrid extends StatelessWidget {
                             style: const TextStyle(
                               color: Colors.white60,
                               fontFeatures: [FontFeature.tabularFigures()],
-                            )),
+                            ),),
                         const SizedBox(width: 8),
                         Text('${days[i].temperatureMax.toStringAsFixed(0)}°',
                             style: const TextStyle(
                               fontWeight: FontWeight.w500,
                               fontFeatures: [FontFeature.tabularFigures()],
-                            )),
+                            ),),
                       ],
                     ),
                   ),
@@ -150,6 +150,6 @@ class _Bar extends StatelessWidget {
           ],
         ),
       );
-    });
+    },);
   }
 }

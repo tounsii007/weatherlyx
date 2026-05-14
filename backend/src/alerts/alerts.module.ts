@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 
-import { AlertsService } from './alerts.service.js';
 import { AlertsController } from './alerts.controller.js';
+import { AlertsService } from './alerts.service.js';
 
 @Module({
   controllers: [AlertsController],

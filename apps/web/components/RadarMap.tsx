@@ -2,9 +2,9 @@
 
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-import Map, { NavigationControl, GeolocateControl, Layer, Source } from 'react-map-gl/maplibre';
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import Map, { NavigationControl, GeolocateControl, Layer, Source } from 'react-map-gl/maplibre';
 
 const DEFAULT_VIEW = { longitude: 10.18, latitude: 36.8, zoom: 5 };
 

@@ -1,8 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useWeather } from '@weatherlyx/api';
 import { AnimatedBackground, CurrentWeather, DailyGrid, HourlyStrip } from '@weatherlyx/ui';
+import { useTranslations } from 'next-intl';
 
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';

@@ -47,16 +47,16 @@ class HourlyStrip extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(label,
-                      style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                      style: const TextStyle(fontSize: 11, color: Colors.white70),),
                   const SizedBox(height: 4),
                   Icon(_iconFor(h.condition, h.isDay),
-                      size: 20, color: Colors.white70),
+                      size: 20, color: Colors.white70,),
                   const SizedBox(height: 4),
                   Text('${h.temperature.toStringAsFixed(0)}°',
                       style: const TextStyle(
                         fontSize: 14,
                         fontFeatures: [FontFeature.tabularFigures()],
-                      )),
+                      ),),
                   if (h.precipitationProbability != null && h.precipitationProbability! > 10) ...[
                     const SizedBox(height: 2),
                     Text('${h.precipitationProbability}%',
@@ -64,7 +64,7 @@ class HourlyStrip extends StatelessWidget {
                           fontSize: 11,
                           color: Color(0xFF38BDF8),
                           fontFeatures: [FontFeature.tabularFigures()],
-                        )),
+                        ),),
                   ],
                 ],
               ),

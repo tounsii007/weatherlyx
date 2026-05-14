@@ -1,9 +1,9 @@
-import { Suspense } from 'react';
 import { unstable_setRequestLocale as setRequestLocale } from 'next-intl/server';
+import { Suspense } from 'react';
 
+import { getEdgeGeo } from '@/app/_lib/nonce';
 import { HomeDashboard } from '@/components/HomeDashboard';
 import { HomeSkeleton } from '@/components/HomeSkeleton';
-import { getEdgeGeo } from '@/app/_lib/nonce';
 
 /**
  * Home page reads edge-geo hints from middleware. If Cloudflare/Vercel passed us a

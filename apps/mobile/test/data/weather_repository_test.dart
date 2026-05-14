@@ -41,7 +41,7 @@ void main() {
       when(() => db.readWeather(any())).thenAnswer((_) async => (
             payload: fixture.toJson(),
             fetchedAt: DateTime.now(),
-          ));
+          ),);
 
       final result = await repo.load(placeId: 42);
 
@@ -53,7 +53,7 @@ void main() {
             lon: any(named: 'lon'),
             tempUnit: any(named: 'tempUnit'),
             windUnit: any(named: 'windUnit'),
-          ));
+          ),);
     });
 
     test('falls back to stale cache when offline', () async {
@@ -61,7 +61,7 @@ void main() {
       when(() => db.readWeather(any())).thenAnswer((_) async => (
             payload: fixture.toJson(),
             fetchedAt: DateTime.now().subtract(const Duration(hours: 2)),
-          ));
+          ),);
       when(() => conn.checkConnectivity())
           .thenAnswer((_) async => [ConnectivityResult.none]);
 
@@ -87,14 +87,14 @@ void main() {
       when(() => db.readWeather(any())).thenAnswer((_) async => (
             payload: fixtureWeather(temperature: 10).toJson(),
             fetchedAt: DateTime.now().subtract(const Duration(minutes: 30)),
-          ));
+          ),);
       when(() => api.getWeather(
             placeId: any(named: 'placeId'),
             lat: any(named: 'lat'),
             lon: any(named: 'lon'),
             tempUnit: any(named: 'tempUnit'),
             windUnit: any(named: 'windUnit'),
-          )).thenAnswer((_) async => fresh);
+          ),).thenAnswer((_) async => fresh);
       when(() => db.putWeather(
             key: any(named: 'key'),
             placeId: any(named: 'placeId'),
@@ -102,7 +102,7 @@ void main() {
             lon: any(named: 'lon'),
             timezone: any(named: 'timezone'),
             payload: any(named: 'payload'),
-          )).thenAnswer((_) async {});
+          ),).thenAnswer((_) async {});
 
       final result = await repo.load(placeId: 42);
       expect(result.current.temperature, 28);
@@ -113,17 +113,17 @@ void main() {
       when(() => db.readWeather(any())).thenAnswer((_) async => (
             payload: cached.toJson(),
             fetchedAt: DateTime.now().subtract(const Duration(minutes: 30)),
-          ));
+          ),);
       when(() => api.getWeather(
             placeId: any(named: 'placeId'),
             lat: any(named: 'lat'),
             lon: any(named: 'lon'),
             tempUnit: any(named: 'tempUnit'),
             windUnit: any(named: 'windUnit'),
-          )).thenThrow(DioException(
+          ),).thenThrow(DioException(
             type: DioExceptionType.connectionError,
             requestOptions: RequestOptions(path: 'weather'),
-          ));
+          ),);
 
       final result = await repo.load(placeId: 42);
       expect(result.current.temperature, 10);

@@ -22,8 +22,8 @@ import http2, { type ClientHttp2Session } from 'node:http2';
 import { Worker, Queue } from 'bullmq';
 import webpush from 'web-push';
 
-import { PgService } from '../db/pg.service.js';
 import { RedisService } from '../cache/redis.service.js';
+import { PgService } from '../db/pg.service.js';
 
 import { REDIS_CONN, bootstrapContext } from './bootstrap.js';
 

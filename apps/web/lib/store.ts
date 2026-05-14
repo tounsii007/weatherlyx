@@ -1,7 +1,7 @@
 'use client';
+import { DEFAULT_UNITS_METRIC, type Units, type Place } from '@weatherlyx/shared';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { DEFAULT_UNITS_METRIC, type Units, type Place } from '@weatherlyx/shared';
 
 interface UiState {
   units: Units;

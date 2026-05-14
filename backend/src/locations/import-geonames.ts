@@ -11,8 +11,8 @@
  */
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
-import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 import pg from 'pg';
 import { from as copyFrom } from 'pg-copy-streams';

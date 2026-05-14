@@ -1,6 +1,6 @@
 'use client';
-import { createContext, useContext } from 'react';
 import type { WeatherlyClient } from '@weatherlyx/api';
+import { createContext, useContext } from 'react';
 
 export const ApiContext = createContext<WeatherlyClient | null>(null);
 

@@ -1,15 +1,16 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
 import { RedisService } from '../cache/redis.service.js';
-import { span } from '../common/tracing/otel.js';
 import {
   providerCallCount,
   providerCallDuration,
   providerFallbackChain,
 } from '../common/metrics/metrics.controller.js';
+import { span } from '../common/tracing/otel.js';
 
+import type {
+  WeatherProvider} from './provider.interface.js';
 import {
-  WeatherProvider,
   type ProviderCapabilities,
   type WeatherQuery,
   type NormalizedWeather,

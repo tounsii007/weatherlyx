@@ -1,6 +1,7 @@
 import { fmtTemp, type HourlyPoint, type Units } from '@weatherlyx/shared';
 
 import { cn } from '../cn';
+
 import { WeatherIcon } from './WeatherIcon';
 
 export interface HourlyStripProps {

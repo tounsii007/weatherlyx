@@ -1,6 +1,6 @@
-import createIntlMiddleware from 'next-intl/middleware';
-import { NextResponse, type NextRequest } from 'next/server';
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from '@weatherlyx/shared';
+import { NextResponse, type NextRequest } from 'next/server';
+import createIntlMiddleware from 'next-intl/middleware';
 
 const intl = createIntlMiddleware({
   locales: [...SUPPORTED_LOCALES],

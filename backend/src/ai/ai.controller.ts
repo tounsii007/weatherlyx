@@ -2,8 +2,8 @@ import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
-import { AiSummaryService } from './ai-summary.service.js';
 import { AiQuotaGuard } from './ai-quota.guard.js';
+import { AiSummaryService } from './ai-summary.service.js';
 
 class AiSummaryDto {
   @IsInt() @Min(0) placeId!: number;

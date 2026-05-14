@@ -24,8 +24,10 @@ class SettingsScreen extends ConsumerWidget {
           for (final code in supportedLocaleCodes)
             RadioListTile<String>(
               value: code,
+              // ignore: deprecated_member_use
               groupValue: locale.languageCode,
               title: Text(_languageDisplayName(code)),
+              // ignore: deprecated_member_use
               onChanged: (v) async {
                 if (v != null) {
                   await ref.read(localeControllerProvider.notifier).set(v);

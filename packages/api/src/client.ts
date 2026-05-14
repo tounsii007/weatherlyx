@@ -1,4 +1,3 @@
-import ky, { type KyInstance, type Options } from 'ky';
 import {
   WeatherResponseSchema,
   PlaceSuggestionSchema,
@@ -6,6 +5,7 @@ import {
   type PlaceSuggestion,
   type Units,
 } from '@weatherlyx/shared';
+import ky, { type KyInstance } from 'ky';
 
 export interface WeatherlyClientConfig {
   baseUrl: string;

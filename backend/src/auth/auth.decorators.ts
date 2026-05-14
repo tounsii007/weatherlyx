@@ -1,4 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
+
 import { PUBLIC, PREMIUM } from './jwt-auth.guard.js';
 
 export const Public  = () => SetMetadata(PUBLIC,  true);

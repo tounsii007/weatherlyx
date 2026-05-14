@@ -7,6 +7,9 @@ analyzer:
     strict-raw-types: true
   errors:
     invalid_annotation_target: ignore
+    # pubspec.yaml is grouped by comment-sections (data / ui / firebase / …)
+    # not flat alphabetical — the readability trade-off is worth the rule miss.
+    sort_pub_dependencies: ignore
   exclude:
     - "**/*.g.dart"
     - "**/*.freezed.dart"

@@ -8,7 +8,7 @@ void main() {
       home: Scaffold(
         body: GlassCard(child: Text('hello')),
       ),
-    ));
+    ),);
     expect(find.text('hello'), findsOneWidget);
     expect(find.byType(ClipRRect), findsOneWidget);
   });

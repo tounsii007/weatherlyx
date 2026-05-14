@@ -1,8 +1,9 @@
-import {
-  CallHandler, ExecutionContext, Injectable, NestInterceptor,
+import type {
+  CallHandler, ExecutionContext, NestInterceptor} from '@nestjs/common';
+import { Injectable
 } from '@nestjs/common';
+import type { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { Observable } from 'rxjs';
 
 import { httpDuration } from './metrics.controller.js';
 

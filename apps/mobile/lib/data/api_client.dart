@@ -18,7 +18,7 @@ class WeatherlyApi {
             'accept': 'application/json',
             'x-client': 'weatherlyx-mobile/0.1',
           },
-        )) {
+        ),) {
     _dio.interceptors.add(_AppCheckInterceptor(_appCheck));
     _dio.interceptors.add(_RetryInterceptor());
   }
@@ -52,7 +52,7 @@ class WeatherlyApi {
   }) async {
     final res = await _dio.get<List<dynamic>>('places/search', queryParameters: {
       'q': q, 'lang': lang, 'limit': limit,
-    });
+    },);
     return res.data!
         .cast<Map<String, dynamic>>()
         .map(PlaceSuggestion.fromJson)
@@ -76,7 +76,7 @@ class WeatherlyApi {
   }) async {
     final res = await _dio.post<Map<String, dynamic>>('ai/summary', data: {
       'placeId': placeId, 'locale': locale, 'audience': audience,
-    });
+    },);
     return (
       text: (res.data!['text'] ?? '') as String,
       ageSeconds: (res.data!['ageSeconds'] as num? ?? 0).toInt(),
@@ -103,7 +103,7 @@ class WeatherlyApi {
       'platform': platform,
       if (placeId != null) 'placeId': placeId,
       'types': types,
-    });
+    },);
   }
 }
 

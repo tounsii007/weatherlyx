@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { WeatherAlert } from '@weatherlyx/shared';
 
-import { PgService } from '../db/pg.service.js';
 import { RedisService } from '../cache/redis.service.js';
+import { PgService } from '../db/pg.service.js';
 
 interface AlertRow {
   id: string; source: string; severity: string; category: string;

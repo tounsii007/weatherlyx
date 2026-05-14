@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
 import { useWeather } from '@weatherlyx/api';
 import { AnimatedBackground, CurrentWeather, DailyGrid, HourlyStrip } from '@weatherlyx/ui';
+import { useTranslations } from 'next-intl';
+import { useEffect, useMemo, useState } from 'react';
 
+import { AiSummaryCard } from '@/components/AiSummaryCard';
+import { CitySearchTrigger } from '@/components/CitySearchTrigger';
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
-import { CitySearchTrigger } from '@/components/CitySearchTrigger';
-import { AiSummaryCard } from '@/components/AiSummaryCard';
 
 interface HomeDashboardProps {
   /** Edge-geo hint from middleware (Cloudflare/Vercel headers). Lets us paint a

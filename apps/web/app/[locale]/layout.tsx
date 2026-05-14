@@ -1,9 +1,9 @@
+import { isRTL, SUPPORTED_LOCALES } from '@weatherlyx/shared';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale as setRequestLocale } from 'next-intl/server';
-import { isRTL, SUPPORTED_LOCALES } from '@weatherlyx/shared';
 
-import { Providers } from '@/app/providers';
 import { RegisterSW } from '@/app/_lib/register-sw';
+import { Providers } from '@/app/providers';
 
 const LOCALES = SUPPORTED_LOCALES;
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://weatherlyx.app';

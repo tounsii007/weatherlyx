@@ -1,6 +1,6 @@
-import { getRequestConfig } from 'next-intl/server';
-import { headers } from 'next/headers';
 import { messages, negotiateLocale, type SupportedLocale } from '@weatherlyx/i18n';
+import { headers } from 'next/headers';
+import { getRequestConfig } from 'next-intl/server';
 
 export const locales: SupportedLocale[] = ['en','de','fr','ar','es','it','tr','hi','zh','pt'];
 export const defaultLocale: SupportedLocale = 'en';

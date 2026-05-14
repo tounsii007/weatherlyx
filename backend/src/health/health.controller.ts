@@ -1,9 +1,10 @@
 import { Controller, Get, Inject } from '@nestjs/common';
-import { HealthCheckService, HealthCheck } from '@nestjs/terminus';
 import { ApiTags } from '@nestjs/swagger';
+import type { HealthCheckService} from '@nestjs/terminus';
+import { HealthCheck } from '@nestjs/terminus';
 
 import { RedisService } from '../cache/redis.service.js';
-import { WeatherProvider } from '../providers/provider.interface.js';
+import type { WeatherProvider } from '../providers/provider.interface.js';
 
 @ApiTags('health')
 @Controller('health')

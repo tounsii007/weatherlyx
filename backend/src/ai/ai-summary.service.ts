@@ -1,10 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
-import Anthropic from '@anthropic-ai/sdk';
 import { createHash } from 'node:crypto';
 
+import Anthropic from '@anthropic-ai/sdk';
+import { Injectable, Logger } from '@nestjs/common';
+
 import { RedisService } from '../cache/redis.service.js';
-import { WeatherService } from '../weather/weather.service.js';
 import { aiCacheHits, aiCacheMisses } from '../common/metrics/metrics.controller.js';
+import { WeatherService } from '../weather/weather.service.js';
 
 export interface AiSummaryResult {
   text: string;

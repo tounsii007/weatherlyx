@@ -1,9 +1,9 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import type { Units } from '@weatherlyx/shared';
 import { Transform, Type } from 'class-transformer';
 import {
   IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsIn, IsBoolean, IsObject,
 } from 'class-validator';
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import type { Units } from '@weatherlyx/shared';
 
 /**
  * Accept three shorthand spellings for the `units` query parameter:

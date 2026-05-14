@@ -1,10 +1,10 @@
+import type { WeatherConditionCode } from '@weatherlyx/shared';
 import {
   Sun, Moon, Cloud, CloudSun, CloudMoon, Cloudy, CloudFog, CloudDrizzle,
   CloudRain, CloudLightning, CloudSnow, CloudHail, Tornado, Wind,
   CircleHelp,
 } from 'lucide-react';
 import type { ComponentProps, ReactElement } from 'react';
-import type { WeatherConditionCode } from '@weatherlyx/shared';
 
 // React 19 deprecated the global `JSX` namespace; use `ReactElement` instead.
 const map: Record<WeatherConditionCode, (p: ComponentProps<typeof Sun>) => ReactElement> = {

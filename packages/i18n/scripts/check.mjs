@@ -2,8 +2,8 @@
 // Validates that every locale file has the same key set as en.json.
 // Exits non-zero on any drift, blocking CI.
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const localesDir = join(here, '..', 'src', 'locales');

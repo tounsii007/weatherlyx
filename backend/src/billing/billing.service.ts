@@ -1,5 +1,6 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 
 import { PgService } from '../db/pg.service.js';
 
@@ -59,7 +60,6 @@ export class BillingService {
 
   /** Update `users.tier` based on the Stripe event. Returns the affected user id (or null). */
   async handle(event: StripeEvent): Promise<string | null> {
-    const sql = this.db.query();
     switch (event.type) {
       case 'checkout.session.completed':
       case 'customer.subscription.created':

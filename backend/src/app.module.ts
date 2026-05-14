@@ -1,23 +1,23 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
-import { TerminusModule } from '@nestjs/terminus';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { TerminusModule } from '@nestjs/terminus';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 
-import { WeatherModule } from './weather/weather.module.js';
-import { ProvidersModule } from './providers/providers.module.js';
-import { LocationsModule } from './locations/locations.module.js';
-import { CacheModule } from './cache/cache.module.js';
-import { AlertsModule } from './alerts/alerts.module.js';
 import { AiModule } from './ai/ai.module.js';
-import { HealthModule } from './health/health.module.js';
+import { AlertsModule } from './alerts/alerts.module.js';
 import { AuthModule } from './auth/auth.module.js';
-import { DbModule } from './db/db.module.js';
-import { MetricsModule } from './common/metrics/metrics.module.js';
-import { MetricsInterceptor } from './common/metrics/metrics.interceptor.js';
 import { BillingModule } from './billing/billing.module.js';
+import { CacheModule } from './cache/cache.module.js';
+import { MetricsInterceptor } from './common/metrics/metrics.interceptor.js';
+import { MetricsModule } from './common/metrics/metrics.module.js';
+import { DbModule } from './db/db.module.js';
+import { HealthModule } from './health/health.module.js';
+import { LocationsModule } from './locations/locations.module.js';
 import { MeModule } from './me/me.module.js';
 import { PremiumModule } from './premium/premium.module.js';
+import { ProvidersModule } from './providers/providers.module.js';
+import { WeatherModule } from './weather/weather.module.js';
 
 @Module({
   imports: [

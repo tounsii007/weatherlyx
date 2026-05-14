@@ -1,16 +1,17 @@
 import { Body, Controller, Get, Query, Post, UseGuards, BadRequestException } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   ArrayMinSize, IsArray, IsISO8601, IsInt, IsNumber, IsOptional, IsString, Max, Min,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 
-import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { Premium } from '../auth/auth.decorators.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 
-import { TripPlannerService, type TripLeg } from './trip-planner.service.js';
 import { HistoricalService } from './historical.service.js';
+import { TripPlannerService} from './trip-planner.service.js';
+import { type TripLeg } from './trip-planner.service.js';
 
 class PointDto {
   @IsNumber() @Min(-90) @Max(90) lat!: number;

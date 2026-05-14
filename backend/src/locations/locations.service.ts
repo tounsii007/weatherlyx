@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { PlaceSuggestion } from '@weatherlyx/shared';
 
-import { PgService } from '../db/pg.service.js';
 import { RedisService } from '../cache/redis.service.js';
+import { PgService } from '../db/pg.service.js';
 
 interface PlaceRow {
   id: number;

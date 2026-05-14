@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 
+import { ValidationPipe, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { ValidationPipe, Logger } from '@nestjs/common';
 
 import { AppModule } from './app.module.js';
 import { buildLogger } from './common/logging/logger.js';
@@ -126,7 +126,7 @@ function parseTrustedProxies(input?: string): string[] | boolean {
 }
 
 bootstrap().catch((err) => {
-  // eslint-disable-next-line no-console
+   
   console.error('fatal bootstrap error', err);
   process.exit(1);
 });

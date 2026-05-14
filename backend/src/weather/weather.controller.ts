@@ -1,8 +1,8 @@
 import { Controller, Get, Query, BadRequestException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
+import type { WeatherQueryDto } from './dto/weather-query.dto.js';
 import { WeatherService } from './weather.service.js';
-import { WeatherQueryDto } from './dto/weather-query.dto.js';
 
 @ApiTags('weather')
 @Controller('weather')

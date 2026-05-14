@@ -51,7 +51,7 @@ void main() {
     await tester.pumpWidget(_wrap(
       DailyGrid(days: wx.daily, timezone: wx.place.timezone),
       locale: const Locale('de'),
-    ));
+    ),);
     await tester.pumpAndSettle();
     expect(find.text('Heute'), findsOneWidget);
   });

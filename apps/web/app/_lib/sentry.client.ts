@@ -26,7 +26,7 @@ export function initSentryClient(): void {
     beforeSend(event) {
       // Strip query strings — they sometimes carry place names / coords
       if (event.request?.url) {
-        try { event.request.url = new URL(event.request.url).pathname; } catch {}
+        try { event.request.url = new URL(event.request.url).pathname; } catch { /* malformed URL — leave as-is */ }
       }
       return event;
     },

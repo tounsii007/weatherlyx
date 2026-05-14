@@ -6,16 +6,16 @@ import 'package:weatherlyx/widgets/offline_banner.dart';
 
 void main() {
   testWidgets('renders age in minutes', (tester) async {
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(const MaterialApp(
       supportedLocales: AppL.supportedLocales,
-      localizationsDelegates: const [
+      localizationsDelegates: [
         AppL.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const Scaffold(body: OfflineBanner(ageSeconds: 720)),
-    ));
+      home: Scaffold(body: OfflineBanner(ageSeconds: 720)),
+    ),);
     await tester.pumpAndSettle();
     expect(find.textContaining('12'), findsOneWidget);
   });

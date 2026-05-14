@@ -1,9 +1,9 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createClient } from '@weatherlyx/api';
 import { ThemeProvider } from 'next-themes';
 import { useState, type ReactNode } from 'react';
-import { createClient } from '@weatherlyx/api';
 
 import { ApiContext } from '@/lib/api-context';
 

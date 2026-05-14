@@ -1,10 +1,10 @@
 'use client';
 
+import { useAiSummary } from '@weatherlyx/api';
+import { GlassCard } from '@weatherlyx/ui';
 import { Sparkles, RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
-import { useAiSummary } from '@weatherlyx/api';
-import { GlassCard } from '@weatherlyx/ui';
 
 import { useApi } from '@/lib/api-context';
 

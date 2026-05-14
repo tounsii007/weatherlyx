@@ -1,7 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { scrypt as scryptCb, randomBytes, timingSafeEqual, randomUUID, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
+
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 
 import { PgService } from '../db/pg.service.js';
 

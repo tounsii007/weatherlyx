@@ -1,5 +1,6 @@
 import { useQuery, useMutation, type UseQueryOptions } from '@tanstack/react-query';
 import type { WeatherResponse, PlaceSuggestion } from '@weatherlyx/shared';
+
 import { type WeatherlyClient } from './client';
 import { queryKeys } from './query-keys';
 
@@ -44,7 +45,14 @@ export function usePlaceSearch(client: WeatherlyClient, q: string, lang: string)
 export function useNearbyPlace(client: WeatherlyClient, lat?: number, lon?: number) {
   return useQuery<PlaceSuggestion | null>({
     queryKey: queryKeys.places.nearby(lat ?? 0, lon ?? 0),
-    queryFn: () => client.nearbyPlace(lat!, lon!),
+    // `enabled` gates the queryFn — by the time it runs, lat/lon are defined.
+    // Use a guarded helper instead of non-null assertions to satisfy the lint rule.
+    queryFn: () => {
+      if (lat === undefined || lon === undefined) {
+        return Promise.resolve(null);
+      }
+      return client.nearbyPlace(lat, lon);
+    },
     enabled: lat !== undefined && lon !== undefined,
     staleTime: 5 * 60_000,
   });

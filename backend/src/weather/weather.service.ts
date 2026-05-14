@@ -6,9 +6,9 @@ import {
   type WeatherResponse,
 } from '@weatherlyx/shared';
 
-import { ProviderRouterService } from '../providers/provider-router.service.js';
-import { LocationsService } from '../locations/locations.service.js';
 import { RedisService } from '../cache/redis.service.js';
+import { LocationsService } from '../locations/locations.service.js';
+import { ProviderRouterService } from '../providers/provider-router.service.js';
 
 import type { WeatherQueryDto } from './dto/weather-query.dto.js';
 
