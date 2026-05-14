@@ -1,0 +1,107 @@
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+import { PgService } from '../db/pg.service.js';
+
+/**
+ * Stripe billing webhook handler.
+ *
+ * Validates `Stripe-Signature` using the `STRIPE_WEBHOOK_SECRET`, decodes the
+ * event, and updates `users.tier` for the matching `stripe_customer_id`. The
+ * webhook accepts only events we explicitly care about — unrelated events
+ * (invoices.finalized, charges.refunded, …) are ignored so we don't surface
+ * 4xx noise in Stripe's retry log.
+ *
+ * Why not the official Stripe SDK?
+ *   The signature scheme is one line of HMAC, and we don't want a 6 MB dep
+ *   chain just to verify webhooks. We do still ship the SDK alongside RevenueCat
+ *   on the client; this is server-side webhook ingest only.
+ */
+@Injectable()
+export class BillingService {
+  private readonly log = new Logger(BillingService.name);
+  private readonly secret = process.env['STRIPE_WEBHOOK_SECRET'] ?? '';
+  private readonly tolerance = Number(process.env['STRIPE_WEBHOOK_TOLERANCE_SEC'] ?? 300);
+
+  constructor(private readonly db: PgService) {}
+
+  /**
+   * Validate the `Stripe-Signature` header. Stripe sends `t=<ts>,v1=<sig>,...`.
+   * The signed payload is `${timestamp}.${rawBody}` HMAC-SHA256 with the secret.
+   *
+   * Returns the decoded event; throws on any tampering or replay (older than
+   * `tolerance` seconds).
+   */
+  verify(rawBody: string, sigHeader: string | undefined): StripeEvent {
+    if (!this.secret) throw new UnauthorizedException('billing not configured');
+    if (!sigHeader) throw new UnauthorizedException('missing signature');
+    const parts = Object.fromEntries(
+      sigHeader.split(',').map((p) => {
+        const [k, v] = p.split('=');
+        return [k ?? '', v ?? ''];
+      }),
+    );
+    const ts = Number(parts['t']);
+    const sigs = sigHeader.split(',').filter((p) => p.startsWith('v1=')).map((p) => p.slice(3));
+    if (!Number.isFinite(ts) || sigs.length === 0) throw new UnauthorizedException('bad signature header');
+    if (Math.abs(Date.now() / 1000 - ts) > this.tolerance) {
+      throw new UnauthorizedException('signature too old');
+    }
+    const expected = createHmac('sha256', this.secret).update(`${ts}.${rawBody}`).digest('hex');
+    const expectedBuf = Buffer.from(expected, 'hex');
+    const ok = sigs.some((s) => {
+      const got = Buffer.from(s, 'hex');
+      return got.length === expectedBuf.length && timingSafeEqual(got, expectedBuf);
+    });
+    if (!ok) throw new UnauthorizedException('signature mismatch');
+    return JSON.parse(rawBody) as StripeEvent;
+  }
+
+  /** Update `users.tier` based on the Stripe event. Returns the affected user id (or null). */
+  async handle(event: StripeEvent): Promise<string | null> {
+    const sql = this.db.query();
+    switch (event.type) {
+      case 'checkout.session.completed':
+      case 'customer.subscription.created':
+      case 'customer.subscription.updated': {
+        const obj = event.data?.object as StripeSubscriptionLike | undefined;
+        if (!obj) return null;
+        const status = obj.status ?? 'active';
+        const tier = status === 'active' || status === 'trialing' ? 'premium' : 'free';
+        const customerId = obj.customer ?? '';
+        return this.setTierByCustomer(customerId, tier);
+      }
+      case 'customer.subscription.deleted': {
+        const obj = event.data?.object as StripeSubscriptionLike | undefined;
+        if (!obj?.customer) return null;
+        return this.setTierByCustomer(obj.customer, 'free');
+      }
+      default:
+        this.log.debug(`ignoring stripe event ${event.type}`);
+        return null;
+    }
+  }
+
+  private async setTierByCustomer(customerId: string, tier: 'free' | 'premium'): Promise<string | null> {
+    if (!customerId) return null;
+    const sql = this.db.query();
+    const rows = await sql`
+      UPDATE users
+         SET tier = ${tier}, updated_at = now()
+       WHERE stripe_customer_id = ${customerId}
+       RETURNING id
+    `;
+    const id = (rows[0]?.['id'] as string | undefined) ?? null;
+    if (id) this.log.log(`stripe→user ${id} now ${tier}`);
+    return id;
+  }
+}
+
+interface StripeSubscriptionLike {
+  customer?: string;
+  status?: 'active' | 'trialing' | 'canceled' | 'past_due' | 'unpaid' | 'incomplete' | 'incomplete_expired';
+}
+interface StripeEvent {
+  type: string;
+  data?: { object?: unknown };
+}
