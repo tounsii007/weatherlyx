@@ -1,4 +1,4 @@
-import type { WeatherConditionCode } from '../types/weather';
+import type { WeatherConditionCode } from '../types/weather.js';
 
 /**
  * Map WMO weather codes (Open-Meteo standard) to our canonical condition codes.

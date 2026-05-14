@@ -1,74 +1,118 @@
 {
-  "app.name": "ويذرليكس",
-  "app.tagline": "طقس يمكنك التخطيط حوله",
-  "nav.home": "الرئيسية",
-  "nav.radar": "الرادار",
-  "nav.favorites": "المفضلة",
-  "nav.compare": "مقارنة",
-  "nav.settings": "الإعدادات",
-  "nav.premium": "مميز",
-  "search.placeholder": "ابحث عن مدينة أو قرية أو رمز بريدي",
-  "search.empty": "لا توجد نتائج — جرب تهجئة أخرى.",
-  "search.useLocation": "استخدم موقعي",
-  "search.recent": "الأخيرة",
-  "weather.feelsLike": "محسوس {value}",
-  "weather.humidity": "الرطوبة",
-  "weather.wind": "الرياح",
-  "weather.gust": "هبات الرياح",
-  "weather.pressure": "الضغط",
-  "weather.visibility": "الرؤية",
-  "weather.uv": "مؤشر الأشعة فوق البنفسجية",
-  "weather.precipitation": "هطول الأمطار",
-  "weather.precipitationChance": "احتمال هطول {value}٪",
-  "weather.dewpoint": "نقطة الندى",
-  "weather.cloudCover": "الغيوم",
-  "weather.sunrise": "شروق الشمس",
-  "weather.sunset": "غروب الشمس",
-  "weather.airQuality": "جودة الهواء",
-  "weather.pollen": "حبوب اللقاح",
-  "weather.moonPhase": "طور القمر",
-  "forecast.hourly": "الساعات القادمة",
-  "forecast.daily": "توقعات {n} أيام",
-  "forecast.tomorrow": "غدًا",
-  "forecast.today": "اليوم",
-  "forecast.now": "الآن",
-  "alerts.heading": "تحذيرات نشطة",
-  "alerts.none": "لا توجد تحذيرات",
-  "alerts.severity.minor": "بسيط",
-  "alerts.severity.moderate": "متوسط",
-  "alerts.severity.severe": "شديد",
-  "alerts.severity.extreme": "شديد جدًا",
-  "ai.summary.title": "اليوم، باختصار",
-  "ai.summary.loading": "جارٍ إنشاء الملخص…",
-  "ai.summary.regenerate": "أعد الإنشاء",
-  "settings.units.title": "الوحدات",
-  "settings.units.metric": "متري",
-  "settings.units.imperial": "إمبراطوري",
-  "settings.units.custom": "مخصص",
-  "settings.language.title": "اللغة",
-  "settings.theme.title": "المظهر",
-  "settings.theme.system": "النظام",
-  "settings.theme.light": "فاتح",
-  "settings.theme.dark": "داكن",
-  "settings.notifications.title": "الإشعارات",
-  "settings.about": "حول",
-  "premium.title": "الترقية إلى المميز",
-  "premium.cta": "جرّب 7 أيام مجانًا",
-  "premium.features.history": "بيانات 40 عامًا",
-  "premium.features.advancedRadar": "طبقات رادار متقدمة",
-  "premium.features.aiPlanner": "مخطط رحلات بالذكاء الاصطناعي",
-  "premium.features.adsFree": "بدون إعلانات",
-  "errors.generic": "حدث خطأ. حاول مرة أخرى.",
-  "errors.offline": "أنت غير متصل. يتم عرض آخر توقعات محفوظة.",
-  "errors.location.denied": "الموقع مرفوض — ابحث عن مكان بدلاً من ذلك.",
-  "common.retry": "إعادة المحاولة",
-  "common.cancel": "إلغاء",
-  "common.save": "حفظ",
-  "radar.layers.precipitation": "هطول",
-  "radar.layers.clouds": "غيوم",
-  "radar.layers.wind": "رياح",
-  "radar.layers.temperature": "حرارة",
-  "compare.empty": "أضف مكانين على الأقل للمقارنة.",
-  "common.search": "بحث",
-  "errors.tile": "البلاطات غير متاحة"
+  "app": {
+    "name": "ويذرليكس",
+    "tagline": "طقس يمكنك التخطيط حوله"
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "radar": "الرادار",
+    "favorites": "المفضلة",
+    "compare": "مقارنة",
+    "settings": "الإعدادات",
+    "premium": "مميز"
+  },
+  "search": {
+    "placeholder": "ابحث عن مدينة أو قرية أو رمز بريدي",
+    "empty": "لا توجد نتائج — جرب تهجئة أخرى.",
+    "useLocation": "استخدم موقعي",
+    "recent": "الأخيرة"
+  },
+  "weather": {
+    "feelsLike": "محسوس {value}",
+    "humidity": "الرطوبة",
+    "wind": "الرياح",
+    "gust": "هبات الرياح",
+    "pressure": "الضغط",
+    "visibility": "الرؤية",
+    "uv": "مؤشر الأشعة فوق البنفسجية",
+    "precipitation": "هطول الأمطار",
+    "precipitationChance": "احتمال هطول {value}٪",
+    "dewpoint": "نقطة الندى",
+    "cloudCover": "الغيوم",
+    "sunrise": "شروق الشمس",
+    "sunset": "غروب الشمس",
+    "airQuality": "جودة الهواء",
+    "pollen": "حبوب اللقاح",
+    "moonPhase": "طور القمر"
+  },
+  "forecast": {
+    "hourly": "الساعات القادمة",
+    "daily": "توقعات {n} أيام",
+    "tomorrow": "غدًا",
+    "today": "اليوم",
+    "now": "الآن"
+  },
+  "alerts": {
+    "heading": "تحذيرات نشطة",
+    "none": "لا توجد تحذيرات",
+    "severity": {
+      "minor": "بسيط",
+      "moderate": "متوسط",
+      "severe": "شديد",
+      "extreme": "شديد جدًا"
+    }
+  },
+  "ai": {
+    "summary": {
+      "title": "اليوم، باختصار",
+      "loading": "جارٍ إنشاء الملخص…",
+      "regenerate": "أعد الإنشاء"
+    }
+  },
+  "settings": {
+    "units": {
+      "title": "الوحدات",
+      "metric": "متري",
+      "imperial": "إمبراطوري",
+      "custom": "مخصص"
+    },
+    "language": {
+      "title": "اللغة"
+    },
+    "theme": {
+      "title": "المظهر",
+      "system": "النظام",
+      "light": "فاتح",
+      "dark": "داكن"
+    },
+    "notifications": {
+      "title": "الإشعارات"
+    },
+    "about": "حول"
+  },
+  "premium": {
+    "title": "الترقية إلى المميز",
+    "cta": "جرّب 7 أيام مجانًا",
+    "features": {
+      "history": "بيانات 40 عامًا",
+      "advancedRadar": "طبقات رادار متقدمة",
+      "aiPlanner": "مخطط رحلات بالذكاء الاصطناعي",
+      "adsFree": "بدون إعلانات"
+    }
+  },
+  "errors": {
+    "generic": "حدث خطأ. حاول مرة أخرى.",
+    "offline": "أنت غير متصل. يتم عرض آخر توقعات محفوظة.",
+    "location": {
+      "denied": "الموقع مرفوض — ابحث عن مكان بدلاً من ذلك."
+    },
+    "tile": "البلاطات غير متاحة"
+  },
+  "common": {
+    "retry": "إعادة المحاولة",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "search": "بحث"
+  },
+  "radar": {
+    "layers": {
+      "precipitation": "هطول",
+      "clouds": "غيوم",
+      "wind": "رياح",
+      "temperature": "حرارة"
+    }
+  },
+  "compare": {
+    "empty": "أضف مكانين على الأقل للمقارنة."
+  }
 }

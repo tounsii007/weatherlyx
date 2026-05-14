@@ -1,74 +1,118 @@
 {
-  "app.name": "WeatherlyX",
-  "app.tagline": "योजना बनाने लायक मौसम",
-  "nav.home": "होम",
-  "nav.radar": "रडार",
-  "nav.favorites": "पसंदीदा",
-  "nav.compare": "तुलना",
-  "nav.settings": "सेटिंग्स",
-  "nav.premium": "प्रीमियम",
-  "search.placeholder": "शहर, गाँव या पिनकोड खोजें",
-  "search.empty": "कोई परिणाम नहीं — कोई और वर्तनी आज़माएँ.",
-  "search.useLocation": "मेरा स्थान उपयोग करें",
-  "search.recent": "हाल का",
-  "weather.feelsLike": "महसूस होता है {value}",
-  "weather.humidity": "नमी",
-  "weather.wind": "हवा",
-  "weather.gust": "झोंका",
-  "weather.pressure": "दबाव",
-  "weather.visibility": "दृश्यता",
-  "weather.uv": "UV सूचकांक",
-  "weather.precipitation": "वर्षा",
-  "weather.precipitationChance": "{value}% बारिश की संभावना",
-  "weather.dewpoint": "ओस बिंदु",
-  "weather.cloudCover": "बादल",
-  "weather.sunrise": "सूर्योदय",
-  "weather.sunset": "सूर्यास्त",
-  "weather.airQuality": "वायु गुणवत्ता",
-  "weather.pollen": "पराग",
-  "weather.moonPhase": "चंद्र कला",
-  "forecast.hourly": "अगले घंटे",
-  "forecast.daily": "{n}-दिन का पूर्वानुमान",
-  "forecast.tomorrow": "कल",
-  "forecast.today": "आज",
-  "forecast.now": "अभी",
-  "alerts.heading": "सक्रिय अलर्ट",
-  "alerts.none": "कोई अलर्ट नहीं",
-  "alerts.severity.minor": "मामूली",
-  "alerts.severity.moderate": "मध्यम",
-  "alerts.severity.severe": "गंभीर",
-  "alerts.severity.extreme": "अत्यधिक",
-  "ai.summary.title": "आज, संक्षेप में",
-  "ai.summary.loading": "सारांश बन रहा है…",
-  "ai.summary.regenerate": "फिर से बनाएँ",
-  "settings.units.title": "इकाइयाँ",
-  "settings.units.metric": "मीट्रिक",
-  "settings.units.imperial": "इम्पीरियल",
-  "settings.units.custom": "कस्टम",
-  "settings.language.title": "भाषा",
-  "settings.theme.title": "थीम",
-  "settings.theme.system": "सिस्टम",
-  "settings.theme.light": "लाइट",
-  "settings.theme.dark": "डार्क",
-  "settings.notifications.title": "सूचनाएँ",
-  "settings.about": "के बारे में",
-  "premium.title": "प्रीमियम लें",
-  "premium.cta": "7 दिन निःशुल्क",
-  "premium.features.history": "40 वर्ष ऐतिहासिक डेटा",
-  "premium.features.advancedRadar": "उन्नत रडार",
-  "premium.features.aiPlanner": "AI यात्रा योजनाकार",
-  "premium.features.adsFree": "विज्ञापन-मुक्त",
-  "errors.generic": "कुछ गड़बड़ हो गई. फिर से प्रयास करें.",
-  "errors.offline": "आप ऑफ़लाइन हैं. पिछला पूर्वानुमान दिखा रहे हैं.",
-  "errors.location.denied": "स्थान अस्वीकृत — स्थान खोजें.",
-  "common.retry": "पुनः प्रयास",
-  "common.cancel": "रद्द",
-  "common.save": "सहेजें",
-  "radar.layers.precipitation": "वर्षा",
-  "radar.layers.clouds": "बादल",
-  "radar.layers.wind": "हवा",
-  "radar.layers.temperature": "तापमान",
-  "compare.empty": "तुलना के लिए कम से कम दो स्थान जोड़ें.",
-  "common.search": "खोजें",
-  "errors.tile": "टाइलें अनुपलब्ध"
+  "app": {
+    "name": "WeatherlyX",
+    "tagline": "योजना बनाने लायक मौसम"
+  },
+  "nav": {
+    "home": "होम",
+    "radar": "रडार",
+    "favorites": "पसंदीदा",
+    "compare": "तुलना",
+    "settings": "सेटिंग्स",
+    "premium": "प्रीमियम"
+  },
+  "search": {
+    "placeholder": "शहर, गाँव या पिनकोड खोजें",
+    "empty": "कोई परिणाम नहीं — कोई और वर्तनी आज़माएँ.",
+    "useLocation": "मेरा स्थान उपयोग करें",
+    "recent": "हाल का"
+  },
+  "weather": {
+    "feelsLike": "महसूस होता है {value}",
+    "humidity": "नमी",
+    "wind": "हवा",
+    "gust": "झोंका",
+    "pressure": "दबाव",
+    "visibility": "दृश्यता",
+    "uv": "UV सूचकांक",
+    "precipitation": "वर्षा",
+    "precipitationChance": "{value}% बारिश की संभावना",
+    "dewpoint": "ओस बिंदु",
+    "cloudCover": "बादल",
+    "sunrise": "सूर्योदय",
+    "sunset": "सूर्यास्त",
+    "airQuality": "वायु गुणवत्ता",
+    "pollen": "पराग",
+    "moonPhase": "चंद्र कला"
+  },
+  "forecast": {
+    "hourly": "अगले घंटे",
+    "daily": "{n}-दिन का पूर्वानुमान",
+    "tomorrow": "कल",
+    "today": "आज",
+    "now": "अभी"
+  },
+  "alerts": {
+    "heading": "सक्रिय अलर्ट",
+    "none": "कोई अलर्ट नहीं",
+    "severity": {
+      "minor": "मामूली",
+      "moderate": "मध्यम",
+      "severe": "गंभीर",
+      "extreme": "अत्यधिक"
+    }
+  },
+  "ai": {
+    "summary": {
+      "title": "आज, संक्षेप में",
+      "loading": "सारांश बन रहा है…",
+      "regenerate": "फिर से बनाएँ"
+    }
+  },
+  "settings": {
+    "units": {
+      "title": "इकाइयाँ",
+      "metric": "मीट्रिक",
+      "imperial": "इम्पीरियल",
+      "custom": "कस्टम"
+    },
+    "language": {
+      "title": "भाषा"
+    },
+    "theme": {
+      "title": "थीम",
+      "system": "सिस्टम",
+      "light": "लाइट",
+      "dark": "डार्क"
+    },
+    "notifications": {
+      "title": "सूचनाएँ"
+    },
+    "about": "के बारे में"
+  },
+  "premium": {
+    "title": "प्रीमियम लें",
+    "cta": "7 दिन निःशुल्क",
+    "features": {
+      "history": "40 वर्ष ऐतिहासिक डेटा",
+      "advancedRadar": "उन्नत रडार",
+      "aiPlanner": "AI यात्रा योजनाकार",
+      "adsFree": "विज्ञापन-मुक्त"
+    }
+  },
+  "errors": {
+    "generic": "कुछ गड़बड़ हो गई. फिर से प्रयास करें.",
+    "offline": "आप ऑफ़लाइन हैं. पिछला पूर्वानुमान दिखा रहे हैं.",
+    "location": {
+      "denied": "स्थान अस्वीकृत — स्थान खोजें."
+    },
+    "tile": "टाइलें अनुपलब्ध"
+  },
+  "common": {
+    "retry": "पुनः प्रयास",
+    "cancel": "रद्द",
+    "save": "सहेजें",
+    "search": "खोजें"
+  },
+  "radar": {
+    "layers": {
+      "precipitation": "वर्षा",
+      "clouds": "बादल",
+      "wind": "हवा",
+      "temperature": "तापमान"
+    }
+  },
+  "compare": {
+    "empty": "तुलना के लिए कम से कम दो स्थान जोड़ें."
+  }
 }

@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { setRequestLocale } from 'next-intl/server';
+import { unstable_setRequestLocale as setRequestLocale } from 'next-intl/server';
 
 import { HomeDashboard } from '@/components/HomeDashboard';
 import { HomeSkeleton } from '@/components/HomeSkeleton';

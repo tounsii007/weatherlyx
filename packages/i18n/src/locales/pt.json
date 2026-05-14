@@ -1,74 +1,118 @@
 {
-  "app.name": "WeatherlyX",
-  "app.tagline": "O tempo para planear o seu dia",
-  "nav.home": "Início",
-  "nav.radar": "Radar",
-  "nav.favorites": "Favoritos",
-  "nav.compare": "Comparar",
-  "nav.settings": "Definições",
-  "nav.premium": "Premium",
-  "search.placeholder": "Procurar cidade, vila ou código postal",
-  "search.empty": "Sem resultados — tente outra grafia.",
-  "search.useLocation": "Usar a minha localização",
-  "search.recent": "Recentes",
-  "weather.feelsLike": "Sensação {value}",
-  "weather.humidity": "Humidade",
-  "weather.wind": "Vento",
-  "weather.gust": "Rajada",
-  "weather.pressure": "Pressão",
-  "weather.visibility": "Visibilidade",
-  "weather.uv": "Índice UV",
-  "weather.precipitation": "Precipitação",
-  "weather.precipitationChance": "{value}% de probabilidade de chuva",
-  "weather.dewpoint": "Ponto de orvalho",
-  "weather.cloudCover": "Cobertura de nuvens",
-  "weather.sunrise": "Nascer do sol",
-  "weather.sunset": "Pôr do sol",
-  "weather.airQuality": "Qualidade do ar",
-  "weather.pollen": "Pólen",
-  "weather.moonPhase": "Fase lunar",
-  "forecast.hourly": "Próximas horas",
-  "forecast.daily": "Previsão de {n} dias",
-  "forecast.tomorrow": "Amanhã",
-  "forecast.today": "Hoje",
-  "forecast.now": "Agora",
-  "alerts.heading": "Alertas ativos",
-  "alerts.none": "Sem alertas",
-  "alerts.severity.minor": "Menor",
-  "alerts.severity.moderate": "Moderado",
-  "alerts.severity.severe": "Severo",
-  "alerts.severity.extreme": "Extremo",
-  "ai.summary.title": "Hoje, em resumo",
-  "ai.summary.loading": "A gerar resumo…",
-  "ai.summary.regenerate": "Regenerar",
-  "settings.units.title": "Unidades",
-  "settings.units.metric": "Métrico",
-  "settings.units.imperial": "Imperial",
-  "settings.units.custom": "Personalizado",
-  "settings.language.title": "Idioma",
-  "settings.theme.title": "Aparência",
-  "settings.theme.system": "Sistema",
-  "settings.theme.light": "Claro",
-  "settings.theme.dark": "Escuro",
-  "settings.notifications.title": "Notificações",
-  "settings.about": "Sobre",
-  "premium.title": "Obter Premium",
-  "premium.cta": "7 dias grátis",
-  "premium.features.history": "40 anos de dados históricos",
-  "premium.features.advancedRadar": "Camadas avançadas de radar",
-  "premium.features.aiPlanner": "Planeador de viagens IA",
-  "premium.features.adsFree": "Sem anúncios",
-  "errors.generic": "Algo correu mal. Tente novamente.",
-  "errors.offline": "Está offline. A mostrar última previsão.",
-  "errors.location.denied": "Localização negada — procure um local.",
-  "common.retry": "Tentar de novo",
-  "common.cancel": "Cancelar",
-  "common.save": "Guardar",
-  "radar.layers.precipitation": "Precipitação",
-  "radar.layers.clouds": "Nuvens",
-  "radar.layers.wind": "Vento",
-  "radar.layers.temperature": "Temperatura",
-  "compare.empty": "Adicione pelo menos dois locais para comparar.",
-  "common.search": "Procurar",
-  "errors.tile": "Tiles indisponíveis"
+  "app": {
+    "name": "WeatherlyX",
+    "tagline": "O tempo para planear o seu dia"
+  },
+  "nav": {
+    "home": "Início",
+    "radar": "Radar",
+    "favorites": "Favoritos",
+    "compare": "Comparar",
+    "settings": "Definições",
+    "premium": "Premium"
+  },
+  "search": {
+    "placeholder": "Procurar cidade, vila ou código postal",
+    "empty": "Sem resultados — tente outra grafia.",
+    "useLocation": "Usar a minha localização",
+    "recent": "Recentes"
+  },
+  "weather": {
+    "feelsLike": "Sensação {value}",
+    "humidity": "Humidade",
+    "wind": "Vento",
+    "gust": "Rajada",
+    "pressure": "Pressão",
+    "visibility": "Visibilidade",
+    "uv": "Índice UV",
+    "precipitation": "Precipitação",
+    "precipitationChance": "{value}% de probabilidade de chuva",
+    "dewpoint": "Ponto de orvalho",
+    "cloudCover": "Cobertura de nuvens",
+    "sunrise": "Nascer do sol",
+    "sunset": "Pôr do sol",
+    "airQuality": "Qualidade do ar",
+    "pollen": "Pólen",
+    "moonPhase": "Fase lunar"
+  },
+  "forecast": {
+    "hourly": "Próximas horas",
+    "daily": "Previsão de {n} dias",
+    "tomorrow": "Amanhã",
+    "today": "Hoje",
+    "now": "Agora"
+  },
+  "alerts": {
+    "heading": "Alertas ativos",
+    "none": "Sem alertas",
+    "severity": {
+      "minor": "Menor",
+      "moderate": "Moderado",
+      "severe": "Severo",
+      "extreme": "Extremo"
+    }
+  },
+  "ai": {
+    "summary": {
+      "title": "Hoje, em resumo",
+      "loading": "A gerar resumo…",
+      "regenerate": "Regenerar"
+    }
+  },
+  "settings": {
+    "units": {
+      "title": "Unidades",
+      "metric": "Métrico",
+      "imperial": "Imperial",
+      "custom": "Personalizado"
+    },
+    "language": {
+      "title": "Idioma"
+    },
+    "theme": {
+      "title": "Aparência",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "notifications": {
+      "title": "Notificações"
+    },
+    "about": "Sobre"
+  },
+  "premium": {
+    "title": "Obter Premium",
+    "cta": "7 dias grátis",
+    "features": {
+      "history": "40 anos de dados históricos",
+      "advancedRadar": "Camadas avançadas de radar",
+      "aiPlanner": "Planeador de viagens IA",
+      "adsFree": "Sem anúncios"
+    }
+  },
+  "errors": {
+    "generic": "Algo correu mal. Tente novamente.",
+    "offline": "Está offline. A mostrar última previsão.",
+    "location": {
+      "denied": "Localização negada — procure um local."
+    },
+    "tile": "Tiles indisponíveis"
+  },
+  "common": {
+    "retry": "Tentar de novo",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "search": "Procurar"
+  },
+  "radar": {
+    "layers": {
+      "precipitation": "Precipitação",
+      "clouds": "Nuvens",
+      "wind": "Vento",
+      "temperature": "Temperatura"
+    }
+  },
+  "compare": {
+    "empty": "Adicione pelo menos dois locais para comparar."
+  }
 }

@@ -79,16 +79,20 @@ async function bootstrap() {
     }),
   );
 
-  const cfg = new DocumentBuilder()
-    .setTitle('WeatherlyX API')
-    .setDescription('Multi-provider weather aggregation, places, alerts, AI summaries.')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const doc = SwaggerModule.createDocument(app, cfg);
-  SwaggerModule.setup('docs', app, doc, {
-    swaggerOptions: { persistAuthorization: true },
-  });
+  try {
+    const cfg = new DocumentBuilder()
+      .setTitle('WeatherlyX API')
+      .setDescription('Multi-provider weather aggregation, places, alerts, AI summaries.')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const doc = SwaggerModule.createDocument(app, cfg);
+    SwaggerModule.setup('docs', app, doc, {
+      swaggerOptions: { persistAuthorization: true },
+    });
+  } catch (err) {
+    Logger.warn(`Swagger UI disabled: ${(err as Error).message}`, 'Bootstrap');
+  }
 
   await app.listen(Number(process.env['PORT'] ?? 4000), '0.0.0.0');
   Logger.log(`WeatherlyX API listening on :${process.env['PORT'] ?? 4000}`, 'Bootstrap');

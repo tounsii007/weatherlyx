@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UnitsSchema } from './units';
+import { UnitsSchema } from './units.js';
 
 /**
  * Canonical, provider-agnostic weather schema. Every adapter normalizes into this.

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { unstable_setRequestLocale as setRequestLocale } from 'next-intl/server';
 import { createClient } from '@weatherlyx/api';
 
 import { CityDashboard } from '@/components/CityDashboard';
@@ -17,11 +17,18 @@ const TOP_CITIES_FOR_BUILD = 200; // ramp up to 20k via the worker once geo seed
 export async function generateStaticParams() {
   // Best-effort — if the API is unreachable at build, we just ship 0 SSG pages.
   // The route still works dynamically for anything users browse to.
+  // Skip the API call entirely when the build environment can't reach the API
+  // (e.g. inside BuildKit, where there is no service discovery).
+  if (process.env.SKIP_SSG === '1' || !process.env.NEXT_PUBLIC_API_URL) return [];
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+    const apiBase = process.env.NEXT_PUBLIC_API_URL;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
     const r = await fetch(`${apiBase}/v1/places/top?limit=${TOP_CITIES_FOR_BUILD}`, {
       next: { revalidate: 86_400 },
+      signal: controller.signal,
     });
+    clearTimeout(timeout);
     if (!r.ok) return [];
     const places = (await r.json()) as Array<{ id: number; asciiName: string; countryCode: string }>;
     const locales = ['en','de','fr','ar','es','it','tr','hi','zh','pt'] as const;

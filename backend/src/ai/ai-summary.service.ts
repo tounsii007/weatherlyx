@@ -6,7 +6,7 @@ import { RedisService } from '../cache/redis.service.js';
 import { WeatherService } from '../weather/weather.service.js';
 import { aiCacheHits, aiCacheMisses } from '../common/metrics/metrics.controller.js';
 
-interface AiSummaryResult {
+export interface AiSummaryResult {
   text: string;
   ageSeconds: number;
 }
@@ -94,7 +94,7 @@ export class AiSummaryService {
             text: SYSTEM_PROMPT,
             cache_control: { type: 'ephemeral' },
           },
-        ],
+        ] as never,
         messages: [{ role: 'user', content: userPrompt }],
       });
 

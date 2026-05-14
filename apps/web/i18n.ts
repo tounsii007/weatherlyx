@@ -26,8 +26,8 @@ export default getRequestConfig(async ({ locale }) => {
     h.get('cf-timezone') ||
     'UTC';
 
+  // Note: don't re-set `locale` — next-intl already has it from the routing layer.
   return {
-    locale: negotiated,
     messages: messages[negotiated] as Record<string, string>,
     timeZone,
     now: new Date(),
