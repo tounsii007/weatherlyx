@@ -36,7 +36,10 @@ export class AiQuotaGuard implements CanActivate {
         try {
           const payload = await this.jwt.verifyAsync<{ sub: string; tier?: string; typ?: string }>(auth.slice('Bearer '.length));
           if (!payload.typ || payload.typ === 'access') {
-            user = { sub: payload.sub, tier: payload.tier };
+            // `exactOptionalPropertyTypes` forbids `tier: undefined`, so only set it when known.
+            user = payload.tier !== undefined
+              ? { sub: payload.sub, tier: payload.tier }
+              : { sub: payload.sub };
             req.user = user;
           }
         } catch {/* ignore — fall through to anon */}
@@ -45,7 +48,7 @@ export class AiQuotaGuard implements CanActivate {
     const tier = user?.tier ?? (user ? 'free' : 'anon');
     const id = user?.sub ?? this.clientIp(req);
 
-    const limits = QUOTAS[tier] ?? QUOTAS.anon;
+    const limits: Limits = QUOTAS[tier] ?? QUOTAS.anon;
     const minKey = `ai:q:min:${tier}:${id}:${Math.floor(Date.now() / 60_000)}`;
     const dayKey = `ai:q:day:${tier}:${id}:${new Date().toISOString().slice(0, 10)}`;
 
@@ -78,8 +81,15 @@ export class AiQuotaGuard implements CanActivate {
   }
 }
 
-const QUOTAS: Record<string, { perMin: number; perDay: number }> = {
+interface Limits { perMin: number; perDay: number }
+
+/**
+ * Declared as a typed object (not `Record<string, …>`) so that with
+ * `noUncheckedIndexedAccess: true` the known keys resolve to non-optional
+ * values. Unknown tiers fall through to `anon` in the lookup above.
+ */
+const QUOTAS = {
   anon:    { perMin: 5,  perDay: 100 },
   free:    { perMin: 10, perDay: 1000 },
   premium: { perMin: 60, perDay: 50_000 },
-};
+} satisfies Record<string, Limits> as { anon: Limits; free: Limits; premium: Limits } & Record<string, Limits | undefined>;

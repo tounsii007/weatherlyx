@@ -54,7 +54,10 @@ export class TripPlannerService {
     const midLon = (leg.from.lon + leg.to.lon) / 2;
 
     const wx = await this.weather.getWeather({ lat: midLat, lon: midLon });
-    const sample = pickHourlyClosestTo(wx.hourly, depart);
+    // The shared HourlyPoint type isn't currently exported from
+    // @weatherlyx/shared (tracked separately); narrow at the use site so we
+    // keep working without coupling the trip planner to that fix.
+    const sample = pickHourlyClosestTo<HourlySample>(wx.hourly as unknown as HourlySample[], depart);
 
     const reasons: string[] = [];
     let risk = 0;
@@ -87,6 +90,22 @@ export class TripPlannerService {
       reasons,
     };
   }
+}
+
+interface HourlySample {
+  time: string;
+  temperature?: number;
+  feelsLike?: number | null;
+  precipitationMm?: number | null;
+  precipitationProbability?: number | null;
+  windSpeed?: number | null;
+  windGust?: number | null;
+  cloudCover?: number | null;
+  humidity?: number | null;
+  uvIndex?: number | null;
+  condition?: string;
+  icon?: string;
+  isDay?: boolean;
 }
 
 function pickHourlyClosestTo<T extends { time: string }>(rows: T[], target: Date): T | undefined {

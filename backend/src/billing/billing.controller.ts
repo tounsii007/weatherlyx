@@ -1,8 +1,14 @@
 import { Controller, Headers, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import type { FastifyRequest } from 'fastify';
 
 import { BillingService } from './billing.service.js';
+
+/**
+ * Minimal structural type — we only read `rawBody` (set by the
+ * content-type parser in main.ts) and `body` (the JSON-parsed copy).
+ * Keeps us off the `fastify` runtime types, which aren't a direct dep.
+ */
+interface WebhookRequest { rawBody?: Buffer | string; body?: unknown }
 
 /**
  * Stripe webhook receiver.
@@ -21,7 +27,7 @@ export class BillingController {
   @Post('webhook')
   @HttpCode(200)
   async webhook(
-    @Req() req: FastifyRequest & { rawBody?: Buffer | string },
+    @Req() req: WebhookRequest,
     @Headers('stripe-signature') sig?: string,
   ) {
     const raw = typeof req.rawBody === 'string'

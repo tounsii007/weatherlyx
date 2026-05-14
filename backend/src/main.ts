@@ -37,11 +37,22 @@ async function bootstrap() {
   // can verify the `Stripe-Signature` HMAC. Without this Fastify only exposes
   // the parsed body, and re-stringifying loses the byte-exact representation
   // Stripe signed.
-  const fastify = app.getHttpAdapter().getInstance();
+  // Fastify's typing for `addContentTypeParser` has several overloads that don't
+  // match this 3-arg form cleanly under exactOptionalPropertyTypes. We cast the
+  // adapter to `any` only for this single call — the parser itself is fully typed.
+  type ParserDone = (err: Error | null, parsed?: unknown) => void;
+  type RequestWithRaw = { rawBody?: Buffer };
+  const fastify = app.getHttpAdapter().getInstance() as unknown as {
+    addContentTypeParser: (
+      contentType: string,
+      opts: { parseAs: 'buffer' | 'string' },
+      parser: (req: RequestWithRaw, body: Buffer, done: ParserDone) => void,
+    ) => void;
+  };
   fastify.addContentTypeParser(
     'application/json',
     { parseAs: 'buffer' },
-    (req: { rawBody?: Buffer }, body: Buffer, done: (err: Error | null, parsed?: unknown) => void) => {
+    (req, body, done) => {
       req.rawBody = body;
       if (body.length === 0) return done(null, {});
       try {

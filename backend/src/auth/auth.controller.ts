@@ -1,11 +1,12 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsEmail, IsString, MinLength } from 'class-validator';
-import type { FastifyRequest } from 'fastify';
 
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { Public } from './auth.decorators.js';
+
+interface AuthedRequest { user?: { sub: string; tier?: string } }
 
 class CredentialsDto {
   @IsEmail() email!: string;
@@ -40,7 +41,7 @@ export class AuthController {
   @Post('logout')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Revoke every active refresh token for the authenticated user' })
-  async logout(@Req() req: FastifyRequest & { user?: { sub: string } }) {
+  async logout(@Req() req: AuthedRequest) {
     if (!req.user?.sub) return { ok: true };
     await this.svc.revokeAll(req.user.sub);
     return { ok: true };

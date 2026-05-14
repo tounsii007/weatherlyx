@@ -68,7 +68,7 @@ const worker = new Worker(QUEUE, async (job) => {
      WHERE a.id::text = ${alertId}
        AND a.severity = ANY(s.types)
   `;
-  for (const s of subs as SubRow[]) {
+  for (const s of subs as unknown as SubRow[]) {
     const dedupeKey = `push:dedupe:${alertId}:${s.sub_id}`;
     const isNew = await redis.raw().setnx(dedupeKey, '1');
     if (!isNew) continue;

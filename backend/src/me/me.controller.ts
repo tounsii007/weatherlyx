@@ -1,7 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsArray, IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
-import type { FastifyRequest } from 'fastify';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 
@@ -18,7 +17,8 @@ class FavoriteDto {
   @IsInt() @Min(1) placeId!: number;
 }
 
-interface AuthedRequest extends FastifyRequest { user?: { sub: string; tier?: string } }
+/** Minimal request shape — JwtAuthGuard populates `user` upstream. */
+interface AuthedRequest { user?: { sub: string; tier?: string } }
 
 @ApiTags('me')
 @ApiBearerAuth()
@@ -41,7 +41,8 @@ export class MeController {
       platform: dto.platform,
       token: dto.token,
       placeId: dto.placeId,
-      types: dto.types,
+      // exactOptionalPropertyTypes: only spread `types` when defined.
+      ...(dto.types !== undefined ? { types: dto.types } : {}),
     });
   }
 

@@ -76,10 +76,12 @@ export class AuthService {
    *    compromised and revoke ALL of their refresh tokens.
    */
   async refresh(token: string) {
+    const refreshSecret = process.env['JWT_REFRESH_SECRET'];
+    if (!refreshSecret) throw new UnauthorizedException('server not configured');
     let payload: RefreshPayload;
     try {
       payload = await this.jwt.verifyAsync<RefreshPayload>(token, {
-        secret: process.env['JWT_REFRESH_SECRET'],
+        secret: refreshSecret,
       });
     } catch {
       throw new UnauthorizedException('invalid refresh');
@@ -127,9 +129,12 @@ export class AuthService {
     const accessJti = randomUUID();
     const refreshJti = randomUUID();
     const access = await this.jwt.signAsync({ sub: userId, typ: 'access', jti: accessJti, tier });
+    // JwtSignOptions.secret is `string | Buffer` (no undefined under strict).
+    // Fall back to the access secret in dev so signAsync never receives undefined.
+    const refreshSecret = process.env['JWT_REFRESH_SECRET'] ?? process.env['JWT_ACCESS_SECRET'] ?? 'dev-only-change-me';
     const refresh = await this.jwt.signAsync(
       { sub: userId, typ: 'refresh', jti: refreshJti, tier },
-      { secret: process.env['JWT_REFRESH_SECRET'], expiresIn: process.env['JWT_REFRESH_TTL'] ?? '30d' },
+      { secret: refreshSecret, expiresIn: process.env['JWT_REFRESH_TTL'] ?? '30d' },
     );
     // Persist the refresh row so `refresh()` can validate it later. Best-effort:
     // if the table doesn't exist (e.g. in a unit test that never ran migrations)

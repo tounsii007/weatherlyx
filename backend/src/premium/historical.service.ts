@@ -77,16 +77,18 @@ export class HistoricalService {
 
     const out: HistoricalRange = {
       source: 'open-meteo-archive',
-      placeId,
       lat,
       lon,
       from,
       to,
       days,
+      // exactOptionalPropertyTypes: only spread optional keys when defined.
+      ...(placeId !== undefined ? { placeId } : {}),
     };
 
     if (days.length >= 7) {
-      out.climatology = await this.compareWithClimatology(lat, lon, days);
+      const climatology = await this.compareWithClimatology(lat, lon, days);
+      if (climatology) out.climatology = climatology;
     }
 
     // Archives are immutable → 7-day cache is safe.
