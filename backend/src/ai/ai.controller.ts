@@ -1,8 +1,9 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
 import { AiSummaryService } from './ai-summary.service.js';
+import { AiQuotaGuard } from './ai-quota.guard.js';
 
 class AiSummaryDto {
   @IsInt() @Min(0) placeId!: number;
@@ -13,6 +14,7 @@ class AiSummaryDto {
 
 @ApiTags('ai')
 @Controller('ai')
+@UseGuards(AiQuotaGuard)
 export class AiController {
   constructor(private readonly svc: AiSummaryService) {}
 
