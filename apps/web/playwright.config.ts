@@ -10,12 +10,13 @@ import { defineConfig, devices } from '@playwright/test';
  * `webServer` boots `next start` (production build) before the suite. CI flow
  * builds once with `pnpm build` and reuses the output here.
  */
-export default defineConfig({
+// exactOptionalPropertyTypes: assemble optional config keys conditionally so
+// TS never sees `undefined` where the type wants the key absent.
+const config: Parameters<typeof defineConfig>[0] = {
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
   timeout: 30_000,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
 
@@ -28,22 +29,19 @@ export default defineConfig({
   },
 
   projects: [
-    {
-      name: 'mobile-chrome',
-      use: { ...devices['iPhone 13'] },
-    },
-    {
-      name: 'desktop-firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
+    { name: 'mobile-chrome',   use: { ...devices['iPhone 13'] } },
+    { name: 'desktop-firefox', use: { ...devices['Desktop Firefox'] } },
   ],
+};
 
-  webServer: process.env.PLAYWRIGHT_BASE_URL
-    ? undefined
-    : {
-        command: 'pnpm --filter @weatherlyx/web start',
-        url: 'http://localhost:3000',
-        reuseExistingServer: !process.env.CI,
-        timeout: 60_000,
-      },
-});
+if (process.env.CI) config.workers = 1;
+if (!process.env.PLAYWRIGHT_BASE_URL) {
+  config.webServer = {
+    command: 'pnpm --filter @weatherlyx/web start',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  };
+}
+
+export default defineConfig(config);

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/i18n/locale_controller.dart';
+import '../core/messaging/push_service.dart';
 import '../core/router/router.dart';
 import '../core/theme/app_theme.dart';
 import '../data/api_client.dart';

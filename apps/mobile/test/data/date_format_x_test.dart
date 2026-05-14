@@ -1,9 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:weatherlyx/core/intl/date_format_x.dart';
 
 void main() {
-  setUpAll(() => tzdata.initializeTimeZones());
+  setUpAll(() async {
+    tzdata.initializeTimeZones();
+    // intl/DateFormat requires per-locale symbols loaded before .j/.E etc. work.
+    await initializeDateFormatting();
+  });
 
   group('DateFormatX', () {
     final utc = DateTime.utc(2026, 5, 10, 16, 30);

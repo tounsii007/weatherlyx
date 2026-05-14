@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:weatherlyx/core/storage/weather_db.dart';
 import 'package:weatherlyx/data/api_client.dart';
-import 'package:weatherlyx/data/models/weather.dart';
 import 'package:weatherlyx/data/repositories/weather_repository.dart';
 
 import '../helpers/fixtures.dart';

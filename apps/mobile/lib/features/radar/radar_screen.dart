@@ -10,6 +10,8 @@ class RadarScreen extends StatefulWidget {
 }
 
 class _RadarScreenState extends State<RadarScreen> {
+  // Held only so future layer-toggle/zoom controls can hook in.
+  // ignore: unused_field
   MapLibreMapController? _ctrl;
 
   @override

@@ -1,8 +1,14 @@
-import { motion } from 'framer-motion';
+'use client';
+
+import { motion, type MotionProps } from 'framer-motion';
+import type { ComponentType, HTMLAttributes } from 'react';
 import { fmtTemp, fmtWind, fmtPrecip, type CurrentWeather as Current, type Units } from '@weatherlyx/shared';
 
 import { GlassCard } from './GlassCard';
 import { WeatherIcon } from './WeatherIcon';
+
+// See AnimatedBackground for why this cast is needed under framer-motion 11 + React 19.
+const MotionDiv = motion.div as unknown as ComponentType<HTMLAttributes<HTMLDivElement> & MotionProps>;
 
 export interface CurrentWeatherProps {
   current: Current;
@@ -19,14 +25,14 @@ export function CurrentWeather({ current, placeName, units, locale, t }: Current
       <div className="flex items-start justify-between gap-6">
         <div>
           <div className="text-sm/6 uppercase tracking-widest opacity-70">{placeName}</div>
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             className="mt-2 font-display text-7xl tabular-nums leading-none"
           >
             {fmtTemp(current.temperature, units, locale)}
-          </motion.div>
+          </MotionDiv>
           <div className="mt-2 text-base opacity-80">
             {t('weather.feelsLike', { value: fmtTemp(current.feelsLike, units, locale) })}
           </div>

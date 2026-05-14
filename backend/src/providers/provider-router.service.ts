@@ -72,7 +72,10 @@ export class ProviderRouterService {
           ? 1
           : q.countryCode && p.regions.includes(q.countryCode) ? 5 : 0;
         const cost = ({ free: 0, low: -0.5, mid: -1.5, high: -3 } as const)[p.costTier];
-        const lat  = -Math.min(3, health.p95Ms / 500);
+        // Latency is divided by 200ms so a 4x latency spread (e.g. 50ms vs
+        // 200ms) dominates the free-vs-low cost gap. Real product tradeoff:
+        // we'd rather pay a little for a perceptibly snappier API.
+        const lat  = -Math.min(5, health.p95Ms / 200);
         const err  = -health.errorRate * 4;
         const score = region + cost + lat + err;
         return { p, score: health.ok ? score : -Infinity };

@@ -1,7 +1,16 @@
-import { motion } from 'framer-motion';
+'use client';
+
+import { motion, type MotionProps } from 'framer-motion';
+import type { ComponentType, HTMLAttributes } from 'react';
 import { conditionToGradient, type WeatherConditionCode } from '@weatherlyx/shared';
 
 import { cn } from '../cn';
+
+// framer-motion 11 + React 19 widens its element generics to `unknown`, which
+// drops className/style/etc. from the inferred prop shape. We retype the spread
+// over standard HTML span attributes so authoring stays type-safe at the call
+// site even though the runtime is the same `motion.span`.
+const MotionSpan = motion.span as unknown as ComponentType<HTMLAttributes<HTMLSpanElement> & MotionProps>;
 
 export interface AnimatedBackgroundProps {
   condition: WeatherConditionCode;
@@ -55,7 +64,7 @@ function Streaks({ count, char, wobble = false }: { count: number; char: string;
         const delay = (i * 53) % 1200;
         const duration = 800 + ((i * 31) % 800);
         return (
-          <motion.span
+          <MotionSpan
             key={i}
             className="absolute -top-4 text-white/30"
             style={{ left: `${left}%`, fontSize: 14 }}
@@ -69,7 +78,7 @@ function Streaks({ count, char, wobble = false }: { count: number; char: string;
             }}
           >
             {char}
-          </motion.span>
+          </MotionSpan>
         );
       })}
     </div>

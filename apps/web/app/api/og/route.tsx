@@ -24,7 +24,10 @@ export async function GET(req: NextRequest) {
   let conditionLabel = '';
   let bg = ['#0ea5e9', '#0f172a'];
   try {
-    const r = await fetch(`${apiBase}/v1/weather?placeId=${id}&lang=${locale}`, { next: { revalidate: 600 } });
+    const r = await fetch(`${apiBase}/v1/weather?placeId=${id}&lang=${locale}`, {
+      next: { revalidate: 600 },
+      signal: AbortSignal.timeout(4000),
+    });
     if (r.ok) {
       const wx = await r.json();
       placeName = wx.place.name;

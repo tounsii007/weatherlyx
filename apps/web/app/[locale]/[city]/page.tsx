@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { unstable_setRequestLocale as setRequestLocale } from 'next-intl/server';
-import { createClient } from '@weatherlyx/api';
 
 import { CityDashboard } from '@/components/CityDashboard';
 
@@ -61,13 +60,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { locale, city } = await params;
   const parsed = parseCitySlug(city);
   if (!parsed) return {};
-  const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+  // Skip the API hit at build time when the env opts out — otherwise an
+  // unreachable backend turns `next build` into an unbounded hang because the
+  // generated API client uses fetch with no default timeout.
+  if (process.env.SKIP_SSG === '1' || !process.env.NEXT_PUBLIC_API_URL) return {};
+  const apiBase = process.env.NEXT_PUBLIC_API_URL;
 
   let placeName = '';
   let country = '';
   try {
-    const client = createClient({ baseUrl: apiBase, locale });
-    const wx = await client.getWeather({ placeId: parsed.id });
+    const wxResp = await fetch(
+      `${apiBase}/v1/weather?placeId=${parsed.id}&lang=${locale}`,
+      { signal: AbortSignal.timeout(4000), next: { revalidate: 600 } },
+    );
+    if (!wxResp.ok) return {};
+    const wx = (await wxResp.json()) as { place: { name: string; country: string } };
     placeName = wx.place.name;
     country = wx.place.country;
   } catch {

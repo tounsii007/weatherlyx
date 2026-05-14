@@ -47,7 +47,8 @@ class AppTheme {
         elevation: 0,
         foregroundColor: isDark ? Colors.white : Colors.black87,
       ),
-      cardTheme: CardTheme(
+      // Flutter 3.34+ renamed the theme param type from CardTheme → CardThemeData.
+      cardTheme: CardThemeData(
         color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

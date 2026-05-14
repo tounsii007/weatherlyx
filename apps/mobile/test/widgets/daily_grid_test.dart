@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:weatherlyx/l10n/gen/app_localizations.dart';
 import 'package:weatherlyx/widgets/daily_grid.dart';
@@ -23,7 +24,10 @@ Widget _wrap(Widget child, {Locale locale = const Locale('en')}) {
 }
 
 void main() {
-  setUpAll(() => tzdata.initializeTimeZones());
+  setUpAll(() async {
+    tzdata.initializeTimeZones();
+    await initializeDateFormatting();
+  });
 
   testWidgets('renders today + remaining days with min/max values', (tester) async {
     final wx = fixtureWeather();

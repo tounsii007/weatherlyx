@@ -27,8 +27,10 @@ export default getRequestConfig(async ({ locale }) => {
     'UTC';
 
   // Note: don't re-set `locale` — next-intl already has it from the routing layer.
+  // The shared `messages` map is a nested catalog; next-intl accepts nested
+  // shapes, so we relax the type through `unknown` to satisfy strict-mode TS.
   return {
-    messages: messages[negotiated] as Record<string, string>,
+    messages: messages[negotiated] as unknown as Record<string, string>,
     timeZone,
     now: new Date(),
   };

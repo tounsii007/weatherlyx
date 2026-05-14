@@ -15,9 +15,15 @@ export function useWeather(
   { client, placeId, lat, lon, enabled = true }: UseWeatherArgs,
   opts?: Omit<UseQueryOptions<WeatherResponse>, 'queryKey' | 'queryFn'>,
 ) {
+  // exactOptionalPropertyTypes forbids `{ placeId: undefined }`. Build the
+  // arg object with only the keys that are actually set.
+  const args: { placeId?: number; lat?: number; lon?: number } = {};
+  if (placeId !== undefined) args.placeId = placeId;
+  if (lat !== undefined) args.lat = lat;
+  if (lon !== undefined) args.lon = lon;
   return useQuery<WeatherResponse>({
-    queryKey: queryKeys.weather({ placeId, lat, lon }),
-    queryFn: () => client.getWeather({ placeId, lat, lon }),
+    queryKey: queryKeys.weather(args),
+    queryFn: () => client.getWeather(args),
     enabled: enabled && (placeId !== undefined || (lat !== undefined && lon !== undefined)),
     staleTime: 5 * 60_000,
     gcTime: 30 * 60_000,

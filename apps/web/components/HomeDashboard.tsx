@@ -49,10 +49,10 @@ export function HomeDashboard({ initialGeo }: HomeDashboardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // exactOptionalPropertyTypes: only forward lat/lon when actually known.
   const wx = useWeather({
     client: api,
-    lat: coords?.lat,
-    lon: coords?.lon,
+    ...(coords ? { lat: coords.lat, lon: coords.lon } : {}),
     enabled: coords !== null,
   });
 

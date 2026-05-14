@@ -6,7 +6,7 @@ template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 output-class: AppL
 output-dir: lib/l10n/gen
-synthetic-package: false
+# `synthetic-package` is deprecated in modern Flutter and is now a no-op.
 nullable-getter: false
 use-deferred-loading: false
 preferred-supported-locales:

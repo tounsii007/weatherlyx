@@ -55,10 +55,15 @@ class DailyGrid extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  SizedBox(
-                    width: 72,
+                  // FittedBox scales the min/max pair down if a worst-case
+                  // sub-zero two-digit reading wouldn't otherwise fit. The
+                  // intrinsic width drives the parent layout so we don't need
+                  // a fragile fixed SizedBox here.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text('${days[i].temperatureMin.toStringAsFixed(0)}°',
                             style: const TextStyle(

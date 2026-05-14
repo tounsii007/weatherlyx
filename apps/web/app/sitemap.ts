@@ -17,9 +17,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     alternates: { languages: Object.fromEntries(LOCALES.map((x) => [x, `${SITE}/${x}`])) },
   }));
 
+  if (process.env.SKIP_SSG === '1' || !process.env.NEXT_PUBLIC_API_URL) return out;
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-    const r = await fetch(`${apiBase}/v1/places/top?limit=2000`, { next: { revalidate: 86400 } });
+    const apiBase = process.env.NEXT_PUBLIC_API_URL;
+    const r = await fetch(`${apiBase}/v1/places/top?limit=2000`, {
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(5000),
+    });
     if (r.ok) {
       const places = (await r.json()) as Array<{ id: number; asciiName: string; countryCode: string }>;
       for (const p of places) {
