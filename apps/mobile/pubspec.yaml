@@ -58,6 +58,11 @@ dependencies:
   package_info_plus: ^8.0.2
   connectivity_plus: ^6.0.5
 
+  # background work + native widgets + in-app purchases
+  workmanager: ^0.5.2
+  home_widget: ^0.6.0
+  in_app_purchase: ^3.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -72,6 +77,7 @@ dev_dependencies:
   openapi_generator_annotations: ^5.0.4
   mocktail: ^1.0.4
   golden_toolkit: ^0.15.0
+  flutter_flavorizr: ^2.2.3
 
 flutter:
   uses-material-design: true

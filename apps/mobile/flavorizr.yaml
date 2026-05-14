@@ -1,0 +1,36 @@
+# Flavor matrix for WeatherlyX.
+#
+# Run:  dart run flutter_flavorizr
+#
+# This regenerates the iOS schemes/configurations and Android product flavors
+# so each binary points at the right API, bundle id, and display name.
+# Keep this file as the single source of truth — never hand-edit the generated
+# scheme files; rerun the tool instead.
+flavors:
+  dev:
+    app:
+      name: "WeatherlyX (Dev)"
+    android:
+      applicationId: "com.weatherlyx.app.dev"
+    ios:
+      bundleId: "com.weatherlyx.app.dev"
+  prod:
+    app:
+      name: "WeatherlyX"
+    android:
+      applicationId: "com.weatherlyx.app"
+    ios:
+      bundleId: "com.weatherlyx.app"
+
+instructions:
+  - android:flavorizeAssets
+  - android:buildGradle
+  - android:androidManifest
+  - android:dummyAssets
+  - ios:xcconfig
+  - ios:buildTargets
+  - ios:schema
+  - ios:dummyAssets
+  - ios:plist
+  - ios:icons
+  - ios:launchScreen

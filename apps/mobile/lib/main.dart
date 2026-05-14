@@ -5,12 +5,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
 import 'app/app.dart';
+import 'core/background/background_refresh.dart';
+import 'core/flavors/flavor.dart';
 import 'core/messaging/push_service.dart';
 import 'core/security/app_check_service.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
+  await bootstrap(Flavor.prod);
+}
+
+/// Common entrypoint shared by the per-flavor `main_dev.dart` and `main_prod.dart`
+/// runners. Anything that should differ between flavors lives behind a
+/// `Flavor` lookup; everything else stays here so we have one boot path.
+Future<void> bootstrap(Flavor flavor) async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlavorScope.set(flavor);
 
   // 1) IANA timezone DB — needed for forecast hours rendered in the place's tz.
   tzdata.initializeTimeZones();
@@ -33,6 +43,13 @@ Future<void> main() async {
     // 4) FCM background handler must be registered very early.
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   }
+
+  // 5) Background refresh (workmanager) — keeps the offline cache + native
+  //    widgets warm even when the app is closed. Web target skips this.
+  try {
+    await BackgroundRefresh.init();
+    await BackgroundRefresh.schedulePeriodic();
+  } catch (_) {/* not all platforms support workmanager */}
 
   runApp(
     ProviderScope(
