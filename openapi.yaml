@@ -102,24 +102,176 @@ paths:
                   text:        { type: string }
                   ageSeconds:  { type: integer }
 
+  /me:
+    get:
+      operationId: me
+      security: [{ bearerAuth: [] }]
+      summary: Profile + tier for the authenticated user
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+
   /me/push/subscribe:
     post:
       operationId: pushSubscribe
+      security: [{ bearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [token, platform]
+              required: [token, platform, placeId]
               properties:
                 token:    { type: string }
                 platform: { type: string, enum: [web, ios, android] }
                 placeId:  { type: integer }
                 types:    { type: array, items: { type: string } }
       responses:
-        '204':
-          description: no content
+        '201':
+          description: created
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string } } }
+
+  /me/push/subscribe/{id}:
+    delete:
+      operationId: pushUnsubscribe
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: ok }
+
+  /me/favorites:
+    get:
+      operationId: listFavorites
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { type: object, additionalProperties: true } } } } }
+    post:
+      operationId: addFavorite
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [placeId], properties: { placeId: { type: integer } } }
+      responses: { '201': { description: created } }
+
+  /me/favorites/{placeId}:
+    delete:
+      operationId: removeFavorite
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: placeId, required: true, schema: { type: integer } }
+      responses: { '200': { description: ok } }
+
+  /auth/signup:
+    post:
+      operationId: signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:    { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema: { type: object, properties: { access: { type: string }, refresh: { type: string } } }
+
+  /auth/login:
+    post:
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:    { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { type: object, properties: { access: { type: string }, refresh: { type: string } } }
+
+  /auth/refresh:
+    post:
+      operationId: refresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { type: object, properties: { access: { type: string }, refresh: { type: string } } }
+
+  /auth/logout:
+    post:
+      operationId: logout
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: ok } }
+
+  /premium/trip:
+    post:
+      operationId: tripPlanner
+      security: [{ bearerAuth: [] }]
+      summary: Risk-score a multi-leg trip (premium-tier only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [legs]
+              properties:
+                legs:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, departAt, from, to, durationMinutes]
+                    properties:
+                      name: { type: string }
+                      departAt: { type: string, format: date-time }
+                      from: { type: object, required: [lat, lon], properties: { lat: { type: number }, lon: { type: number }, placeId: { type: integer } } }
+                      to:   { type: object, required: [lat, lon], properties: { lat: { type: number }, lon: { type: number }, placeId: { type: integer } } }
+                      durationMinutes: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '401': { description: premium required }
+
+  /premium/historical:
+    get:
+      operationId: historical
+      security: [{ bearerAuth: [] }]
+      summary: Historical daily weather + climatology delta (premium-tier only)
+      parameters:
+        - { in: query, name: lat,  required: true, schema: { type: number } }
+        - { in: query, name: lon,  required: true, schema: { type: number } }
+        - { in: query, name: from, required: true, schema: { type: string, format: date } }
+        - { in: query, name: to,   required: true, schema: { type: string, format: date } }
+        - { in: query, name: placeId, schema: { type: integer } }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
 
   /health:
     get:
@@ -132,6 +284,12 @@ paths:
               schema: { type: object, additionalProperties: true }
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived access token issued by /auth/login. Refresh via /auth/refresh.
   schemas:
     WindDirection:
       type: object

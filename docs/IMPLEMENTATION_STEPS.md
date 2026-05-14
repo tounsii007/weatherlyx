@@ -32,20 +32,20 @@ flutter run -d chrome --dart-define=WEATHERLY_API_URL=http://localhost:4000
 
 ## Phase 2 — Productionizing the API (week 1)
 
-- [ ] Wire pino logger globally (`apps/backend/src/main.ts`) with PII scrubber.
-- [ ] Add OpenAPI security scheme + persist authorization in Swagger UI.
-- [ ] Implement the remaining provider adapters (`weatherapi`, `tomorrow-io`, `meteomatics`) following `open-meteo.provider.ts` as the pattern.
-- [ ] Add `metrics.controller.ts` exposing prom-client default + custom counters per provider.
-- [ ] Set up BullMQ workers for `provider:health`, `alerts:ingest`, `push:fanout`.
-- [ ] Add Sentry SDK init.
+- [x] Wire pino logger globally (`backend/src/main.ts`) with PII scrubber.
+- [x] Add OpenAPI security scheme + persist authorization in Swagger UI.
+- [x] Implement the remaining provider adapters (`weatherapi`, `tomorrow-io`, `meteomatics`) following `open-meteo.provider.ts` as the pattern.
+- [x] Add `metrics.controller.ts` exposing prom-client default + custom counters per provider.
+- [x] Set up BullMQ workers for `provider:health`, `alerts:ingest`, `push:fanout`.
+- [x] Add Sentry SDK init.
 
 ## Phase 3 — Web polish (week 2)
 
-- [ ] Generate PWA icons in `apps/web/public/icons/` (192, 512, maskable-512).
-- [ ] Add a service worker via `next-pwa` or hand-rolled, with offline shell + last-good cache.
-- [ ] Generate place pages: implement `app/[locale]/[city]/page.tsx` with `generateStaticParams` returning the top 20k cities by popularity.
-- [ ] Add Lighthouse CI to PR pipeline; gate at scores: PWA 95+, perf 90+ on 4× CPU throttle.
-- [ ] Add `<head>` `og:image` per city, generated at build time via `@vercel/og`.
+- [x] Generate PWA icons in `apps/web/public/icons/` — SVG sources committed; `pnpm run build:icons` rasterizes PNGs via `sharp`.
+- [x] Hand-rolled service worker (`apps/web/public/sw.js`) with offline shell + SWR API cache.
+- [x] Generate place pages: `app/[locale]/[city]/page.tsx` with `generateStaticParams` (limit env-driven, defaults to top-200, ramp via `TOP_CITIES_FOR_BUILD`).
+- [x] Lighthouse CI in PR pipeline (`.github/workflows/lighthouse.yml`).
+- [x] `og:image` per city via edge-rendered `app/api/og/route.tsx`.
 
 ## Phase 4 — Mobile polish (week 2–3)
 
@@ -62,11 +62,11 @@ Baseline (already in repo):
 - [x] Stale-cache offline banner with localized "data from N min ago" message
 
 Remaining for v1:
-- [ ] Configure flavors: `weatherlyx_dev`, `weatherlyx_prod` (`flutter_flavorizr`).
-- [ ] iOS WidgetKit extension + Android Glance widget (current temp + condition).
-- [ ] Background fetch task (`workmanager`) — refresh weather every 60 min when idle.
-- [ ] Rive animation files in `assets/rive/` per condition.
-- [ ] `flutterfire configure` to replace placeholder `firebase_options.dart`.
+- [x] Configure flavors: `dev` + `prod` via `flutter_flavorizr` (`apps/mobile/flavorizr.yaml`, per-flavor `main_dev.dart` / `main_prod.dart`, `Flavor` enum + `FlavorScope`).
+- [ ] iOS WidgetKit extension + Android Glance widget — Flutter side wired via `home_widget` (`core/background/background_refresh.dart` writes the shared payload); native targets are the one outstanding bring-up step.
+- [x] Background fetch task (`workmanager`) — `BackgroundRefresh.init()` + `schedulePeriodic()` scheduled from `main.bootstrap`.
+- [ ] Rive animation files in `assets/rive/` per condition — load points already in `widgets/animated_weather_background.dart`; only the binary assets are missing.
+- [ ] `flutterfire configure` to replace placeholder `firebase_options.dart` (one-time CLI run per Firebase project — cannot be automated in CI).
 
 ### Mobile bring-up
 
@@ -81,35 +81,37 @@ flutter run --dart-define=WEATHERLY_API_URL=http://10.0.2.2:4000
 
 ## Phase 5 — Alerts pipeline (week 3)
 
-- [ ] Implement `alerts:ingest` worker pulling NOAA, DWD, Meteoalarm.
-- [ ] Parse CAP XML / GeoJSON into the `alerts` table.
-- [ ] Implement `push:fanout` worker matching alerts ↔ subscriptions via PostGIS.
-- [ ] Add `/v1/me/push/subscribe` endpoint in `auth.module.ts`.
+- [x] Implement `alerts:ingest` worker pulling NOAA, DWD, Meteoalarm.
+- [x] Parse CAP XML / GeoJSON into the `alerts` table (`upsertAlertFromNoaa`, `upsertAlertFromDwd`, `upsertAlertFromCap`).
+- [x] Implement `push:fanout` worker matching alerts ↔ subscriptions via PostGIS — web push + FCM v1 + APNs HTTP/2 token auth.
+- [x] `/v1/me/push/subscribe` endpoint in `MeModule`.
 - [ ] Admin endpoint to dry-run an alert delivery for QA.
 
 ## Phase 6 — AI Summary v1 (week 3)
 
-- [x] Backend route `/v1/ai/summary` with caching by content hash (already in scaffold).
-- [ ] Add Anthropic prompt-cache headers (system + tool use static across calls).
-- [ ] Add a `summarizeBatch` job that pre-warms summaries for the user's favorite cities every 6 hours.
-- [ ] Throttle: 10/min/user, 1000/day/user soft cap; show paywall on hard cap.
+- [x] Backend route `/v1/ai/summary` with caching by content hash.
+- [x] Anthropic prompt-cache headers on the static system block (5-minute server-side cache).
+- [ ] `summarizeBatch` job that pre-warms summaries for the user's favorite cities every 6 hours.
+- [x] Throttle: 10/min/user, 1000/day/user soft cap, 5/min/100/day anon, premium effectively unbounded (`AiQuotaGuard`). 402 on hard cap → paywall.
 
 ## Phase 7 — Premium tier (week 4–5)
 
-- [ ] Stripe billing portal + webhook endpoint.
-- [ ] RevenueCat for mobile in-app purchases.
-- [ ] `users.tier` driven by webhook → invalidate JWT to immediately apply.
-- [ ] Premium gates:
-  - Trip planner endpoint
-  - Historical data endpoint
-  - Advanced map layers
-  - Higher AI quotas
+- [x] Stripe webhook endpoint (`/v1/billing/webhook`) — HMAC verification, handles `checkout.session.completed`, `customer.subscription.{created,updated,deleted}`.
+- [x] `users.tier` driven by webhook (migration `004_billing_and_subs.sql` adds `stripe_customer_id`, `subscription_status`, `premium_since`).
+- [x] AuthService refresh-token rotation includes `tier` so a paid user gets premium scope within one access-TTL of the webhook.
+- [ ] Stripe Billing Portal redirect endpoint (one-shot session create — straightforward, kept out of v1.0 launch surface).
+- [ ] RevenueCat for mobile in-app purchases (`in_app_purchase` dep is wired; SDK adapter still to integrate).
+- [x] Premium gates:
+  - [x] Trip planner endpoint (`/v1/premium/trip`)
+  - [x] Historical data endpoint (`/v1/premium/historical`)
+  - [x] Higher AI quotas (`AiQuotaGuard` reads `req.user.tier`)
+  - [ ] Advanced map layers (lightning, snow depth, cloud tops) — requires provider entitlement
 
 ## Phase 8 — Launch hardening (week 5–6)
 
-- [ ] Cloudflare in front: cache rules, WAF, bot fight.
-- [ ] Synthetic uptime checks (BetterStack) from 4 regions.
-- [ ] Load test with `k6`: 1000 RPS sustained, p95 < 250 ms cache hit.
+- [ ] Cloudflare in front: cache rules, WAF, bot fight. (External infra — Terraform module is the future home for this.)
+- [ ] Synthetic uptime checks (BetterStack) from 4 regions. (External SaaS — needs an account.)
+- [x] Load test with `k6`: smoke + 1000 RPS sustained (p95 < 250 ms cache hit, hit rate >85%) + AI-quota soak. CI workflow `loadtest.yml` runs smoke on every PR; sustained is on manual dispatch.
 - [ ] Privacy policy + Terms generated and reviewed by legal.
 - [ ] App Store + Play Store assets (5 screenshots per device class, video).
 - [ ] Marketing site at `weatherlyx.com` with deep-link to mobile + web.
