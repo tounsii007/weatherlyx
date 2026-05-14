@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="WeatherlyX">
+  <defs>
+    <radialGradient id="skyM" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#0a0f1c"/>
+    </radialGradient>
+    <linearGradient id="cloudM" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="sunM" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <!-- Full-bleed background so the safe zone (centered 80%) holds the content. -->
+  <rect width="512" height="512" fill="url(#skyM)"/>
+  <g transform="translate(256 256) scale(0.68) translate(-256 -256)">
+    <circle cx="200" cy="210" r="72" fill="url(#sunM)" stroke="#fef3c7" stroke-width="2"/>
+    <path d="M140 330 q-40 0 -40 -40 t40 -40 q10 -42 56 -42 q34 0 56 28 q22 -14 56 -8 q44 8 50 56 q44 4 44 46 q0 30 -34 30 z"
+          fill="url(#cloudM)"/>
+    <g stroke="#bae6fd" stroke-width="14" stroke-linecap="round">
+      <line x1="180" y1="380" x2="158" y2="430"/>
+      <line x1="260" y1="380" x2="238" y2="430"/>
+      <line x1="340" y1="380" x2="318" y2="430"/>
+    </g>
+  </g>
+</svg>

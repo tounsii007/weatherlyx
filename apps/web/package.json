@@ -10,7 +10,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "build:icons": "node tools/build-icons.mjs"
   },
   "dependencies": {
     "@sentry/nextjs": "8.34.0",

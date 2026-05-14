@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="WeatherlyX">
+  <defs>
+    <radialGradient id="sky" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#0a0f1c"/>
+    </radialGradient>
+    <linearGradient id="cloud" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#sky)"/>
+  <circle cx="180" cy="190" r="78" fill="url(#sun)" stroke="#fef3c7" stroke-width="2"/>
+  <path d="M120 320 q-40 0 -40 -40 t40 -40 q10 -42 56 -42 q34 0 56 28 q22 -14 56 -8 q44 8 50 56 q44 4 44 46 q0 30 -34 30 z"
+        fill="url(#cloud)"/>
+  <g stroke="#bae6fd" stroke-width="14" stroke-linecap="round">
+    <line x1="160" y1="380" x2="138" y2="430"/>
+    <line x1="240" y1="380" x2="218" y2="430"/>
+    <line x1="320" y1="380" x2="298" y2="430"/>
+  </g>
+</svg>
