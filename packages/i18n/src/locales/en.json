@@ -1,74 +1,118 @@
 {
-  "app.name": "WeatherlyX",
-  "app.tagline": "Weather you can plan around",
-  "nav.home": "Home",
-  "nav.radar": "Radar",
-  "nav.favorites": "Favorites",
-  "nav.compare": "Compare",
-  "nav.settings": "Settings",
-  "nav.premium": "Premium",
-  "search.placeholder": "Search city, town, or postcode",
-  "search.empty": "No places match — try another spelling.",
-  "search.useLocation": "Use my location",
-  "search.recent": "Recent",
-  "weather.feelsLike": "Feels like {value}",
-  "weather.humidity": "Humidity",
-  "weather.wind": "Wind",
-  "weather.gust": "Gust",
-  "weather.pressure": "Pressure",
-  "weather.visibility": "Visibility",
-  "weather.uv": "UV index",
-  "weather.precipitation": "Precipitation",
-  "weather.precipitationChance": "{value}% chance of rain",
-  "weather.dewpoint": "Dew point",
-  "weather.cloudCover": "Cloud cover",
-  "weather.sunrise": "Sunrise",
-  "weather.sunset": "Sunset",
-  "weather.airQuality": "Air quality",
-  "weather.pollen": "Pollen",
-  "weather.moonPhase": "Moon phase",
-  "forecast.hourly": "Next hours",
-  "forecast.daily": "{n}-day forecast",
-  "forecast.tomorrow": "Tomorrow",
-  "forecast.today": "Today",
-  "forecast.now": "Now",
-  "alerts.heading": "Active alerts",
-  "alerts.none": "No active warnings",
-  "alerts.severity.minor": "Minor",
-  "alerts.severity.moderate": "Moderate",
-  "alerts.severity.severe": "Severe",
-  "alerts.severity.extreme": "Extreme",
-  "ai.summary.title": "Today, in plain English",
-  "ai.summary.loading": "Generating your summary…",
-  "ai.summary.regenerate": "Regenerate",
-  "settings.units.title": "Units",
-  "settings.units.metric": "Metric",
-  "settings.units.imperial": "Imperial",
-  "settings.units.custom": "Custom",
-  "settings.language.title": "Language",
-  "settings.theme.title": "Appearance",
-  "settings.theme.system": "System",
-  "settings.theme.light": "Light",
-  "settings.theme.dark": "Dark",
-  "settings.notifications.title": "Notifications",
-  "settings.about": "About",
-  "premium.title": "Go Premium",
-  "premium.cta": "Try free for 7 days",
-  "premium.features.history": "40-year historical data",
-  "premium.features.advancedRadar": "Advanced radar layers",
-  "premium.features.aiPlanner": "AI-powered trip planner",
-  "premium.features.adsFree": "Ad-free everywhere",
-  "errors.generic": "Something went wrong. Please try again.",
-  "errors.offline": "You're offline. Showing the last cached forecast.",
-  "errors.location.denied": "Location permission denied — search for a place instead.",
-  "common.retry": "Retry",
-  "common.cancel": "Cancel",
-  "common.save": "Save",
-  "radar.layers.precipitation": "Precipitation",
-  "radar.layers.clouds": "Clouds",
-  "radar.layers.wind": "Wind",
-  "radar.layers.temperature": "Temperature",
-  "compare.empty": "Add at least two places to compare them side by side.",
-  "common.search": "Search",
-  "errors.tile": "Map tiles unavailable"
+  "app": {
+    "name": "WeatherlyX",
+    "tagline": "Weather you can plan around"
+  },
+  "nav": {
+    "home": "Home",
+    "radar": "Radar",
+    "favorites": "Favorites",
+    "compare": "Compare",
+    "settings": "Settings",
+    "premium": "Premium"
+  },
+  "search": {
+    "placeholder": "Search city, town, or postcode",
+    "empty": "No places match — try another spelling.",
+    "useLocation": "Use my location",
+    "recent": "Recent"
+  },
+  "weather": {
+    "feelsLike": "Feels like {value}",
+    "humidity": "Humidity",
+    "wind": "Wind",
+    "gust": "Gust",
+    "pressure": "Pressure",
+    "visibility": "Visibility",
+    "uv": "UV index",
+    "precipitation": "Precipitation",
+    "precipitationChance": "{value}% chance of rain",
+    "dewpoint": "Dew point",
+    "cloudCover": "Cloud cover",
+    "sunrise": "Sunrise",
+    "sunset": "Sunset",
+    "airQuality": "Air quality",
+    "pollen": "Pollen",
+    "moonPhase": "Moon phase"
+  },
+  "forecast": {
+    "hourly": "Next hours",
+    "daily": "{n}-day forecast",
+    "tomorrow": "Tomorrow",
+    "today": "Today",
+    "now": "Now"
+  },
+  "alerts": {
+    "heading": "Active alerts",
+    "none": "No active warnings",
+    "severity": {
+      "minor": "Minor",
+      "moderate": "Moderate",
+      "severe": "Severe",
+      "extreme": "Extreme"
+    }
+  },
+  "ai": {
+    "summary": {
+      "title": "Today, in plain English",
+      "loading": "Generating your summary…",
+      "regenerate": "Regenerate"
+    }
+  },
+  "settings": {
+    "units": {
+      "title": "Units",
+      "metric": "Metric",
+      "imperial": "Imperial",
+      "custom": "Custom"
+    },
+    "language": {
+      "title": "Language"
+    },
+    "theme": {
+      "title": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "notifications": {
+      "title": "Notifications"
+    },
+    "about": "About"
+  },
+  "premium": {
+    "title": "Go Premium",
+    "cta": "Try free for 7 days",
+    "features": {
+      "history": "40-year historical data",
+      "advancedRadar": "Advanced radar layers",
+      "aiPlanner": "AI-powered trip planner",
+      "adsFree": "Ad-free everywhere"
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "offline": "You're offline. Showing the last cached forecast.",
+    "location": {
+      "denied": "Location permission denied — search for a place instead."
+    },
+    "tile": "Map tiles unavailable"
+  },
+  "common": {
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "save": "Save",
+    "search": "Search"
+  },
+  "radar": {
+    "layers": {
+      "precipitation": "Precipitation",
+      "clouds": "Clouds",
+      "wind": "Wind",
+      "temperature": "Temperature"
+    }
+  },
+  "compare": {
+    "empty": "Add at least two places to compare them side by side."
+  }
 }

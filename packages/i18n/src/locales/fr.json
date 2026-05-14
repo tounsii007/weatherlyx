@@ -1,74 +1,118 @@
 {
-  "app.name": "WeatherlyX",
-  "app.tagline": "La météo qui vous aide à planifier",
-  "nav.home": "Accueil",
-  "nav.radar": "Radar",
-  "nav.favorites": "Favoris",
-  "nav.compare": "Comparer",
-  "nav.settings": "Paramètres",
-  "nav.premium": "Premium",
-  "search.placeholder": "Rechercher une ville, un village ou un code postal",
-  "search.empty": "Aucun résultat — essayez une autre orthographe.",
-  "search.useLocation": "Utiliser ma position",
-  "search.recent": "Récents",
-  "weather.feelsLike": "Ressenti {value}",
-  "weather.humidity": "Humidité",
-  "weather.wind": "Vent",
-  "weather.gust": "Rafales",
-  "weather.pressure": "Pression",
-  "weather.visibility": "Visibilité",
-  "weather.uv": "Indice UV",
-  "weather.precipitation": "Précipitations",
-  "weather.precipitationChance": "{value} % de risque de pluie",
-  "weather.dewpoint": "Point de rosée",
-  "weather.cloudCover": "Couverture nuageuse",
-  "weather.sunrise": "Lever du soleil",
-  "weather.sunset": "Coucher du soleil",
-  "weather.airQuality": "Qualité de l'air",
-  "weather.pollen": "Pollen",
-  "weather.moonPhase": "Phase lunaire",
-  "forecast.hourly": "Prochaines heures",
-  "forecast.daily": "Prévision sur {n} jours",
-  "forecast.tomorrow": "Demain",
-  "forecast.today": "Aujourd'hui",
-  "forecast.now": "Maintenant",
-  "alerts.heading": "Alertes actives",
-  "alerts.none": "Aucune alerte",
-  "alerts.severity.minor": "Mineure",
-  "alerts.severity.moderate": "Modérée",
-  "alerts.severity.severe": "Sévère",
-  "alerts.severity.extreme": "Extrême",
-  "ai.summary.title": "Aujourd'hui, en bref",
-  "ai.summary.loading": "Génération du résumé…",
-  "ai.summary.regenerate": "Régénérer",
-  "settings.units.title": "Unités",
-  "settings.units.metric": "Métrique",
-  "settings.units.imperial": "Impérial",
-  "settings.units.custom": "Personnalisé",
-  "settings.language.title": "Langue",
-  "settings.theme.title": "Apparence",
-  "settings.theme.system": "Système",
-  "settings.theme.light": "Clair",
-  "settings.theme.dark": "Sombre",
-  "settings.notifications.title": "Notifications",
-  "settings.about": "À propos",
-  "premium.title": "Passer à Premium",
-  "premium.cta": "Essai gratuit de 7 jours",
-  "premium.features.history": "40 ans de données historiques",
-  "premium.features.advancedRadar": "Couches radar avancées",
-  "premium.features.aiPlanner": "Planificateur de voyage IA",
-  "premium.features.adsFree": "Sans publicité",
-  "errors.generic": "Une erreur est survenue. Veuillez réessayer.",
-  "errors.offline": "Vous êtes hors ligne. Affichage des dernières données.",
-  "errors.location.denied": "Localisation refusée — recherchez un lieu à la place.",
-  "common.retry": "Réessayer",
-  "common.cancel": "Annuler",
-  "common.save": "Enregistrer",
-  "radar.layers.precipitation": "Précipitations",
-  "radar.layers.clouds": "Nuages",
-  "radar.layers.wind": "Vent",
-  "radar.layers.temperature": "Température",
-  "compare.empty": "Ajoutez au moins deux lieux pour les comparer.",
-  "common.search": "Rechercher",
-  "errors.tile": "Tuiles indisponibles"
+  "app": {
+    "name": "WeatherlyX",
+    "tagline": "La météo qui vous aide à planifier"
+  },
+  "nav": {
+    "home": "Accueil",
+    "radar": "Radar",
+    "favorites": "Favoris",
+    "compare": "Comparer",
+    "settings": "Paramètres",
+    "premium": "Premium"
+  },
+  "search": {
+    "placeholder": "Rechercher une ville, un village ou un code postal",
+    "empty": "Aucun résultat — essayez une autre orthographe.",
+    "useLocation": "Utiliser ma position",
+    "recent": "Récents"
+  },
+  "weather": {
+    "feelsLike": "Ressenti {value}",
+    "humidity": "Humidité",
+    "wind": "Vent",
+    "gust": "Rafales",
+    "pressure": "Pression",
+    "visibility": "Visibilité",
+    "uv": "Indice UV",
+    "precipitation": "Précipitations",
+    "precipitationChance": "{value} % de risque de pluie",
+    "dewpoint": "Point de rosée",
+    "cloudCover": "Couverture nuageuse",
+    "sunrise": "Lever du soleil",
+    "sunset": "Coucher du soleil",
+    "airQuality": "Qualité de l'air",
+    "pollen": "Pollen",
+    "moonPhase": "Phase lunaire"
+  },
+  "forecast": {
+    "hourly": "Prochaines heures",
+    "daily": "Prévision sur {n} jours",
+    "tomorrow": "Demain",
+    "today": "Aujourd'hui",
+    "now": "Maintenant"
+  },
+  "alerts": {
+    "heading": "Alertes actives",
+    "none": "Aucune alerte",
+    "severity": {
+      "minor": "Mineure",
+      "moderate": "Modérée",
+      "severe": "Sévère",
+      "extreme": "Extrême"
+    }
+  },
+  "ai": {
+    "summary": {
+      "title": "Aujourd'hui, en bref",
+      "loading": "Génération du résumé…",
+      "regenerate": "Régénérer"
+    }
+  },
+  "settings": {
+    "units": {
+      "title": "Unités",
+      "metric": "Métrique",
+      "imperial": "Impérial",
+      "custom": "Personnalisé"
+    },
+    "language": {
+      "title": "Langue"
+    },
+    "theme": {
+      "title": "Apparence",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "notifications": {
+      "title": "Notifications"
+    },
+    "about": "À propos"
+  },
+  "premium": {
+    "title": "Passer à Premium",
+    "cta": "Essai gratuit de 7 jours",
+    "features": {
+      "history": "40 ans de données historiques",
+      "advancedRadar": "Couches radar avancées",
+      "aiPlanner": "Planificateur de voyage IA",
+      "adsFree": "Sans publicité"
+    }
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Veuillez réessayer.",
+    "offline": "Vous êtes hors ligne. Affichage des dernières données.",
+    "location": {
+      "denied": "Localisation refusée — recherchez un lieu à la place."
+    },
+    "tile": "Tuiles indisponibles"
+  },
+  "common": {
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "search": "Rechercher"
+  },
+  "radar": {
+    "layers": {
+      "precipitation": "Précipitations",
+      "clouds": "Nuages",
+      "wind": "Vent",
+      "temperature": "Température"
+    }
+  },
+  "compare": {
+    "empty": "Ajoutez au moins deux lieux pour les comparer."
+  }
 }

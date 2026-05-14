@@ -44,9 +44,10 @@ export class AuthService {
 
   private async tokens(userId: string) {
     const access = await this.jwt.signAsync({ sub: userId, typ: 'access' });
+    const refreshSecret = process.env['JWT_REFRESH_SECRET'] ?? '';
     const refresh = await this.jwt.signAsync(
       { sub: userId, typ: 'refresh' },
-      { secret: process.env['JWT_REFRESH_SECRET'], expiresIn: process.env['JWT_REFRESH_TTL'] ?? '30d' },
+      { secret: refreshSecret, expiresIn: process.env['JWT_REFRESH_TTL'] ?? '30d' },
     );
     return { access, refresh };
   }

@@ -1,74 +1,118 @@
 {
-  "app.name": "WeatherlyX",
-  "app.tagline": "Planlamayı kolaylaştıran hava durumu",
-  "nav.home": "Ana Sayfa",
-  "nav.radar": "Radar",
-  "nav.favorites": "Favoriler",
-  "nav.compare": "Karşılaştır",
-  "nav.settings": "Ayarlar",
-  "nav.premium": "Premium",
-  "search.placeholder": "Şehir, kasaba veya posta kodu ara",
-  "search.empty": "Sonuç yok — başka bir yazım dene.",
-  "search.useLocation": "Konumumu kullan",
-  "search.recent": "Son aramalar",
-  "weather.feelsLike": "Hissedilen {value}",
-  "weather.humidity": "Nem",
-  "weather.wind": "Rüzgar",
-  "weather.gust": "Hamle",
-  "weather.pressure": "Basınç",
-  "weather.visibility": "Görüş",
-  "weather.uv": "UV indeksi",
-  "weather.precipitation": "Yağış",
-  "weather.precipitationChance": "%{value} yağış olasılığı",
-  "weather.dewpoint": "Çiy noktası",
-  "weather.cloudCover": "Bulutluluk",
-  "weather.sunrise": "Gün doğumu",
-  "weather.sunset": "Gün batımı",
-  "weather.airQuality": "Hava kalitesi",
-  "weather.pollen": "Polen",
-  "weather.moonPhase": "Ay evresi",
-  "forecast.hourly": "Sonraki saatler",
-  "forecast.daily": "{n} günlük tahmin",
-  "forecast.tomorrow": "Yarın",
-  "forecast.today": "Bugün",
-  "forecast.now": "Şimdi",
-  "alerts.heading": "Aktif uyarılar",
-  "alerts.none": "Aktif uyarı yok",
-  "alerts.severity.minor": "Hafif",
-  "alerts.severity.moderate": "Orta",
-  "alerts.severity.severe": "Şiddetli",
-  "alerts.severity.extreme": "Aşırı",
-  "ai.summary.title": "Bugün, kısaca",
-  "ai.summary.loading": "Özet oluşturuluyor…",
-  "ai.summary.regenerate": "Yeniden oluştur",
-  "settings.units.title": "Birimler",
-  "settings.units.metric": "Metrik",
-  "settings.units.imperial": "İngiliz",
-  "settings.units.custom": "Özel",
-  "settings.language.title": "Dil",
-  "settings.theme.title": "Görünüm",
-  "settings.theme.system": "Sistem",
-  "settings.theme.light": "Açık",
-  "settings.theme.dark": "Koyu",
-  "settings.notifications.title": "Bildirimler",
-  "settings.about": "Hakkında",
-  "premium.title": "Premium'a geç",
-  "premium.cta": "7 gün ücretsiz dene",
-  "premium.features.history": "40 yıllık tarihsel veri",
-  "premium.features.advancedRadar": "Gelişmiş radar katmanları",
-  "premium.features.aiPlanner": "Yapay zekâ seyahat planlayıcısı",
-  "premium.features.adsFree": "Reklamsız",
-  "errors.generic": "Bir hata oluştu. Tekrar deneyin.",
-  "errors.offline": "Çevrimdışısın. Son kayıtlı tahmin gösteriliyor.",
-  "errors.location.denied": "Konum reddedildi — bir yer arayın.",
-  "common.retry": "Yeniden dene",
-  "common.cancel": "İptal",
-  "common.save": "Kaydet",
-  "radar.layers.precipitation": "Yağış",
-  "radar.layers.clouds": "Bulutlar",
-  "radar.layers.wind": "Rüzgar",
-  "radar.layers.temperature": "Sıcaklık",
-  "compare.empty": "Karşılaştırmak için en az iki yer ekleyin.",
-  "common.search": "Ara",
-  "errors.tile": "Harita parçaları yok"
+  "app": {
+    "name": "WeatherlyX",
+    "tagline": "Planlamayı kolaylaştıran hava durumu"
+  },
+  "nav": {
+    "home": "Ana Sayfa",
+    "radar": "Radar",
+    "favorites": "Favoriler",
+    "compare": "Karşılaştır",
+    "settings": "Ayarlar",
+    "premium": "Premium"
+  },
+  "search": {
+    "placeholder": "Şehir, kasaba veya posta kodu ara",
+    "empty": "Sonuç yok — başka bir yazım dene.",
+    "useLocation": "Konumumu kullan",
+    "recent": "Son aramalar"
+  },
+  "weather": {
+    "feelsLike": "Hissedilen {value}",
+    "humidity": "Nem",
+    "wind": "Rüzgar",
+    "gust": "Hamle",
+    "pressure": "Basınç",
+    "visibility": "Görüş",
+    "uv": "UV indeksi",
+    "precipitation": "Yağış",
+    "precipitationChance": "%{value} yağış olasılığı",
+    "dewpoint": "Çiy noktası",
+    "cloudCover": "Bulutluluk",
+    "sunrise": "Gün doğumu",
+    "sunset": "Gün batımı",
+    "airQuality": "Hava kalitesi",
+    "pollen": "Polen",
+    "moonPhase": "Ay evresi"
+  },
+  "forecast": {
+    "hourly": "Sonraki saatler",
+    "daily": "{n} günlük tahmin",
+    "tomorrow": "Yarın",
+    "today": "Bugün",
+    "now": "Şimdi"
+  },
+  "alerts": {
+    "heading": "Aktif uyarılar",
+    "none": "Aktif uyarı yok",
+    "severity": {
+      "minor": "Hafif",
+      "moderate": "Orta",
+      "severe": "Şiddetli",
+      "extreme": "Aşırı"
+    }
+  },
+  "ai": {
+    "summary": {
+      "title": "Bugün, kısaca",
+      "loading": "Özet oluşturuluyor…",
+      "regenerate": "Yeniden oluştur"
+    }
+  },
+  "settings": {
+    "units": {
+      "title": "Birimler",
+      "metric": "Metrik",
+      "imperial": "İngiliz",
+      "custom": "Özel"
+    },
+    "language": {
+      "title": "Dil"
+    },
+    "theme": {
+      "title": "Görünüm",
+      "system": "Sistem",
+      "light": "Açık",
+      "dark": "Koyu"
+    },
+    "notifications": {
+      "title": "Bildirimler"
+    },
+    "about": "Hakkında"
+  },
+  "premium": {
+    "title": "Premium'a geç",
+    "cta": "7 gün ücretsiz dene",
+    "features": {
+      "history": "40 yıllık tarihsel veri",
+      "advancedRadar": "Gelişmiş radar katmanları",
+      "aiPlanner": "Yapay zekâ seyahat planlayıcısı",
+      "adsFree": "Reklamsız"
+    }
+  },
+  "errors": {
+    "generic": "Bir hata oluştu. Tekrar deneyin.",
+    "offline": "Çevrimdışısın. Son kayıtlı tahmin gösteriliyor.",
+    "location": {
+      "denied": "Konum reddedildi — bir yer arayın."
+    },
+    "tile": "Harita parçaları yok"
+  },
+  "common": {
+    "retry": "Yeniden dene",
+    "cancel": "İptal",
+    "save": "Kaydet",
+    "search": "Ara"
+  },
+  "radar": {
+    "layers": {
+      "precipitation": "Yağış",
+      "clouds": "Bulutlar",
+      "wind": "Rüzgar",
+      "temperature": "Sıcaklık"
+    }
+  },
+  "compare": {
+    "empty": "Karşılaştırmak için en az iki yer ekleyin."
+  }
 }

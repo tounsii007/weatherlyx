@@ -1,4 +1,4 @@
-import type { Units } from '../types/units';
+import type { Units } from '../types/units.js';
 
 const round = (n: number, digits = 1) => {
   const f = 10 ** digits;

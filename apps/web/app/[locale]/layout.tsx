@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, setRequestLocale } from 'next-intl/server';
+import { getMessages, unstable_setRequestLocale as setRequestLocale } from 'next-intl/server';
 import { isRTL, SUPPORTED_LOCALES } from '@weatherlyx/shared';
 
 import { Providers } from '@/app/providers';

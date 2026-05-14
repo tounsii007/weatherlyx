@@ -1,4 +1,4 @@
-import { setRequestLocale } from 'next-intl/server';
+import { unstable_setRequestLocale as setRequestLocale } from 'next-intl/server';
 
 import { RadarMap } from '@/components/RadarMap';
 

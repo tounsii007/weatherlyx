@@ -1,8 +1,9 @@
 import { Type } from 'class-transformer';
 import {
-  IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsIn,
+  IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsIn, IsBoolean, IsObject,
 } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import type { Units } from '@weatherlyx/shared';
 
 export class WeatherQueryDto {
   @ApiPropertyOptional({ example: 36.806, description: 'Latitude (required if no placeId)' })
@@ -40,4 +41,12 @@ export class WeatherQueryDto {
   @ApiPropertyOptional({ enum: ['km', 'mi'] })
   @IsOptional() @IsIn(['km', 'mi'])
   'units.distance'?: 'km' | 'mi';
+
+  @ApiPropertyOptional({ description: 'Optional structured units override' })
+  @IsOptional() @IsObject()
+  units?: Partial<Units>;
+
+  @ApiPropertyOptional({ description: 'Premium ensemble blend across providers' })
+  @IsOptional() @Type(() => Boolean) @IsBoolean()
+  ensemble?: boolean;
 }

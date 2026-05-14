@@ -1,5 +1,5 @@
 import { LoggerService } from '@nestjs/common';
-import pino, { type Logger as PinoLogger } from 'pino';
+import { pino, type Logger as PinoLogger, stdTimeFunctions } from 'pino';
 
 /**
  * Pino-backed Nest logger with PII scrubbing.
@@ -28,15 +28,16 @@ const REDACT_PATHS = [
 export function buildLogger(): LoggerService {
   const isProd = process.env['NODE_ENV'] === 'production';
   const level = process.env['LOG_LEVEL'] ?? (isProd ? 'info' : 'debug');
-  const base: PinoLogger = pino({
+  const opts: Parameters<typeof pino>[0] = {
     level,
     redact: { paths: REDACT_PATHS, censor: '[Redacted]' },
     formatters: {
-      level: (label) => ({ level: label }),
+      level: (label: string) => ({ level: label }),
     },
-    timestamp: pino.stdTimeFunctions.isoTime,
-    transport: !isProd ? { target: 'pino-pretty' } : undefined,
-  });
+    timestamp: stdTimeFunctions.isoTime,
+  };
+  if (!isProd) (opts as { transport?: unknown }).transport = { target: 'pino-pretty' };
+  const base = pino(opts) as unknown as PinoLogger;
   return new PinoNestLogger(base);
 }
 

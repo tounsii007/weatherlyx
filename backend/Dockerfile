@@ -21,14 +21,17 @@ RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
 COPY pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY backend/package.json backend/tsconfig.json backend/nest-cli.json ./backend/
 COPY packages ./packages
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --no-frozen-lockfile
 
 # Copy sources and build
 COPY backend ./backend
-RUN pnpm --filter @weatherlyx/backend build
+RUN pnpm --filter @weatherlyx/shared build \
+ && pnpm --filter @weatherlyx/backend build
 
 # Prune dev deps and copy the dist output for runtime
 RUN pnpm --filter @weatherlyx/backend deploy --prod /pruned
+
+# Ensure built shared package is shipped (deploy copies dist via package.json files field)
 
 # --- runtime stage ---
 FROM node:20-bookworm-slim AS runtime

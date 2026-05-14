@@ -1,74 +1,118 @@
 {
-  "app.name": "WeatherlyX",
-  "app.tagline": "助你规划的天气",
-  "nav.home": "首页",
-  "nav.radar": "雷达",
-  "nav.favorites": "收藏",
-  "nav.compare": "对比",
-  "nav.settings": "设置",
-  "nav.premium": "高级版",
-  "search.placeholder": "搜索城市、乡镇或邮编",
-  "search.empty": "无结果 — 试试其他拼写。",
-  "search.useLocation": "使用我的位置",
-  "search.recent": "最近",
-  "weather.feelsLike": "体感 {value}",
-  "weather.humidity": "湿度",
-  "weather.wind": "风",
-  "weather.gust": "阵风",
-  "weather.pressure": "气压",
-  "weather.visibility": "能见度",
-  "weather.uv": "紫外线指数",
-  "weather.precipitation": "降水",
-  "weather.precipitationChance": "降水概率 {value}%",
-  "weather.dewpoint": "露点",
-  "weather.cloudCover": "云量",
-  "weather.sunrise": "日出",
-  "weather.sunset": "日落",
-  "weather.airQuality": "空气质量",
-  "weather.pollen": "花粉",
-  "weather.moonPhase": "月相",
-  "forecast.hourly": "未来数小时",
-  "forecast.daily": "{n} 天预报",
-  "forecast.tomorrow": "明天",
-  "forecast.today": "今天",
-  "forecast.now": "现在",
-  "alerts.heading": "实时预警",
-  "alerts.none": "暂无预警",
-  "alerts.severity.minor": "轻微",
-  "alerts.severity.moderate": "中等",
-  "alerts.severity.severe": "严重",
-  "alerts.severity.extreme": "极端",
-  "ai.summary.title": "今日要点",
-  "ai.summary.loading": "正在生成摘要…",
-  "ai.summary.regenerate": "重新生成",
-  "settings.units.title": "单位",
-  "settings.units.metric": "公制",
-  "settings.units.imperial": "英制",
-  "settings.units.custom": "自定义",
-  "settings.language.title": "语言",
-  "settings.theme.title": "外观",
-  "settings.theme.system": "跟随系统",
-  "settings.theme.light": "浅色",
-  "settings.theme.dark": "深色",
-  "settings.notifications.title": "通知",
-  "settings.about": "关于",
-  "premium.title": "升级高级版",
-  "premium.cta": "免费试用 7 天",
-  "premium.features.history": "40 年历史数据",
-  "premium.features.advancedRadar": "高级雷达图层",
-  "premium.features.aiPlanner": "AI 行程规划",
-  "premium.features.adsFree": "无广告",
-  "errors.generic": "出错了，请重试。",
-  "errors.offline": "你已离线。显示上次缓存的预报。",
-  "errors.location.denied": "位置访问被拒绝 — 请搜索地点。",
-  "common.retry": "重试",
-  "common.cancel": "取消",
-  "common.save": "保存",
-  "radar.layers.precipitation": "降水",
-  "radar.layers.clouds": "云量",
-  "radar.layers.wind": "风",
-  "radar.layers.temperature": "温度",
-  "compare.empty": "至少添加两个地点进行对比。",
-  "common.search": "搜索",
-  "errors.tile": "地图瓦片不可用"
+  "app": {
+    "name": "WeatherlyX",
+    "tagline": "助你规划的天气"
+  },
+  "nav": {
+    "home": "首页",
+    "radar": "雷达",
+    "favorites": "收藏",
+    "compare": "对比",
+    "settings": "设置",
+    "premium": "高级版"
+  },
+  "search": {
+    "placeholder": "搜索城市、乡镇或邮编",
+    "empty": "无结果 — 试试其他拼写。",
+    "useLocation": "使用我的位置",
+    "recent": "最近"
+  },
+  "weather": {
+    "feelsLike": "体感 {value}",
+    "humidity": "湿度",
+    "wind": "风",
+    "gust": "阵风",
+    "pressure": "气压",
+    "visibility": "能见度",
+    "uv": "紫外线指数",
+    "precipitation": "降水",
+    "precipitationChance": "降水概率 {value}%",
+    "dewpoint": "露点",
+    "cloudCover": "云量",
+    "sunrise": "日出",
+    "sunset": "日落",
+    "airQuality": "空气质量",
+    "pollen": "花粉",
+    "moonPhase": "月相"
+  },
+  "forecast": {
+    "hourly": "未来数小时",
+    "daily": "{n} 天预报",
+    "tomorrow": "明天",
+    "today": "今天",
+    "now": "现在"
+  },
+  "alerts": {
+    "heading": "实时预警",
+    "none": "暂无预警",
+    "severity": {
+      "minor": "轻微",
+      "moderate": "中等",
+      "severe": "严重",
+      "extreme": "极端"
+    }
+  },
+  "ai": {
+    "summary": {
+      "title": "今日要点",
+      "loading": "正在生成摘要…",
+      "regenerate": "重新生成"
+    }
+  },
+  "settings": {
+    "units": {
+      "title": "单位",
+      "metric": "公制",
+      "imperial": "英制",
+      "custom": "自定义"
+    },
+    "language": {
+      "title": "语言"
+    },
+    "theme": {
+      "title": "外观",
+      "system": "跟随系统",
+      "light": "浅色",
+      "dark": "深色"
+    },
+    "notifications": {
+      "title": "通知"
+    },
+    "about": "关于"
+  },
+  "premium": {
+    "title": "升级高级版",
+    "cta": "免费试用 7 天",
+    "features": {
+      "history": "40 年历史数据",
+      "advancedRadar": "高级雷达图层",
+      "aiPlanner": "AI 行程规划",
+      "adsFree": "无广告"
+    }
+  },
+  "errors": {
+    "generic": "出错了，请重试。",
+    "offline": "你已离线。显示上次缓存的预报。",
+    "location": {
+      "denied": "位置访问被拒绝 — 请搜索地点。"
+    },
+    "tile": "地图瓦片不可用"
+  },
+  "common": {
+    "retry": "重试",
+    "cancel": "取消",
+    "save": "保存",
+    "search": "搜索"
+  },
+  "radar": {
+    "layers": {
+      "precipitation": "降水",
+      "clouds": "云量",
+      "wind": "风",
+      "temperature": "温度"
+    }
+  },
+  "compare": {
+    "empty": "至少添加两个地点进行对比。"
+  }
 }
