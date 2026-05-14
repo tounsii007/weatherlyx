@@ -1,0 +1,68 @@
+import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { IsArray, IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import type { FastifyRequest } from 'fastify';
+
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+
+import { MeService } from './me.service.js';
+
+class PushSubscribeDto {
+  @IsIn(['web', 'ios', 'android']) platform!: 'web' | 'ios' | 'android';
+  @IsString() token!: string;
+  @IsInt() @Min(1) placeId!: number;
+  @IsOptional() @IsArray() types?: string[];
+}
+
+class FavoriteDto {
+  @IsInt() @Min(1) placeId!: number;
+}
+
+interface AuthedRequest extends FastifyRequest { user?: { sub: string; tier?: string } }
+
+@ApiTags('me')
+@ApiBearerAuth()
+@Controller('me')
+@UseGuards(JwtAuthGuard)
+export class MeController {
+  constructor(private readonly svc: MeService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Profile + tier for the currently authenticated user' })
+  async me(@Req() req: AuthedRequest) {
+    return this.svc.profile(req.user!.sub);
+  }
+
+  @Post('push/subscribe')
+  @ApiOperation({ summary: 'Register a push subscription (web/iOS/Android)' })
+  async subscribe(@Req() req: AuthedRequest, @Body() dto: PushSubscribeDto) {
+    return this.svc.subscribePush({
+      userId: req.user!.sub,
+      platform: dto.platform,
+      token: dto.token,
+      placeId: dto.placeId,
+      types: dto.types,
+    });
+  }
+
+  @Delete('push/subscribe/:id')
+  @ApiOperation({ summary: 'Remove a push subscription' })
+  async unsubscribe(@Req() req: AuthedRequest, @Param('id') id: string) {
+    return this.svc.unsubscribePush(req.user!.sub, id);
+  }
+
+  @Get('favorites')
+  async favorites(@Req() req: AuthedRequest) {
+    return this.svc.listFavorites(req.user!.sub);
+  }
+
+  @Post('favorites')
+  async addFavorite(@Req() req: AuthedRequest, @Body() dto: FavoriteDto) {
+    return this.svc.addFavorite(req.user!.sub, dto.placeId);
+  }
+
+  @Delete('favorites/:placeId')
+  async removeFavorite(@Req() req: AuthedRequest, @Param('placeId') placeId: string) {
+    return this.svc.removeFavorite(req.user!.sub, Number(placeId));
+  }
+}
