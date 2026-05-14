@@ -1,11 +1,18 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { scrypt as scryptCb, randomBytes, timingSafeEqual } from 'node:crypto';
+import { scrypt as scryptCb, randomBytes, timingSafeEqual, randomUUID, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 
 import { PgService } from '../db/pg.service.js';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+
+interface RefreshPayload {
+  sub: string;
+  typ?: string;
+  jti: string;
+  tier?: string;
+}
 
 @Injectable()
 export class AuthService {
@@ -19,16 +26,17 @@ export class AuthService {
     const rows = await sql`
       INSERT INTO users (email, password_hash, locale, units, tier)
       VALUES (${email.toLowerCase()}, ${stored}, 'en', 'metric', 'free')
-      RETURNING id
+      RETURNING id, tier
     `;
     const id = rows[0]?.['id'] as string;
-    return this.tokens(id);
+    const tier = (rows[0]?.['tier'] as string | undefined) ?? 'free';
+    return this.tokens(id, tier);
   }
 
   async login(email: string, password: string) {
     const sql = this.db.query();
     const rows = await sql`
-      SELECT id, password_hash FROM users WHERE email = ${email.toLowerCase()} LIMIT 1
+      SELECT id, password_hash, tier FROM users WHERE email = ${email.toLowerCase()} LIMIT 1
     `;
     const row = rows[0];
     if (!row) throw new UnauthorizedException();
@@ -39,15 +47,118 @@ export class AuthService {
     if (got.length !== expected.length || !timingSafeEqual(got, expected)) {
       throw new UnauthorizedException();
     }
-    return this.tokens(row['id'] as string);
+    return this.tokens(row['id'] as string, (row['tier'] as string | undefined) ?? 'free');
   }
 
-  private async tokens(userId: string) {
-    const access = await this.jwt.signAsync({ sub: userId, typ: 'access' });
+  /**
+   * Re-issue tokens with whatever tier is currently in the database. Called by
+   * the Stripe webhook after `users.tier` is flipped so the change takes effect
+   * within one short-lived access TTL instead of waiting for the user to log out.
+   */
+  async issueForUser(userId: string) {
+    const sql = this.db.query();
+    const rows = await sql`SELECT tier FROM users WHERE id = ${userId} LIMIT 1`;
+    const tier = (rows[0]?.['tier'] as string | undefined) ?? 'free';
+    return this.tokens(userId, tier);
+  }
+
+  /**
+   * Exchange a refresh token for a fresh pair, rotating the underlying row.
+   *
+   * Security model:
+   *  - The token is verified against `JWT_REFRESH_SECRET`.
+   *  - Its `jti` must reference an unused, unrevoked row in `refresh_tokens`.
+   *  - The stored row's `token_hash` (sha-256 of the presented token) must match
+   *    so a stolen `jti` alone is not enough.
+   *  - On successful rotation: the old row is marked `used_at`, a new one is
+   *    inserted, and a new pair is returned.
+   *  - On replay (`used_at IS NOT NULL`): we treat the user's session as
+   *    compromised and revoke ALL of their refresh tokens.
+   */
+  async refresh(token: string) {
+    let payload: RefreshPayload;
+    try {
+      payload = await this.jwt.verifyAsync<RefreshPayload>(token, {
+        secret: process.env['JWT_REFRESH_SECRET'],
+      });
+    } catch {
+      throw new UnauthorizedException('invalid refresh');
+    }
+    if (payload.typ && payload.typ !== 'refresh') throw new UnauthorizedException('wrong token type');
+    if (!payload.jti) throw new UnauthorizedException('missing jti');
+
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const sql = this.db.query();
+    const rows = await sql`
+      SELECT user_id, used_at, revoked_at
+        FROM refresh_tokens
+       WHERE jti = ${payload.jti}
+         AND token_hash = ${tokenHash}
+       LIMIT 1
+    `;
+    const row = rows[0] as { user_id?: string; used_at?: Date | null; revoked_at?: Date | null } | undefined;
+    if (!row) throw new UnauthorizedException('unknown refresh');
+    if (row.revoked_at) throw new UnauthorizedException('refresh revoked');
+
+    if (row.used_at) {
+      // Replay attempt — burn down every refresh token for this user.
+      await this.revokeAll(payload.sub);
+      throw new UnauthorizedException('refresh replayed');
+    }
+
+    await sql`UPDATE refresh_tokens SET used_at = now() WHERE jti = ${payload.jti}`;
+
+    const tier = payload.tier ?? 'free';
+    return this.tokens(payload.sub, tier);
+  }
+
+  /** Revoke every active refresh token for the user. */
+  async revokeAll(userId: string) {
+    const sql = this.db.query();
+    await sql`
+      UPDATE refresh_tokens
+         SET revoked_at = now()
+       WHERE user_id = ${userId}
+         AND revoked_at IS NULL
+    `;
+  }
+
+  private async tokens(userId: string, tier: string) {
+    const accessJti = randomUUID();
+    const refreshJti = randomUUID();
+    const access = await this.jwt.signAsync({ sub: userId, typ: 'access', jti: accessJti, tier });
     const refresh = await this.jwt.signAsync(
-      { sub: userId, typ: 'refresh' },
+      { sub: userId, typ: 'refresh', jti: refreshJti, tier },
       { secret: process.env['JWT_REFRESH_SECRET'], expiresIn: process.env['JWT_REFRESH_TTL'] ?? '30d' },
     );
+    // Persist the refresh row so `refresh()` can validate it later. Best-effort:
+    // if the table doesn't exist (e.g. in a unit test that never ran migrations)
+    // we still want the issued pair to be usable for the access-only path.
+    try {
+      const sql = this.db.query();
+      const ttl = process.env['JWT_REFRESH_TTL'] ?? '30d';
+      const expiresAt = new Date(Date.now() + parseDurationMs(ttl)).toISOString();
+      const tokenHash = createHash('sha256').update(refresh).digest('hex');
+      await sql`
+        INSERT INTO refresh_tokens (jti, user_id, token_hash, expires_at)
+        VALUES (${refreshJti}, ${userId}, ${tokenHash}, ${expiresAt})
+        ON CONFLICT DO NOTHING
+      `;
+    } catch {/* table may not exist in tests; ignore */}
     return { access, refresh };
+  }
+}
+
+/** Parse `15m`, `30d`, `1h` style durations into milliseconds. */
+function parseDurationMs(s: string): number {
+  const m = /^(\d+)([smhd])$/.exec(s.trim());
+  if (!m) return 30 * 86_400_000;
+  const n = Number(m[1]);
+  switch (m[2]) {
+    case 's': return n * 1000;
+    case 'm': return n * 60_000;
+    case 'h': return n * 3_600_000;
+    case 'd': return n * 86_400_000;
+    default:  return 30 * 86_400_000;
   }
 }

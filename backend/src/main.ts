@@ -33,6 +33,25 @@ async function bootstrap() {
   // Pino with a redact list so PII never lands in logs at INFO+.
   app.useLogger(buildLogger());
 
+  // Preserve the raw request body on every JSON request so the Stripe webhook
+  // can verify the `Stripe-Signature` HMAC. Without this Fastify only exposes
+  // the parsed body, and re-stringifying loses the byte-exact representation
+  // Stripe signed.
+  const fastify = app.getHttpAdapter().getInstance();
+  fastify.addContentTypeParser(
+    'application/json',
+    { parseAs: 'buffer' },
+    (req: { rawBody?: Buffer }, body: Buffer, done: (err: Error | null, parsed?: unknown) => void) => {
+      req.rawBody = body;
+      if (body.length === 0) return done(null, {});
+      try {
+        done(null, JSON.parse(body.toString('utf-8')));
+      } catch (err) {
+        done(err as Error);
+      }
+    },
+  );
+
   const corsOrigins = (process.env['CORS_ORIGINS'] ?? 'http://localhost:3000')
     .split(',')
     .map((s) => s.trim())
