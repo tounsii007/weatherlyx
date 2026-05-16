@@ -4,14 +4,17 @@ import { usePlaceSearch } from '@weatherlyx/api';
 import { motion, AnimatePresence, type MotionProps } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type ComponentType, type HTMLAttributes, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type HTMLAttributes, type MouseEvent, type RefAttributes } from 'react';
 
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
 
 // framer-motion 11 + React 19: motion.div's generics widen to `unknown`, so
-// className/style/etc fail strict typing. Cast to a properly typed component.
-const MotionDiv = motion.div as unknown as ComponentType<HTMLAttributes<HTMLDivElement> & MotionProps>;
+// className/style/etc fail strict typing. Cast to a properly typed component
+// that retains ref-forwarding (the dialog needs a ref for its focus trap).
+const MotionDiv = motion.div as unknown as ComponentType<
+  HTMLAttributes<HTMLDivElement> & MotionProps & RefAttributes<HTMLDivElement>
+>;
 
 interface CitySearchSheetProps {
   onClose: () => void;
