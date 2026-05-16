@@ -14,8 +14,8 @@ import { Queue, Worker, QueueEvents } from 'bullmq';
 import { XMLParser } from 'fast-xml-parser';
 
 import { RedisService } from '../cache/redis.service.js';
-import { PgService } from '../db/pg.service.js';
 import { span } from '../common/tracing/otel.js';
+import { PgService } from '../db/pg.service.js';
 
 import { REDIS_CONN, bootstrapContext } from './bootstrap.js';
 

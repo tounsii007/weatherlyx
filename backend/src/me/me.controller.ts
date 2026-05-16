@@ -2,8 +2,8 @@ import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nes
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsArray, IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
-import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { Public } from '../auth/auth.decorators.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 
 import { MeService } from './me.service.js';
 
