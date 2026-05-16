@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsArray, IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { Public } from '../auth/auth.decorators.js';
 
 import { MeService } from './me.service.js';
 
@@ -31,6 +32,19 @@ export class MeController {
   @ApiOperation({ summary: 'Profile + tier for the currently authenticated user' })
   async me(@Req() req: AuthedRequest) {
     return this.svc.profile(req.user!.sub);
+  }
+
+  /**
+   * Anonymous endpoint — the VAPID public key is, by definition, public; the
+   * service worker needs it to call PushManager.subscribe(). The matching
+   * private key never leaves the server. We don't gate behind auth so
+   * unauthenticated visitors can still see the opt-in flow.
+   */
+  @Get('push/vapid-public-key')
+  @Public()
+  @ApiOperation({ summary: 'Server VAPID public key for the Push API' })
+  vapidKey() {
+    return { publicKey: process.env['VAPID_PUBLIC_KEY'] ?? '' };
   }
 
   @Post('push/subscribe')
