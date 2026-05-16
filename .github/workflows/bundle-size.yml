@@ -1,0 +1,65 @@
+name: bundle-size
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/ui/**'
+      - 'packages/shared/**'
+      - 'packages/api/**'
+      - 'packages/i18n/**'
+      - '.github/workflows/bundle-size.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 20, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      - name: build shared first
+        run: pnpm --filter @weatherlyx/shared run build
+
+      - name: build web
+        run: pnpm --filter @weatherlyx/web build
+        env:
+          SKIP_SSG: '1'
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+
+      # First Load JS budget. The 'shared chunks' line is the floor every
+      # route pays; we keep it under 130 kB by default. Bump cautiously —
+      # every kB here is on every page view.
+      - name: enforce First Load JS budget
+        run: |
+          set -e
+          # next.js prints e.g. "+ First Load JS shared by all  99 kB"
+          # We parse the kB number out of the build log so the gate works
+          # without next/build/output.json.
+          pnpm --filter @weatherlyx/web build 2>&1 | tee /tmp/next-build.log
+          SIZE_KB=$(grep -E "First Load JS shared by all" /tmp/next-build.log | grep -oE '[0-9]+(\.[0-9]+)? *kB' | head -n1 | grep -oE '[0-9]+(\.[0-9]+)?')
+          if [ -z "$SIZE_KB" ]; then
+            echo "Could not parse First Load JS size — failing closed."
+            exit 1
+          fi
+          echo "First Load JS shared by all: ${SIZE_KB} kB"
+          LIMIT=130
+          # bash arithmetic doesn't do floats; round to integer first.
+          INT_SIZE=${SIZE_KB%.*}
+          if [ "$INT_SIZE" -gt "$LIMIT" ]; then
+            echo "::error::First Load JS shared by all is ${SIZE_KB} kB, over the ${LIMIT} kB budget."
+            exit 1
+          fi
+        env:
+          SKIP_SSG: '1'
+          NEXT_PUBLIC_API_URL: http://localhost:4000
