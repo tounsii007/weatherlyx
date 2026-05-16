@@ -66,6 +66,12 @@ export class MeController {
     return this.svc.unsubscribePush(req.user!.sub, id);
   }
 
+  @Delete()
+  @ApiOperation({ summary: 'Delete the calling account (GDPR Art. 17). Permanent and irreversible.' })
+  async deleteAccount(@Req() req: AuthedRequest) {
+    return this.svc.deleteAccount(req.user!.sub, (req as { ip?: string }).ip);
+  }
+
   @Get('favorites')
   async favorites(@Req() req: AuthedRequest) {
     return this.svc.listFavorites(req.user!.sub);

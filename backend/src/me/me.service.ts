@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 
+import { AuditLogService } from '../common/audit/audit-log.service.js';
 import { PgService } from '../db/pg.service.js';
 
 export interface PushSubscribeInput {
@@ -12,7 +13,35 @@ export interface PushSubscribeInput {
 
 @Injectable()
 export class MeService {
-  constructor(private readonly db: PgService) {}
+  constructor(
+    private readonly db: PgService,
+    private readonly audit: AuditLogService,
+  ) {}
+
+  /**
+   * Self-delete the calling account (GDPR Art. 17 — right to erasure).
+   *
+   * We `DELETE FROM users WHERE id = $1` and rely on the existing
+   * `ON DELETE CASCADE` foreign keys (favorites, push_subs, refresh_tokens)
+   * to clean up dependent rows in the same transaction. The audit_log row
+   * is detached via `ON DELETE SET NULL` so the historical record survives
+   * the user record — required by most audit-trail compliance regimes.
+   *
+   * Stripe subscription is NOT cancelled here. That has to happen in the
+   * Stripe customer portal so the user keeps proof of cancellation. We
+   * emit `account.delete` to the audit log so support can correlate with
+   * Stripe's cancellation events.
+   */
+  async deleteAccount(userId: string, ip: string | undefined): Promise<{ ok: true }> {
+    const sql = this.db.query();
+    await this.audit.record({
+      action: 'account.delete',
+      userId,
+      ip: ip ?? null,
+    });
+    await sql`DELETE FROM users WHERE id = ${userId}`;
+    return { ok: true };
+  }
 
   async profile(userId: string) {
     const sql = this.db.query();
