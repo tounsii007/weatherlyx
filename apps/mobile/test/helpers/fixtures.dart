@@ -8,8 +8,12 @@ WeatherResponse fixtureWeather({
   String condition = 'clear-day',
   bool stale = false,
   int ageSeconds = 30,
+  /// Optional override. Defaults to "today at 16:30 UTC" so the daily series
+  /// always renders a "Today"/"Heute" label and tests don't drift over time.
+  DateTime? referenceTime,
 }) {
-  final now = DateTime.utc(2026, 5, 10, 16, 30);
+  final t = DateTime.now().toUtc();
+  final now = referenceTime ?? DateTime.utc(t.year, t.month, t.day, 16, 30);
   return WeatherResponse(
     locale: 'en',
     place: PlaceRef(
@@ -62,15 +66,17 @@ WeatherResponse fixtureWeather({
     daily: [
       for (var i = 0; i < 5; i++)
         DailyPoint(
-          date: DateTime.utc(2026, 5, 10 + i),
+          // Anchored at midnight of `now`'s date so day[0] is unambiguously
+          // "today" in the place timezone.
+          date: DateTime.utc(now.year, now.month, now.day + i),
           temperatureMin: 18.0 + i,
           temperatureMax: 26.0 + i,
           precipitationMm: 0,
           precipitationProbability: 10,
           windSpeedMax: 22,
           uvIndexMax: 7,
-          sunrise: DateTime.utc(2026, 5, 10 + i, 4, 38),
-          sunset: DateTime.utc(2026, 5, 10 + i, 18, 22),
+          sunrise: DateTime.utc(now.year, now.month, now.day + i, 4, 38),
+          sunset: DateTime.utc(now.year, now.month, now.day + i, 18, 22),
           moonPhase: 0.5,
           condition: condition,
           icon: 'sun',
