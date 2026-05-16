@@ -1,4 +1,4 @@
-﻿name: Load test (k6)
+name: Load test (k6)
 
 on:
   pull_request:
@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version: 22
