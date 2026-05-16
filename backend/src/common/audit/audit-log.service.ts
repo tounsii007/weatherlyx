@@ -23,11 +23,8 @@ export class AuditLogService {
     meta?: Record<string, unknown>;
   }): Promise<void> {
     const sql = this.db.query();
-    // postgres-js accepts a JSON string and the explicit ::jsonb cast turns
-    // it into a JSONB column value. Doing the JSON.stringify ourselves keeps
-    // the bind values uniformly typed (string | null) which the driver
-    // generics are happiest with.
-    const metaJson = JSON.stringify(args.meta ?? {});
+    const meta = redactMeta(args.meta ?? {});
+    const metaJson = JSON.stringify(meta);
     try {
       await sql`
         INSERT INTO audit_log (action, user_id, ip, meta)
@@ -42,4 +39,54 @@ export class AuditLogService {
       this.log.debug(`audit_log insert skipped (${args.action}): ${(e as Error).message}`);
     }
   }
+}
+
+/**
+ * Strip / mask sensitive fields before they hit JSONB.
+ *
+ * audit_log.meta is GIN-indexed and queryable by anyone with read access on
+ * the table. We never want a raw password, token, or full email in there:
+ *
+ *   - Drop entirely: password, password_hash, token, refresh_token,
+ *     authorization, secret, set-cookie.
+ *   - Mask emails to a stable prefix + suffix so an auditor can group
+ *     events by account without disclosing the actual address.
+ *   - Cap any string value at 256 chars to keep rows bounded.
+ */
+const DROP_KEYS = new Set([
+  'password', 'passwordhash', 'passwordconfirm',
+  'token', 'refreshtoken', 'accesstoken',
+  'authorization', 'cookie', 'setcookie',
+  'secret', 'apikey',
+]);
+const MAX_STR = 256;
+
+export function redactMeta(input: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [rawKey, rawVal] of Object.entries(input)) {
+    const key = rawKey.toLowerCase().replace(/[_-]/g, '');
+    if (DROP_KEYS.has(key)) continue;
+    if (key === 'email' && typeof rawVal === 'string') {
+      out.email = maskEmail(rawVal);
+      continue;
+    }
+    if (typeof rawVal === 'string') {
+      out[rawKey] = rawVal.length > MAX_STR ? `${rawVal.slice(0, MAX_STR)}…` : rawVal;
+      continue;
+    }
+    out[rawKey] = rawVal;
+  }
+  return out;
+}
+
+/** "john.smith@example.com" → "j…h@example.com". Domain preserved so
+ *  incident grouping still works; first/last char of the local part
+ *  let support recognise the user without disclosing the full address. */
+export function maskEmail(email: string): string {
+  const at = email.indexOf('@');
+  if (at < 0) return '[masked]';
+  const local = email.slice(0, at);
+  const domain = email.slice(at);
+  if (local.length <= 2) return `*${domain}`;
+  return `${local[0]}…${local[local.length - 1]}${domain}`;
 }
