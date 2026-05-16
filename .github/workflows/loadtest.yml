@@ -18,6 +18,12 @@ on:
         required: true
         default: 'http://localhost:4000'
 
+env:
+  # Force-run actions that still bundle a Node 20 runtime on Node 24.
+  # GitHub forces Node 24 as the default in June 2026 and removes Node 20 in
+  # September 2026. Opt-in early so the deprecation annotations stop.
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
 jobs:
   smoke:
     if: github.event_name == 'pull_request'
