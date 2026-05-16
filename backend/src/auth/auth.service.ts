@@ -1,12 +1,16 @@
 import { scrypt as scryptCb, randomBytes, timingSafeEqual, randomUUID, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
+import { AuditLogService } from '../common/audit/audit-log.service.js';
 import { PgService } from '../db/pg.service.js';
 
+import { AuthGuardService } from './auth-guard.service.js';
+
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+const MIN_PASSWORD_LENGTH = 12;
 
 interface RefreshPayload {
   sub: string;
@@ -17,9 +21,30 @@ interface RefreshPayload {
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly db: PgService, private readonly jwt: JwtService) {}
+  constructor(
+    private readonly db: PgService,
+    private readonly jwt: JwtService,
+    private readonly guard: AuthGuardService,
+    private readonly audit: AuditLogService,
+  ) {}
 
-  async signup(email: string, password: string) {
+  /**
+   * Modern password floor. We don't enforce zoo-of-character-classes — NIST
+   * 800-63B is clear that length matters more than complexity gymnastics.
+   * 12 chars is the minimum; a future revision can run zxcvbn for entropy.
+   */
+  private validatePassword(password: string): void {
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      throw new HttpException(`password must be at least ${MIN_PASSWORD_LENGTH} characters`, 422);
+    }
+  }
+
+  async signup(email: string, password: string, ip?: string) {
+    this.validatePassword(password);
+    if (await this.guard.isLocked(email, ip)) {
+      await this.audit.record({ action: 'signup.blocked', ip: ip ?? null, meta: { email: email.toLowerCase(), reason: 'locked' } });
+      throw new HttpException('Too many attempts. Try again later.', 429);
+    }
     const sql = this.db.query();
     const salt = randomBytes(16);
     const hash = await scrypt(password, salt, 64);
@@ -31,23 +56,38 @@ export class AuthService {
     `;
     const id = rows[0]?.['id'] as string;
     const tier = (rows[0]?.['tier'] as string | undefined) ?? 'free';
+    await this.audit.record({ action: 'signup.ok', userId: id, ip: ip ?? null, meta: { email: email.toLowerCase() } });
     return this.tokens(id, tier);
   }
 
-  async login(email: string, password: string) {
+  async login(email: string, password: string, ip?: string) {
+    if (await this.guard.isLocked(email, ip)) {
+      await this.audit.record({ action: 'login.blocked', ip: ip ?? null, meta: { email: email.toLowerCase(), reason: 'locked' } });
+      // 401 keeps the response shape identical to a wrong password so an
+      // attacker can't enumerate which accounts are currently locked.
+      throw new UnauthorizedException();
+    }
     const sql = this.db.query();
     const rows = await sql`
       SELECT id, password_hash, tier FROM users WHERE email = ${email.toLowerCase()} LIMIT 1
     `;
     const row = rows[0];
-    if (!row) throw new UnauthorizedException();
+    if (!row) {
+      await this.guard.recordFailure(email, ip);
+      await this.audit.record({ action: 'login.fail', ip: ip ?? null, meta: { email: email.toLowerCase(), reason: 'unknown-user' } });
+      throw new UnauthorizedException();
+    }
     const [saltHex, hashHex] = String(row['password_hash']).split(':');
     const salt = Buffer.from(saltHex!, 'hex');
     const expected = Buffer.from(hashHex!, 'hex');
     const got = await scrypt(password, salt, 64);
     if (got.length !== expected.length || !timingSafeEqual(got, expected)) {
+      await this.guard.recordFailure(email, ip);
+      await this.audit.record({ action: 'login.fail', userId: row['id'] as string, ip: ip ?? null, meta: { email: email.toLowerCase(), reason: 'bad-password' } });
       throw new UnauthorizedException();
     }
+    await this.guard.clear(email, ip);
+    await this.audit.record({ action: 'login.ok', userId: row['id'] as string, ip: ip ?? null });
     return this.tokens(row['id'] as string, (row['tier'] as string | undefined) ?? 'free');
   }
 

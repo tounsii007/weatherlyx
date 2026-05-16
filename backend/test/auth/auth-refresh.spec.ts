@@ -44,13 +44,22 @@ async function makeRefreshToken(sub: string, jti: string) {
   return jwt.signAsync({ sub, typ: 'refresh', jti }, { secret: refreshSecret, expiresIn: '30d' });
 }
 
+// AuthGuardService + AuditLogService are best-effort: they swallow errors
+// when the underlying tables are missing. Stubbing them out is enough.
+const guardStub = {
+  isLocked: async () => false,
+  recordFailure: async () => false,
+  clear: async () => {},
+} as never;
+const auditStub = { record: async () => {} } as never;
+
 describe('AuthService.refresh', () => {
   let db: FakeDb;
   let svc: AuthService;
 
   beforeEach(() => {
     db = new FakeDb();
-    svc = new AuthService(db as never, jwt);
+    svc = new AuthService(db as never, jwt, guardStub, auditStub);
   });
 
   it('issues a new pair when the refresh row is fresh', async () => {
@@ -108,7 +117,7 @@ describe('AuthService.refresh', () => {
 describe('AuthService.revokeAll', () => {
   it('marks every active token revoked for a user', async () => {
     const db = new FakeDb();
-    const svc = new AuthService(db as never, jwt);
+    const svc = new AuthService(db as never, jwt, guardStub, auditStub);
     db.replies.push([]);
     await svc.revokeAll('user-1');
     expect(db.calls.length).toBe(1);

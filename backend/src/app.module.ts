@@ -9,6 +9,7 @@ import { AlertsModule } from './alerts/alerts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { CacheModule } from './cache/cache.module.js';
+import { AuditLogModule } from './common/audit/audit-log.module.js';
 import { MetricsInterceptor } from './common/metrics/metrics.interceptor.js';
 import { MetricsModule } from './common/metrics/metrics.module.js';
 import { DbModule } from './db/db.module.js';
@@ -30,6 +31,7 @@ import { WeatherModule } from './weather/weather.module.js';
     TerminusModule,
     DbModule,
     CacheModule,
+    AuditLogModule,
     MetricsModule,
     ProvidersModule,
     LocationsModule,

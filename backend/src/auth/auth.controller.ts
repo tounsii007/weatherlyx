@@ -6,10 +6,13 @@ import { Public } from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 
-interface AuthedRequest { user?: { sub: string; tier?: string } }
+interface AuthedRequest { user?: { sub: string; tier?: string }; ip?: string }
 
 class CredentialsDto {
   @IsEmail() email!: string;
+  // The 8-char floor here is just shape validation — the real 12-char
+  // minimum is enforced inside AuthService.validatePassword(), so the same
+  // policy applies regardless of how callers reach the service.
   @IsString() @MinLength(8) password!: string;
 }
 
@@ -26,12 +29,16 @@ export class AuthController {
   @Post('signup')
   @Public()
   @ApiOperation({ summary: 'Create an account; returns an access + refresh pair' })
-  signup(@Body() dto: CredentialsDto) { return this.svc.signup(dto.email, dto.password); }
+  signup(@Body() dto: CredentialsDto, @Req() req: AuthedRequest) {
+    return this.svc.signup(dto.email, dto.password, req.ip);
+  }
 
   @Post('login')
   @Public()
   @ApiOperation({ summary: 'Exchange credentials for a token pair' })
-  login(@Body() dto: CredentialsDto) { return this.svc.login(dto.email, dto.password); }
+  login(@Body() dto: CredentialsDto, @Req() req: AuthedRequest) {
+    return this.svc.login(dto.email, dto.password, req.ip);
+  }
 
   @Post('refresh')
   @Public()
