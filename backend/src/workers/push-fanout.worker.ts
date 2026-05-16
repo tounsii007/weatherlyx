@@ -24,6 +24,7 @@ import webpush from 'web-push';
 
 import { RedisService } from '../cache/redis.service.js';
 import { PgService } from '../db/pg.service.js';
+import { span } from '../common/tracing/otel.js';
 
 import { REDIS_CONN, bootstrapContext } from './bootstrap.js';
 
@@ -58,28 +59,43 @@ interface SubRow {
 
 const worker = new Worker(QUEUE, async (job) => {
   const { alertId } = job.data as { alertId: string };
+  await span(
+    'push-fanout.job',
+    { 'job.id': String(job.id ?? ''), 'alert.id': alertId },
+    async () => {
   const sql = db.query();
-  const subs = await sql`
-    SELECT s.id AS sub_id, s.platform, s.token, s.types,
-           a.headline, a.body
-      FROM alerts a
-      JOIN places p ON ST_Intersects(a.geom, p.geom)
-      JOIN push_subs s ON s.place_id = p.id
-     WHERE a.id::text = ${alertId}
-       AND a.severity = ANY(s.types)
-  `;
-  for (const s of subs as unknown as SubRow[]) {
+  const subs = (await span(
+    'push-fanout.match-subscriptions',
+    { 'alert.id': alertId },
+    async () => sql`
+      SELECT s.id AS sub_id, s.platform, s.token, s.types,
+             a.headline, a.body
+        FROM alerts a
+        JOIN places p ON ST_Intersects(a.geom, p.geom)
+        JOIN push_subs s ON s.place_id = p.id
+       WHERE a.id::text = ${alertId}
+         AND a.severity = ANY(s.types)
+    `,
+  )) as unknown as SubRow[];
+
+  for (const s of subs) {
     const dedupeKey = `push:dedupe:${alertId}:${s.sub_id}`;
     const isNew = await redis.raw().setnx(dedupeKey, '1');
     if (!isNew) continue;
     await redis.raw().expire(dedupeKey, 86_400);
     try {
-      await deliver(s);
+      await span(
+        'push-fanout.deliver',
+        { 'push.platform': s.platform, 'push.sub_id': s.sub_id },
+        () => deliver(s),
+      );
     } catch (e) {
       console.warn(`push send failed (${s.platform})`, (e as Error).message);
       await maybeDeactivateOnFatalError(s, e as Error);
     }
   }
+    },
+  );
 }, { connection: REDIS_CONN(), concurrency: 8 });
 
 async function deliver(s: SubRow): Promise<void> {

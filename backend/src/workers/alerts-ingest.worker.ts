@@ -15,6 +15,7 @@ import { XMLParser } from 'fast-xml-parser';
 
 import { RedisService } from '../cache/redis.service.js';
 import { PgService } from '../db/pg.service.js';
+import { span } from '../common/tracing/otel.js';
 
 import { REDIS_CONN, bootstrapContext } from './bootstrap.js';
 
@@ -26,10 +27,19 @@ const queue = new Queue(QUEUE, { connection: REDIS_CONN() });
 
 await queue.upsertJobScheduler('every-60s', { every: 60_000 });
 
-const worker = new Worker(QUEUE, async () => {
-  await ingestNoaa();
-  await ingestDwd();
-  await ingestMeteoalarm();
+// Each tick wraps the three feeds in a parent span; per-feed spans nest
+// inside so the trace explorer attributes 'alert ingest is slow' to
+// whichever upstream caused it.
+const worker = new Worker(QUEUE, async (job) => {
+  await span(
+    'alerts-ingest.tick',
+    { 'job.id': String(job.id ?? ''), 'job.attempts': job.attemptsMade },
+    async () => {
+      await span('alerts-ingest.noaa', { 'alerts.source': 'NOAA' }, ingestNoaa);
+      await span('alerts-ingest.dwd', { 'alerts.source': 'DWD' }, ingestDwd);
+      await span('alerts-ingest.meteoalarm', { 'alerts.source': 'METEOALARM' }, ingestMeteoalarm);
+    },
+  );
 }, { connection: REDIS_CONN() });
 
 const events = new QueueEvents(QUEUE, { connection: REDIS_CONN() });
