@@ -32,6 +32,62 @@ export class MeService {
    * emit `account.delete` to the audit log so support can correlate with
    * Stripe's cancellation events.
    */
+  /**
+   * Export every row this user owns as a single JSON document
+   * (GDPR Art. 20 — right to portability).
+   *
+   * Includes profile / favorites / push subscriptions / audit log.
+   * Excludes refresh-token rows (credentials, not data) and Stripe payloads
+   * (those belong to the billing provider's own export).
+   */
+  async exportAccount(userId: string): Promise<{
+    exportedAt: string;
+    profile: Record<string, unknown> | null;
+    favorites: Array<Record<string, unknown>>;
+    pushSubscriptions: Array<Record<string, unknown>>;
+    auditLog: Array<Record<string, unknown>>;
+  }> {
+    const sql = this.db.query();
+    const [profileRows, favs, subs, auditRows] = await Promise.all([
+      sql`
+        SELECT id, email, locale, units, tier, premium_since, created_at, updated_at
+          FROM users
+         WHERE id = ${userId}
+         LIMIT 1
+      `,
+      sql`
+        SELECT place_id, sort, created_at
+          FROM favorites
+         WHERE user_id = ${userId}
+         ORDER BY created_at ASC
+      `,
+      sql`
+        SELECT id, platform, place_id, types, created_at
+          FROM push_subs
+         WHERE user_id = ${userId}
+         ORDER BY created_at ASC
+      `,
+      // 1000-row cap on the audit slice to keep export bodies bounded;
+      // users who need more can request a full dump from support.
+      // Wrapped in a try so a missing audit_log table doesn't fail export.
+      sql`
+        SELECT at, action, meta, ip::text AS ip
+          FROM audit_log
+         WHERE user_id = ${userId}
+         ORDER BY at DESC
+         LIMIT 1000
+      `.then((r) => r as Array<Record<string, unknown>>, () => [] as Array<Record<string, unknown>>),
+    ]);
+    await this.audit.record({ action: 'account.export', userId });
+    return {
+      exportedAt: new Date().toISOString(),
+      profile: (profileRows[0] as Record<string, unknown> | undefined) ?? null,
+      favorites: favs as Array<Record<string, unknown>>,
+      pushSubscriptions: subs as Array<Record<string, unknown>>,
+      auditLog: auditRows as Array<Record<string, unknown>>,
+    };
+  }
+
   async deleteAccount(userId: string, ip: string | undefined): Promise<{ ok: true }> {
     const sql = this.db.query();
     await this.audit.record({

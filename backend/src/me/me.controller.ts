@@ -47,6 +47,12 @@ export class MeController {
     return { publicKey: process.env['VAPID_PUBLIC_KEY'] ?? '' };
   }
 
+  @Get('export')
+  @ApiOperation({ summary: 'Export every row the caller owns as JSON (GDPR Art. 20).' })
+  async exportAccount(@Req() req: AuthedRequest) {
+    return this.svc.exportAccount(req.user!.sub);
+  }
+
   @Post('push/subscribe')
   @ApiOperation({ summary: 'Register a push subscription (web/iOS/Android)' })
   async subscribe(@Req() req: AuthedRequest, @Body() dto: PushSubscribeDto) {
