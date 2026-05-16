@@ -5,6 +5,7 @@ import { getMessages, unstable_setRequestLocale as setRequestLocale } from 'next
 import { RegisterSW } from '@/app/_lib/register-sw';
 import { Providers } from '@/app/providers';
 import { LiveAlertBanner } from '@/components/LiveAlertBanner';
+import { NavBar } from '@/components/NavBar';
 
 const LOCALES = SUPPORTED_LOCALES;
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://weatherlyx.app';
@@ -39,7 +40,12 @@ export default async function LocaleLayout({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers locale={locale} apiBaseUrl={apiBaseUrl}>
             <LiveAlertBanner />
-            {children}
+            <NavBar />
+            {/* Mobile bottom nav is fixed-position 56px tall — keep main
+                content from hiding behind it. */}
+            <div className="pb-16 md:pb-0">
+              {children}
+            </div>
           </Providers>
           <RegisterSW />
         </NextIntlClientProvider>
