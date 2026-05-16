@@ -42,3 +42,5 @@ apps/mobile/android/local.properties
 *.pem
 *.key
 secrets/
+next-env.d.ts
+*.tsbuildinfo
