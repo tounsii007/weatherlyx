@@ -15,7 +15,8 @@
     "places:import": "node --import tsx src/locations/import-geonames.ts",
     "worker:health": "node --import tsx src/workers/provider-health.worker.ts",
     "worker:alerts": "node --import tsx src/workers/alerts-ingest.worker.ts",
-    "worker:push": "node --import tsx src/workers/push-fanout.worker.ts"
+    "worker:push": "node --import tsx src/workers/push-fanout.worker.ts",
+    "rotate:keys": "node --import tsx src/db/rotate-keys.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.32.0",
