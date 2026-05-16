@@ -20,45 +20,89 @@ interface CitySearchSheetProps {
 export function CitySearchSheet({ onClose }: CitySearchSheetProps) {
   const t = useTranslations();
   const api = useApi();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const titleId = 'city-search-title';
   const [q, setQ] = useState('');
   const debounced = useDebounced(q, 200);
   const lang = (typeof navigator !== 'undefined' && navigator.language?.slice(0, 2)) || 'en';
   const search = usePlaceSearch(api, debounced, lang);
 
   useEffect(() => {
+    // Remember the element that had focus when the dialog opened so we can
+    // restore it on close (the usual screen-reader and keyboard-nav norm).
+    const previouslyFocused = (typeof document !== 'undefined' ? document.activeElement : null) as HTMLElement | null;
     inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      // Focus trap: keep Tab/Shift+Tab cycling inside the dialog.
+      const root = dialogRef.current;
+      if (!root) return;
+      const focusable = root.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus?.();
+    };
   }, [onClose]);
 
   return (
     <AnimatePresence>
       <MotionDiv
-        className="fixed inset-0 z-50 flex justify-center bg-black/40 backdrop-blur"
+        className="fixed inset-0 z-50 flex justify-center bg-black/40 backdrop-blur motion-reduce:bg-black/60"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         onClick={onClose}
+        aria-hidden="true"
       >
         <MotionDiv
-          role="dialog" aria-modal="true"
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
           className="mt-16 w-full max-w-xl rounded-3xl border border-white/10 bg-card/95 p-4 shadow-glass"
           initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -16, opacity: 0 }}
           onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
         >
+          <h2 id={titleId} className="sr-only">{t('search.placeholder')}</h2>
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3">
-            <Search className="h-4 w-4 opacity-70" />
+            <Search className="h-4 w-4 opacity-70" aria-hidden="true" />
             <input
               ref={inputRef}
+              type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t('search.placeholder')}
+              aria-label={t('search.placeholder')}
               className="w-full bg-transparent py-3 text-base outline-none placeholder:opacity-50"
               spellCheck={false}
               autoComplete="off"
             />
-            <button onClick={onClose} className="opacity-60 hover:opacity-100">
-              <X className="h-4 w-4" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t.has('search.close') ? t('search.close') : 'Close search'}
+              className="rounded-full p-1 opacity-60 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 

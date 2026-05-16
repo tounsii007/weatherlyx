@@ -2,11 +2,14 @@
 
 import { useEffect } from 'react';
 
+import { startAutoDrain } from '@/lib/outbox';
+
 import { initSentryClient } from './sentry.client';
 
 /**
- * Registers the public/sw.js service worker on first paint AND boots the Sentry
- * browser SDK. Both deferred until window load so they don't compete with hydration.
+ * Registers the public/sw.js service worker on first paint, boots the Sentry
+ * browser SDK, and starts the offline mutation-outbox drain loop. All
+ * deferred until window load so they don't compete with hydration.
  */
 export function RegisterSW() {
   useEffect(() => {
@@ -15,14 +18,23 @@ export function RegisterSW() {
     // Sentry first — we want errors from SW registration captured.
     initSentryClient();
 
-    if (!('serviceWorker' in navigator)) return;
-    if (process.env.NODE_ENV !== 'production') return;
+    // Outbox auto-drain — runs once now, on every 'online' event, and on a
+    // 60-second timer as a backstop. Mutations queued offline will replay
+    // automatically once connectivity returns.
+    const stopDrain = startAutoDrain();
+
+    if (!('serviceWorker' in navigator) || process.env.NODE_ENV !== 'production') {
+      return stopDrain;
+    }
     const onLoad = () => {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {/* ignore */});
     };
     if (document.readyState === 'complete') onLoad();
     else window.addEventListener('load', onLoad, { once: true });
-    return () => window.removeEventListener('load', onLoad);
+    return () => {
+      window.removeEventListener('load', onLoad);
+      stopDrain();
+    };
   }, []);
   return null;
 }
