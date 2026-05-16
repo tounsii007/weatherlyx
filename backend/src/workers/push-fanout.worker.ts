@@ -83,12 +83,27 @@ const worker = new Worker(QUEUE, async (job) => {
     const isNew = await redis.raw().setnx(dedupeKey, '1');
     if (!isNew) continue;
     await redis.raw().expire(dedupeKey, 86_400);
+
+    // Per-subscription frequency cap. Without this, a noisy weather event
+    // (e.g. a flood-warning region issued and re-issued every 5 minutes)
+    // can produce 12 notifications an hour to the same user, which is the
+    // #1 reason people uninstall a weather app.
+    //
+    // Cap: 6 notifications per subscription per hour. Capped per-sub
+    // rather than per-user because a user with three saved places that all
+    // border the same storm should still see them all surface — they're
+    // distinct places worth telling about.
+    if (await isFrequencyCapped(s.sub_id)) {
+      console.warn(`push freq-cap hit (${s.sub_id}) — skipping ${alertId}`);
+      continue;
+    }
     try {
       await span(
         'push-fanout.deliver',
         { 'push.platform': s.platform, 'push.sub_id': s.sub_id },
         () => deliver(s),
       );
+      await bumpFrequencyWindow(s.sub_id);
     } catch (e) {
       console.warn(`push send failed (${s.platform})`, (e as Error).message);
       await maybeDeactivateOnFatalError(s, e as Error);
@@ -97,6 +112,20 @@ const worker = new Worker(QUEUE, async (job) => {
     },
   );
 }, { connection: REDIS_CONN(), concurrency: 8 });
+
+const FREQ_MAX_PER_HOUR = Number(process.env.PUSH_FREQ_MAX_PER_HOUR ?? 6);
+
+async function isFrequencyCapped(subId: string): Promise<boolean> {
+  const key = `push:freq:${subId}`;
+  const raw = await redis.raw().get(key);
+  return raw ? Number(raw) >= FREQ_MAX_PER_HOUR : false;
+}
+
+async function bumpFrequencyWindow(subId: string): Promise<void> {
+  const key = `push:freq:${subId}`;
+  const pipe = redis.raw().multi().incr(key).expire(key, 3600);
+  await pipe.exec();
+}
 
 async function deliver(s: SubRow): Promise<void> {
   if (s.platform === 'web') {
