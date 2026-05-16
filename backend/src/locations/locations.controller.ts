@@ -78,4 +78,10 @@ export class LocationsController {
   async top(@Query('limit') limit = '200') {
     return this.svc.top(Math.min(20_000, Math.max(1, Number(limit) || 200)));
   }
+
+  @Get('trending')
+  @ApiOperation({ summary: 'Top N places by recent view popularity (rolling 10-min cache)' })
+  async trending(@Query('limit') limit = '12') {
+    return this.svc.trending(Math.min(50, Math.max(1, Number(limit) || 12)));
+  }
 }

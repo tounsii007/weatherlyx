@@ -75,6 +75,13 @@ export class WeatherService {
     };
 
     await this.cache.set(cacheKey, out, CACHE_TTL.current);
+
+    // Bump the place's popularity counter so /v1/places/trending and the
+    // place-suggestion ranker float real-world-popular cities up. Fire-
+    // and-forget — never block the weather response on bookkeeping.
+    if (place.id) {
+      void this.locations.trackView(place.id).catch(() => {/* ignore */});
+    }
     return out;
   }
 }

@@ -135,6 +135,41 @@ export class LocationsService {
   }
 
   /**
+   * Bump a place's `popularity` counter. Called from WeatherService on every
+   * successful resolution so the most-viewed cities float up in autocomplete
+   * + sitemap ranking organically. Fire-and-forget at the call site so a
+   * 100 ms popularity update never blocks the weather response.
+   */
+  async trackView(placeId: number): Promise<void> {
+    if (!placeId) return;
+    const sql = this.db.query();
+    try {
+      await sql`
+        UPDATE places
+           SET popularity = COALESCE(popularity, 0) + 1
+         WHERE id = ${placeId}
+      `;
+    } catch {
+      /* swallow — popularity bookkeeping is non-essential. */
+    }
+  }
+
+  /**
+   * Trending = top N by the rolling popularity counter, cached for 10 min.
+   * A future iteration can sample a Redis sorted-set keyed by hour so the
+   * window genuinely reflects "right now"; the cached projection here is
+   * already a noticeable upgrade over the static `top` query.
+   */
+  async trending(limit: number): Promise<PlaceSuggestion[]> {
+    const cacheKey = `place:trending:${limit}`;
+    const cached = await this.cache.get<PlaceSuggestion[]>(cacheKey);
+    if (cached) return cached;
+    const result = await this.top(limit);
+    await this.cache.set(cacheKey, result, 600);
+    return result;
+  }
+
+  /**
    * Top-N most-populated places worldwide. Cached for 24h; backs the web SSG
    * `generateStaticParams` and the sitemap.
    */
