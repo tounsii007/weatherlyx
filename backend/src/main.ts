@@ -137,8 +137,39 @@ async function bootstrap() {
     Logger.warn(`Swagger UI disabled: ${(err as Error).message}`, 'Bootstrap');
   }
 
-  await app.listen(Number(process.env['PORT'] ?? 4000), '0.0.0.0');
-  Logger.log(`WeatherlyX API listening on :${process.env['PORT'] ?? 4000}`, 'Bootstrap');
+  // Enable Nest's shutdown hooks so OnModuleDestroy fires across the tree
+  // (Redis disconnect, Postgres pool drain, BullMQ workers stop). Pair with
+  // a wrapper around the HTTP listen so an in-flight request can finish
+  // before the process exits.
+  app.enableShutdownHooks();
+
+  const port = Number(process.env['PORT'] ?? 4000);
+  await app.listen(port, '0.0.0.0');
+  Logger.log(`WeatherlyX API listening on :${port}`, 'Bootstrap');
+
+  const shutdownTimeoutMs = Number(process.env['SHUTDOWN_TIMEOUT_MS'] ?? 25_000);
+  let shuttingDown = false;
+  const shutdown = (signal: NodeJS.Signals) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    Logger.log(`${signal} received — draining for up to ${shutdownTimeoutMs}ms`, 'Bootstrap');
+    const killTimer = setTimeout(() => {
+      Logger.error(`shutdown timed out — forcing exit`, 'Bootstrap');
+      process.exit(1);
+    }, shutdownTimeoutMs);
+    killTimer.unref();
+    app.close()
+      .then(() => {
+        Logger.log('shutdown complete', 'Bootstrap');
+        process.exit(0);
+      })
+      .catch((err) => {
+        Logger.error(`shutdown failed: ${(err as Error).message}`, 'Bootstrap');
+        process.exit(1);
+      });
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 /**

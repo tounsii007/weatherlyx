@@ -12,6 +12,7 @@ import { CacheModule } from './cache/cache.module.js';
 import { AuditLogModule } from './common/audit/audit-log.module.js';
 import { MetricsInterceptor } from './common/metrics/metrics.interceptor.js';
 import { MetricsModule } from './common/metrics/metrics.module.js';
+import { RequestTimeoutInterceptor } from './common/timeout/request-timeout.interceptor.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LocationsModule } from './locations/locations.module.js';
@@ -46,6 +47,9 @@ import { WeatherModule } from './weather/weather.module.js';
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Order matters — RequestTimeout wraps the MetricsInterceptor so the
+    // metric carries the correct outcome on timeout.
+    { provide: APP_INTERCEPTOR, useClass: RequestTimeoutInterceptor },
     { provide: APP_INTERCEPTOR, useClass: MetricsInterceptor },
   ],
 })
