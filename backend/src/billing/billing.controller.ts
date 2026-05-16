@@ -1,7 +1,8 @@
-import { Controller, Headers, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 
 import { BillingService } from './billing.service.js';
+import { RevenueCatService } from './revenuecat.service.js';
 
 /**
  * Minimal structural type — we only read `rawBody` (set by the
@@ -22,7 +23,10 @@ interface WebhookRequest { rawBody?: Buffer | string; body?: unknown }
 @ApiExcludeController()
 @Controller('billing')
 export class BillingController {
-  constructor(private readonly svc: BillingService) {}
+  constructor(
+    private readonly svc: BillingService,
+    private readonly rc: RevenueCatService,
+  ) {}
 
   @Post('webhook')
   @HttpCode(200)
@@ -37,6 +41,22 @@ export class BillingController {
         : JSON.stringify(req.body ?? {});
     const event = this.svc.verify(raw, sig);
     const result = await this.svc.handle(event);
+    return { ok: true, userId: result.userId, duplicate: result.duplicate };
+  }
+
+  /**
+   * Mobile in-app-purchase events arrive via RevenueCat with a static
+   * `Authorization: Bearer <secret>` header instead of an HMAC signature.
+   * Constant-time compared inside the service.
+   */
+  @Post('revenuecat')
+  @HttpCode(200)
+  async revenuecat(
+    @Headers('authorization') auth: string | undefined,
+    @Body() body: unknown,
+  ) {
+    this.rc.verify(auth);
+    const result = await this.rc.handle(body as never);
     return { ok: true, userId: result.userId, duplicate: result.duplicate };
   }
 }
