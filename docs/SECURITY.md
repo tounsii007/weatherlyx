@@ -17,8 +17,12 @@ Primary attackers:
 ## Auth flow
 
 1. Signup/login → `{ access, refresh }` JSON; `refresh` is HttpOnly + Secure + SameSite=Lax.
-2. Refresh token rotation: every refresh issues a new pair and invalidates the previous.
-3. Compromise heuristic: if a refresh is reused within 30s, we revoke both and force re-auth.
+2. Refresh token rotation: every refresh issues a new pair and invalidates the previous (matched on `jti` + `token_hash`).
+3. Replay defence: a used refresh token re-presented triggers `revokeAll(user)` — every active refresh is invalidated and the user must re-auth on every device.
+4. Password floor: 12 chars minimum (NIST 800-63B); no zoo-of-character-classes rule.
+5. Failed-login lockout: per-email **and** per-IP rolling counter (defaults: 8 attempts in 15 min → 30 min lockout). Either axis tripping locks the credential.
+6. Per-route throttle on `/v1/auth/{signup,login,refresh}` is tighter than the global cap so the lockout window is reached before the global limiter.
+7. Every login attempt (ok / fail / blocked) writes to `audit_log` with masked email + IP. The `audit_log.meta` JSONB column has its values scrubbed by `redactMeta()` before insert — passwords / tokens / cookies are dropped; emails are masked to `f…r@domain`.
 
 ## Rate limiting
 
@@ -87,5 +91,20 @@ Allowlist exact origins. No wildcard. Credentials only for `app.weatherlyx.com` 
 ## Vulnerability response
 
 - `npm audit --omit=dev` and `pnpm audit` gate every PR via CI.
-- Renovate keeps dependencies fresh. Critical CVEs trigger automatic PRs and a Slack page.
-- A security.txt is served at `https://weatherlyx.app/.well-known/security.txt`.
+- Dependabot keeps Actions + npm deps fresh. Critical CVEs trigger automatic PRs.
+- A signed `security.txt` is served at `/.well-known/security.txt` (RFC 9116) — see `apps/web/app/.well-known/security.txt/route.ts`. Contact / expiration are env-driven and the `Expires` is regenerated on every deploy.
+
+## Resilience
+
+- **Circuit breaker** per provider (`backend/src/providers/circuit-breaker.ts`): closed → open after 5 failures in 60s → half-open after 5s cooldown (exponential, capped at 5 min). Open breakers short-circuit the next provider in the chain in <1ms.
+- **Chain deadline budget**: `PROVIDER_CHAIN_DEADLINE_MS` (default 6s) caps total wall-clock spent walking the fallback chain. Once a provider's remaining budget < 400ms we skip it and surface the earlier failures.
+- **Per-request timeout**: `RequestTimeoutInterceptor` caps every non-SSE HTTP handler at `REQUEST_TIMEOUT_MS` (default 10s) and returns 408 without forcibly cancelling the underlying handler.
+- **DB pool guards** (`backend/src/db/pg.service.ts`): `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` all set per-connection so a runaway query is killed by Postgres before it ties up a pool slot.
+- **Graceful shutdown**: `enableShutdownHooks()` + a `SIGTERM` handler that calls `app.close()` within `SHUTDOWN_TIMEOUT_MS` (default 25s) so in-flight requests, BullMQ workers, Redis client, and PG pool drain cleanly.
+- **Push frequency cap**: max 6 deliveries per `push_sub` per rolling hour — stops alert spam when an upstream re-issues a warning every few minutes.
+- **Stripe + RevenueCat webhook idempotency**: every event id is claimed in `stripe_processed_events` before dispatch; duplicate retries return `{ duplicate: true }` without replaying the side effect.
+
+## GDPR
+
+- `GET /v1/me/export` — Art. 20 portability export (profile + favorites + push subs + 1000-row audit slice).
+- `DELETE /v1/me` — Art. 17 erasure. `ON DELETE CASCADE` cleans favorites / push_subs / refresh_tokens; `audit_log.user_id` is set NULL so the security record survives.
