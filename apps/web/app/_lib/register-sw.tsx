@@ -2,9 +2,10 @@
 
 import { useEffect } from 'react';
 
+import { initSentryClient } from './sentry.client';
+
 import { startAutoDrain } from '@/lib/outbox';
 
-import { initSentryClient } from './sentry.client';
 
 /**
  * Registers the public/sw.js service worker on first paint, boots the Sentry

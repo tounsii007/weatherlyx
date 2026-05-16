@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { useEffect } from 'react';
 
 /**
  * Per-city-page error boundary. A specific place id might 404 in the
@@ -18,7 +18,7 @@ export default function CityError({
 }) {
   const t = useTranslations();
   useEffect(() => {
-    // eslint-disable-next-line no-console
+     
     console.error('[city-page-error]', error);
   }, [error]);
 

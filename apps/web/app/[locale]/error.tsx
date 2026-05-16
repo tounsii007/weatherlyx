@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { useEffect } from 'react';
 
 /**
  * Route-level error boundary for every `[locale]/*` segment.
@@ -26,7 +26,7 @@ export default function LocaleError({
 
   useEffect(() => {
     // Log to console for local dev; @sentry/nextjs already auto-captures.
-    // eslint-disable-next-line no-console
+     
     console.error('[route-error]', error);
   }, [error]);
 
