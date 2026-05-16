@@ -58,9 +58,23 @@ export class LocationsService {
           OR LOWER(p.name) LIKE q.s || '%'
           OR (p.names_i18n ? ${lang} AND LOWER(p.names_i18n ->> ${lang}) LIKE q.s || '%')
        ORDER BY
+         -- 1. Exact name match wins absolutely.
          (CASE WHEN LOWER(p.name) = q.s OR LOWER(p.ascii_name) = q.s THEN 0 ELSE 1 END),
+         -- 2. Prefix match before fuzzy match — "berl" should rank Berlin
+         --    above Berlevåg.
+         (CASE WHEN LOWER(p.ascii_name) LIKE q.s || '%' THEN 0 ELSE 1 END),
+         -- 3. Within the same prefix/fuzzy bucket, trigram similarity.
          (similarity(p.ascii_name, q.s)) DESC,
-         (COALESCE(p.popularity, 0) + COALESCE(p.population, 0) / 1000) DESC
+         -- 4. View-popularity dominates 1.5x over raw census population
+         --    so cities that real users actually look at float up over
+         --    cities that happen to have the most residents on paper.
+         (COALESCE(p.popularity, 0) * 15 + COALESCE(p.population, 0) / 1000) DESC,
+         -- 5. When a "near" point was supplied, finally tie-break by
+         --    distance so a local-named place near you wins over a
+         --    same-named place far away.
+         ${near
+           ? sql`ST_DistanceSphere(p.geom::geometry, ST_SetSRID(ST_MakePoint(${near.lon}, ${near.lat}),4326)) ASC`
+           : sql`0`}
        LIMIT ${limit};
     `;
 
