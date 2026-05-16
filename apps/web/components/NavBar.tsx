@@ -1,9 +1,9 @@
 'use client';
 
 import { Cloud, Map, Settings, MapPinned, Star, Sparkles } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 /**
  * Sticky top navigation. Five entries deep — anything more makes the

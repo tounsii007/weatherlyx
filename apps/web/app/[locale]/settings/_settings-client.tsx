@@ -1,9 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 
 import { PushOptIn } from '@/components/PushOptIn';
@@ -29,7 +29,11 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
   const favorites = useUi((s) => s.favorites);
 
   // Avoid the hydration mismatch warning next-themes is known for.
+  // The "set state in effect with no deps" pattern is exactly what the
+  // next-themes docs recommend; the new react-hooks rule is overcautious
+  // for this specific use-case.
   const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setMounted(true); }, []);
 
   // The default place for push notifications: first favorite, else 0
