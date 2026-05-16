@@ -123,4 +123,72 @@ export class AiSummaryService {
       return { text: '', ageSeconds: 0 };
     }
   }
+
+  /**
+   * Streaming variant for the SSE endpoint.
+   *
+   * Yields incremental text chunks as the model produces them, then writes the
+   * final concatenated text into the Redis cache so subsequent non-streaming
+   * callers see the same answer instantly. If the call fails partway through
+   * we still surface what we got — it's friendlier than a blank screen.
+   */
+  async *streamSummary(placeId: number, locale: string, audience: string): AsyncGenerator<string, void, void> {
+    if (!this.client) return;
+
+    const wx = await this.weather.getWeather({ placeId });
+    const inputHash = createHash('sha1')
+      .update(`${placeId}:${locale}:${audience}:${wx.current.observedAt}:${Math.round(wx.current.temperature)}`)
+      .digest('hex')
+      .slice(0, 16);
+    const cacheKey = `ai:sum:${placeId}:${locale}:${audience}:${inputHash}`;
+    const cached = await this.cache.get<AiSummaryResult>(cacheKey);
+    if (cached?.text) {
+      aiCacheHits.inc();
+      yield cached.text;
+      return;
+    }
+    aiCacheMisses.inc();
+
+    const today = wx.daily[0];
+    const tomorrow = wx.daily[1];
+    const userPrompt = [
+      `Locale: ${locale}.`,
+      `Audience: ${audience}.`,
+      `Place: ${wx.place.name}, ${wx.place.country}.`,
+      `Now: ${wx.current.condition}, ${Math.round(wx.current.temperature)}°C (feels ${Math.round(wx.current.feelsLike)}°C), wind ${Math.round(wx.current.windSpeed ?? 0)} km/h.`,
+      today
+        ? `Today: ${today.condition}, ${Math.round(today.temperatureMin)}–${Math.round(today.temperatureMax)}°C, precip max ${today.precipitationProbability ?? 0}%.`
+        : '',
+      tomorrow
+        ? `Tomorrow: ${tomorrow.condition}, ${Math.round(tomorrow.temperatureMin)}–${Math.round(tomorrow.temperatureMax)}°C.`
+        : '',
+    ].filter(Boolean).join('\n');
+
+    const accumulated: string[] = [];
+    try {
+      const stream = this.client.messages.stream({
+        model: this.model,
+        max_tokens: this.maxTokens,
+        system: [
+          { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
+        ] as never,
+        messages: [{ role: 'user', content: userPrompt }],
+      });
+      for await (const chunk of stream as unknown as AsyncIterable<{ type: string; delta?: { type?: string; text?: string } }>) {
+        if (chunk.type === 'content_block_delta' && chunk.delta?.type === 'text_delta' && chunk.delta.text) {
+          accumulated.push(chunk.delta.text);
+          yield chunk.delta.text;
+        }
+      }
+    } catch (err) {
+      this.log.warn(`ai stream failed: ${(err as Error).message}`);
+      return;
+    } finally {
+      const text = accumulated.join('').trim();
+      if (text) {
+        const out: AiSummaryResult = { text, ageSeconds: 0 };
+        await this.cache.set(cacheKey, out, 60 * 60);
+      }
+    }
+  }
 }

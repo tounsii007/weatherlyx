@@ -10,7 +10,10 @@ import { Observable, throwError, TimeoutError } from 'rxjs';
 import { catchError, timeout } from 'rxjs/operators';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env['REQUEST_TIMEOUT_MS'] ?? 10_000);
-const SSE_PATHS = ['/alerts/stream', '/v1/alerts/stream'];
+const SSE_PATHS = [
+  '/alerts/stream', '/v1/alerts/stream',
+  '/ai/summary/stream', '/v1/ai/summary/stream',
+];
 
 /**
  * Cap every HTTP request at a configurable wall-clock budget.
