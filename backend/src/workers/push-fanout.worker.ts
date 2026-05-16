@@ -274,6 +274,7 @@ function base64url(buf: Buffer): string {
   return buf.toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 }
 
+// eslint-disable-next-line no-console -- workers log startup to stdout for the docker logs view
 console.log('push-fanout worker running');
 process.once('SIGTERM', async () => {
   await worker.close();

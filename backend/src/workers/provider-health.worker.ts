@@ -48,5 +48,6 @@ const worker = new Worker(QUEUE, async () => {
 const events = new QueueEvents(QUEUE, { connection: REDIS_CONN() });
 events.on('failed', (j) => console.error('health worker failed', j.failedReason));
 
+// eslint-disable-next-line no-console -- workers log startup to stdout for the docker logs view
 console.log('provider-health worker running');
 process.once('SIGTERM', async () => { await worker.close(); await ctx.close(); process.exit(0); });

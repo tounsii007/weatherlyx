@@ -18,24 +18,13 @@ jobs:
   playwright:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    services:
-      postgres:
-        image: postgis/postgis:16-3.4
-        env:
-          POSTGRES_USER: weatherlyx
-          POSTGRES_PASSWORD: weatherlyx
-          POSTGRES_DB: weatherlyx
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U weatherlyx"
-          --health-interval 5s
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: --health-cmd "redis-cli ping" --health-interval 5s
+    # Smoke tests in apps/web/e2e/*.spec.ts only assert on rendered HTML,
+    # CSP headers, and sitemap. They never call the API at SSR time because
+    # the home dashboard fetches client-side inside a Suspense boundary that
+    # never resolves in playwright. So no backend, postgres, or redis are
+    # needed in this lane.
     env:
-      DATABASE_URL: postgres://weatherlyx:weatherlyx@localhost:5432/weatherlyx
-      REDIS_URL: redis://localhost:6379
+      SKIP_SSG: '1'
       NEXT_PUBLIC_API_URL: http://localhost:4000
     steps:
       - uses: actions/checkout@v4
@@ -43,12 +32,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @weatherlyx/backend run migrate
-      - name: start backend
-        run: pnpm --filter @weatherlyx/backend run start &
-      - run: pnpm --filter @weatherlyx/web build
+
+      - name: build shared + web
+        run: |
+          pnpm --filter @weatherlyx/shared run build
+          pnpm --filter @weatherlyx/web build
+
       - run: pnpm --filter @weatherlyx/web exec playwright install --with-deps chromium firefox
       - run: pnpm --filter @weatherlyx/web run test:e2e
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

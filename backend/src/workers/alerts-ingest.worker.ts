@@ -339,5 +339,6 @@ function capPolygonsToGeoJson(polygons: string[]): { type: 'MultiPolygon'; coord
   return { type: 'MultiPolygon', coordinates: rings.map((r) => [r]) };
 }
 
+// eslint-disable-next-line no-console -- workers log startup to stdout for the docker logs view
 console.log('alerts-ingest worker running');
 process.once('SIGTERM', async () => { await worker.close(); await ctx.close(); process.exit(0); });
