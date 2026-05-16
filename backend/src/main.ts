@@ -69,6 +69,49 @@ async function bootstrap() {
     .filter(Boolean);
   app.enableCors({ origin: corsOrigins, credentials: true });
 
+  // Security headers — applied to every response. HSTS only when behind a
+  // TLS terminator (NODE_ENV=production OR HSTS=force), to avoid breaking
+  // local http://localhost development. CSP locks down what the API itself
+  // can load when /docs (Swagger UI) is open in a browser.
+  const isProd = process.env['NODE_ENV'] === 'production';
+  const hookFastify = app.getHttpAdapter().getInstance() as unknown as {
+    addHook: (
+      name: 'onSend',
+      handler: (req: unknown, reply: { header: (k: string, v: string) => void }, payload: unknown, done: (err: Error | null, p?: unknown) => void) => void,
+    ) => void;
+  };
+  hookFastify.addHook('onSend', (_req, reply, payload, done) => {
+    reply.header('x-content-type-options', 'nosniff');
+    reply.header('x-frame-options', 'DENY');
+    reply.header('referrer-policy', 'strict-origin-when-cross-origin');
+    reply.header('cross-origin-opener-policy', 'same-origin');
+    reply.header('cross-origin-resource-policy', 'same-site');
+    reply.header(
+      'permissions-policy',
+      'geolocation=(self), camera=(), microphone=(), payment=(), interest-cohort=()',
+    );
+    if (isProd || process.env['HSTS'] === 'force') {
+      reply.header('strict-transport-security', 'max-age=63072000; includeSubDomains; preload');
+    }
+    // Lock down what Swagger UI / docs can pull. The API itself emits JSON,
+    // not HTML, so this only really applies to /docs.
+    reply.header(
+      'content-security-policy',
+      [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data:",
+        "connect-src 'self'",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; '),
+    );
+    done(null, payload);
+  });
+
   app.setGlobalPrefix('v1');
   app.useGlobalPipes(
     new ValidationPipe({

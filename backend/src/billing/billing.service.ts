@@ -58,8 +58,55 @@ export class BillingService {
     return JSON.parse(rawBody) as StripeEvent;
   }
 
-  /** Update `users.tier` based on the Stripe event. Returns the affected user id (or null). */
-  async handle(event: StripeEvent): Promise<string | null> {
+  /**
+   * Update `users.tier` based on the Stripe event.
+   *
+   * Idempotent: each `event.id` is claimed in `stripe_processed_events` on
+   * first sight. Duplicate deliveries (Stripe retries on any non-2xx for up
+   * to 3 days) return immediately without replaying the side effect.
+   */
+  async handle(event: StripeEvent): Promise<{ userId: string | null; duplicate: boolean }> {
+    if (!event.id) {
+      this.log.warn('stripe event missing id — falling back to non-idempotent path');
+      return { userId: await this.dispatch(event), duplicate: false };
+    }
+
+    const sql = this.db.query();
+    let claimed = false;
+    try {
+      const rows = await sql`
+        INSERT INTO stripe_processed_events (event_id, event_type)
+        VALUES (${event.id}, ${event.type})
+        ON CONFLICT (event_id) DO NOTHING
+        RETURNING event_id
+      `;
+      claimed = rows.length > 0;
+    } catch (e) {
+      // Migration not applied (e.g. unit test) → process anyway, no dedupe.
+      this.log.debug(`stripe_processed_events insert failed: ${(e as Error).message}`);
+      return { userId: await this.dispatch(event), duplicate: false };
+    }
+
+    if (!claimed) {
+      this.log.log(`stripe event ${event.id} already processed — skipping`);
+      return { userId: null, duplicate: true };
+    }
+
+    try {
+      const userId = await this.dispatch(event);
+      if (userId) {
+        await sql`UPDATE stripe_processed_events SET user_id = ${userId} WHERE event_id = ${event.id}`;
+      }
+      return { userId, duplicate: false };
+    } catch (err) {
+      // Roll back the claim so Stripe's next retry can have another go.
+      await sql`DELETE FROM stripe_processed_events WHERE event_id = ${event.id}`;
+      throw err;
+    }
+  }
+
+  /** Inner dispatch — pure side effect, no idempotency. */
+  private async dispatch(event: StripeEvent): Promise<string | null> {
     switch (event.type) {
       case 'checkout.session.completed':
       case 'customer.subscription.created':
@@ -102,6 +149,7 @@ interface StripeSubscriptionLike {
   status?: 'active' | 'trialing' | 'canceled' | 'past_due' | 'unpaid' | 'incomplete' | 'incomplete_expired';
 }
 interface StripeEvent {
+  id?: string;
   type: string;
   data?: { object?: unknown };
 }

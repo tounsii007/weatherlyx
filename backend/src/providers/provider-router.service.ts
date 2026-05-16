@@ -8,6 +8,7 @@ import {
 } from '../common/metrics/metrics.controller.js';
 import { span } from '../common/tracing/otel.js';
 
+import { BreakerOpenError, CircuitBreaker } from './circuit-breaker.js';
 import type {
   WeatherProvider} from './provider.interface.js';
 import {
@@ -36,11 +37,19 @@ interface PersistedHealth {
   updatedAt: number;
 }
 
+/** Cap the total time we'll spend walking the fallback chain. The router
+ *  short-circuits any provider whose remaining budget is too small to be
+ *  worth attempting. Tuned for the SLO (p95 < 1.2s cache miss). */
+const CHAIN_DEADLINE_MS = Number(process.env['PROVIDER_CHAIN_DEADLINE_MS'] ?? 6000);
+const MIN_ATTEMPT_BUDGET_MS = 400;
+
 @Injectable()
 export class ProviderRouterService {
   private readonly log = new Logger(ProviderRouterService.name);
   /** In-memory decision cache, keyed by region+caps to prevent capability bleed. */
   private decisionCache = new Map<string, { at: number; pick: PickResult }>();
+  /** One breaker per provider name. Lazily created so test stubs work too. */
+  private breakers = new Map<string, CircuitBreaker>();
 
   constructor(
     @Inject('WEATHER_PROVIDERS') private readonly providers: WeatherProvider[],
@@ -49,6 +58,20 @@ export class ProviderRouterService {
     if (providers.length === 0) {
       throw new Error('No weather providers registered');
     }
+  }
+
+  private breakerFor(name: string): CircuitBreaker {
+    let b = this.breakers.get(name);
+    if (!b) {
+      b = new CircuitBreaker(name, {
+        failureThreshold: Number(process.env['BREAKER_FAILURE_THRESHOLD'] ?? 5),
+        windowMs: Number(process.env['BREAKER_WINDOW_MS'] ?? 60_000),
+        cooldownMs: Number(process.env['BREAKER_COOLDOWN_MS'] ?? 5_000),
+        maxCooldownMs: Number(process.env['BREAKER_MAX_COOLDOWN_MS'] ?? 5 * 60_000),
+      });
+      this.breakers.set(name, b);
+    }
+    return b;
   }
 
   /**
@@ -98,21 +121,38 @@ export class ProviderRouterService {
   /**
    * Fetch weather using primary → fallback chain. Returns the first successful
    * provider's normalized data along with the fallback chain that was tried.
+   *
+   * Two new safety nets vs. the original chain walk:
+   *
+   *   1. Each call goes through the provider's circuit breaker. A breaker that's
+   *      OPEN short-circuits to the next provider in <1ms — no network call,
+   *      no 5-second timeout multiplied across the chain.
+   *   2. A shared deadline budget (`CHAIN_DEADLINE_MS`) caps the total wall
+   *      clock spent on the whole chain. Once a provider's remaining budget
+   *      drops below `MIN_ATTEMPT_BUDGET_MS`, we skip it and surface the
+   *      earlier failures instead of pretending we tried.
    */
   async fetchWeather(q: WeatherQuery): Promise<{ data: NormalizedWeather; chain: string[]; source: string }> {
     const { primary, fallbacks } = await this.pickProviders(q, ['current', 'hourly', 'daily']);
     const chain: string[] = [];
     let lastErr: unknown;
+    const deadline = Date.now() + CHAIN_DEADLINE_MS;
+    const region = q.countryCode ?? 'XX';
 
     for (const p of [primary, ...fallbacks]) {
+      const remaining = deadline - Date.now();
+      if (remaining < MIN_ATTEMPT_BUDGET_MS) {
+        this.log.warn(`provider ${p.name} skipped — chain deadline exhausted (${remaining}ms left)`);
+        break;
+      }
       chain.push(p.name);
       const start = Date.now();
-      const region = q.countryCode ?? 'XX';
+      const breaker = this.breakerFor(p.name);
       try {
         const data = await span(
           'provider.weather',
-          { 'provider.name': p.name, 'provider.region': region, 'provider.cost': p.costTier },
-          () => p.weather(q),
+          { 'provider.name': p.name, 'provider.region': region, 'provider.cost': p.costTier, 'provider.breaker_state': breaker.snapshot().state },
+          () => breaker.run(() => p.weather(q)),
         );
         const ms = Date.now() - start;
         providerCallCount.inc({ provider_name: p.name, outcome: 'ok', region });
@@ -122,14 +162,29 @@ export class ProviderRouterService {
         return { data, chain, source: p.name };
       } catch (err) {
         const ms = Date.now() - start;
-        providerCallCount.inc({ provider_name: p.name, outcome: 'error', region });
+        const isShortCircuit = err instanceof BreakerOpenError;
+        providerCallCount.inc({
+          provider_name: p.name,
+          outcome: isShortCircuit ? 'circuit-open' : 'error',
+          region,
+        });
         providerCallDuration.observe({ provider_name: p.name, region }, ms / 1000);
-        await this.recordHealth(p, { ok: false, ms });
+        if (!isShortCircuit) {
+          await this.recordHealth(p, { ok: false, ms });
+        }
         lastErr = err;
-        this.log.warn(`provider ${p.name} failed: ${(err as Error).message}`);
+        this.log.warn(`provider ${p.name} ${isShortCircuit ? 'open' : 'failed'}: ${(err as Error).message}`);
       }
     }
     throw lastErr ?? new Error('All providers failed');
+  }
+
+  /** Inspect breaker state for /health endpoints. */
+  breakerStates(): Array<{ name: string; state: string; reopensInMs: number }> {
+    return [...this.breakers.entries()].map(([name, b]) => {
+      const s = b.snapshot();
+      return { name, state: s.state, reopensInMs: s.reopensInMs };
+    });
   }
 
   /**

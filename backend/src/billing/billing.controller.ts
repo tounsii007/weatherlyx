@@ -36,7 +36,7 @@ export class BillingController {
         ? req.rawBody.toString('utf-8')
         : JSON.stringify(req.body ?? {});
     const event = this.svc.verify(raw, sig);
-    const userId = await this.svc.handle(event);
-    return { ok: true, userId };
+    const result = await this.svc.handle(event);
+    return { ok: true, userId: result.userId, duplicate: result.duplicate };
   }
 }

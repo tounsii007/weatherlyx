@@ -42,7 +42,12 @@ export default function middleware(req: NextRequest): NextResponse {
   res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.headers.set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
+  res.headers.set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), payment=(), interest-cohort=()');
+  // Cross-origin isolation — pairs with COEP if we ever add SharedArrayBuffer.
+  res.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  res.headers.set('Cross-Origin-Resource-Policy', 'same-site');
+  // Belt-and-braces alongside CSP frame-ancestors 'none' for older browsers.
+  res.headers.set('X-Frame-Options', 'DENY');
 
   return res;
 }

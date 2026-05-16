@@ -54,51 +54,114 @@ describe('BillingService.verify', () => {
 describe('BillingService.handle', () => {
   beforeEach(() => { process.env['STRIPE_WEBHOOK_SECRET'] = 'whsec_test_123'; });
 
-  it('promotes user to premium on active subscription', async () => {
-    let receivedTier: string | null = null;
+  /** A tag-template `sql` stub that:
+   *   - claims the event_id once and returns it as if newly inserted,
+   *   - on the second call for the same id returns [] (ON CONFLICT DO NOTHING),
+   *   - returns { id: <userId> } from any UPDATE users statement. */
+  function makeDb(processed = new Set<string>(), userId = 'u-42') {
+    const observed: { tiers: string[]; calls: string[] } = { tiers: [], calls: [] };
     const db = {
       query: () => (strings: TemplateStringsArray, ...vals: any[]) => {
         const sql = strings.join('?');
+        observed.calls.push(sql.trim().split(/\s+/).slice(0, 3).join(' '));
+        if (sql.includes('INSERT INTO stripe_processed_events')) {
+          const eventId = vals[0] as string;
+          if (processed.has(eventId)) return Promise.resolve([]);
+          processed.add(eventId);
+          return Promise.resolve([{ event_id: eventId }]);
+        }
+        if (sql.includes('UPDATE stripe_processed_events')) return Promise.resolve([]);
+        if (sql.includes('DELETE FROM stripe_processed_events')) {
+          const eventId = vals[0] as string;
+          processed.delete(eventId);
+          return Promise.resolve([]);
+        }
         if (sql.includes('UPDATE users')) {
-          receivedTier = vals[0] as string;
-          return Promise.resolve([{ id: 'u-42' }]);
+          observed.tiers.push(vals[0] as string);
+          return Promise.resolve([{ id: userId }]);
         }
         return Promise.resolve([]);
       },
     } as any;
+    return { db, observed };
+  }
+
+  it('promotes user to premium on active subscription', async () => {
+    const { db, observed } = makeDb();
     const svc = new BillingService(db);
     const out = await svc.handle({
+      id: 'evt_001',
       type: 'customer.subscription.created',
       data: { object: { customer: 'cus_x', status: 'active' } },
     } as any);
-    expect(out).toBe('u-42');
-    expect(receivedTier).toBe('premium');
+    expect(out).toEqual({ userId: 'u-42', duplicate: false });
+    expect(observed.tiers).toEqual(['premium']);
   });
 
   it('demotes user to free on subscription deletion', async () => {
-    let receivedTier: string | null = null;
+    const { db, observed } = makeDb(new Set(), 'u-99');
+    const svc = new BillingService(db);
+    const out = await svc.handle({
+      id: 'evt_002',
+      type: 'customer.subscription.deleted',
+      data: { object: { customer: 'cus_x', status: 'canceled' } },
+    } as any);
+    expect(out).toEqual({ userId: 'u-99', duplicate: false });
+    expect(observed.tiers).toEqual(['free']);
+  });
+
+  it('ignores unrelated event types', async () => {
+    const { db } = makeDb();
+    const svc = new BillingService(db);
+    const out = await svc.handle({ id: 'evt_003', type: 'invoice.finalized' } as any);
+    expect(out).toEqual({ userId: null, duplicate: false });
+  });
+
+  it('returns duplicate:true on the second delivery of the same event', async () => {
+    const processed = new Set<string>();
+    const { db, observed } = makeDb(processed);
+    const svc = new BillingService(db);
+    const evt = {
+      id: 'evt_dup',
+      type: 'customer.subscription.created',
+      data: { object: { customer: 'cus_x', status: 'active' } },
+    } as any;
+    const first = await svc.handle(evt);
+    expect(first).toEqual({ userId: 'u-42', duplicate: false });
+    const second = await svc.handle(evt);
+    expect(second).toEqual({ userId: null, duplicate: true });
+    // The side effect (tier update) ran exactly once.
+    expect(observed.tiers).toEqual(['premium']);
+  });
+
+  it('rolls back the claim if dispatch throws so Stripe retries can re-deliver', async () => {
+    const processed = new Set<string>();
     const db = {
       query: () => (strings: TemplateStringsArray, ...vals: any[]) => {
         const sql = strings.join('?');
+        if (sql.includes('INSERT INTO stripe_processed_events')) {
+          const eventId = vals[0] as string;
+          if (processed.has(eventId)) return Promise.resolve([]);
+          processed.add(eventId);
+          return Promise.resolve([{ event_id: eventId }]);
+        }
+        if (sql.includes('DELETE FROM stripe_processed_events')) {
+          processed.delete(vals[0] as string);
+          return Promise.resolve([]);
+        }
         if (sql.includes('UPDATE users')) {
-          receivedTier = vals[0] as string;
-          return Promise.resolve([{ id: 'u-99' }]);
+          throw new Error('db down');
         }
         return Promise.resolve([]);
       },
     } as any;
     const svc = new BillingService(db);
-    const out = await svc.handle({
-      type: 'customer.subscription.deleted',
-      data: { object: { customer: 'cus_x', status: 'canceled' } },
-    } as any);
-    expect(out).toBe('u-99');
-    expect(receivedTier).toBe('free');
-  });
-
-  it('ignores unrelated event types', async () => {
-    const svc = new BillingService(stubDb);
-    const out = await svc.handle({ type: 'invoice.finalized' } as any);
-    expect(out).toBeNull();
+    await expect(svc.handle({
+      id: 'evt_retry',
+      type: 'customer.subscription.created',
+      data: { object: { customer: 'cus_x', status: 'active' } },
+    } as any)).rejects.toThrow('db down');
+    // Claim was rolled back so the next delivery is not treated as a duplicate.
+    expect(processed.has('evt_retry')).toBe(false);
   });
 });
