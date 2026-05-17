@@ -44,20 +44,25 @@ async function main() {
       process.exit(2);
     }
 
+    // Operator-facing stdout. `process.stdout.write` instead of console.log
+    // so the no-console rule (which permits warn/error but not log) stays
+    // on for the rest of the codebase.
+    const out = (s: string) => process.stdout.write(s + '\n');
+
     let ok = true;
     for (const p of filtered) {
       const health = await p.health().catch((e) => ({ ok: false, p95Ms: 0, errorRate: 1, error: (e as Error).message }));
       const status = health.ok ? 'PASS' : 'FAIL';
       const extra = 'error' in health && health.error ? ` (${health.error})` : '';
-      console.log(`${status}\t${p.name.padEnd(20)}\tp95=${health.p95Ms}ms\terr=${(health.errorRate * 100).toFixed(1)}%${extra}`);
+      out(`${status}\t${p.name.padEnd(20)}\tp95=${health.p95Ms}ms\terr=${(health.errorRate * 100).toFixed(1)}%${extra}`);
       if (!health.ok) ok = false;
     }
 
     if (target) {
       const states = router.breakerStates().filter((b) => b.name === target);
       if (states.length > 0) {
-        console.log('---');
-        console.log(`breaker(${target}): ${states[0]?.state} (reopensInMs=${states[0]?.reopensInMs})`);
+        out('---');
+        out(`breaker(${target}): ${states[0]?.state} (reopensInMs=${states[0]?.reopensInMs})`);
       }
     }
     process.exit(ok ? 0 : 1);
