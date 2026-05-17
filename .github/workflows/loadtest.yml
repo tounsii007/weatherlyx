@@ -62,17 +62,38 @@ jobs:
           DATABASE_URL: postgres://weatherlyx:weatherlyx@localhost:5432/weatherlyx
         run: pnpm --filter @weatherlyx/backend run migrate
 
-      - name: Start backend
+      - name: Build backend
+        run: pnpm --filter @weatherlyx/backend run build
+
+      - name: Start backend & wait for /v1/health
         env:
           DATABASE_URL: postgres://weatherlyx:weatherlyx@localhost:5432/weatherlyx
           REDIS_URL: redis://localhost:6379
           PORT: 4000
         run: |
-          pnpm --filter @weatherlyx/backend run build
           nohup node --enable-source-maps backend/dist/main.js >backend.log 2>&1 &
-          for i in $(seq 1 30); do
-            curl -fs http://localhost:4000/v1/health && break || sleep 1;
+          BACKEND_PID=$!
+          echo "backend pid=$BACKEND_PID"
+          # The previous loop only retried 30× and silently proceeded on
+          # failure, which made k6 the canary for backend startup and the
+          # error surface ("connection refused") never mentioned the backend
+          # was simply not up. 90s + explicit `exit 1` + tail of backend.log
+          # makes the failure self-explanatory.
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:4000/v1/health >/dev/null; then
+              echo "backend up after ${i}s"
+              exit 0
+            fi
+            if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+              echo "backend process died before becoming healthy:"
+              tail -n 200 backend.log || true
+              exit 1
+            fi
+            sleep 1
           done
+          echo "backend never became healthy within 90s:"
+          tail -n 200 backend.log || true
+          exit 1
 
       - name: Install k6
         run: |
