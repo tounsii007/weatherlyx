@@ -44,7 +44,11 @@ jobs:
           pnpm --filter @weatherlyx/shared run build
           pnpm --filter @weatherlyx/web build
 
-      - run: pnpm --filter @weatherlyx/web exec playwright install --with-deps chromium firefox
+      # playwright.config.ts uses `devices['iPhone 13']` (webkit) and
+      # `devices['Desktop Firefox']`, so webkit MUST be installed alongside
+      # chromium + firefox or `browserType.launch` throws "Executable
+      # doesn't exist at .../webkit-XXXX/pw_run.sh".
+      - run: pnpm --filter @weatherlyx/web exec playwright install --with-deps chromium firefox webkit
       - run: pnpm --filter @weatherlyx/web run test:e2e
 
       - uses: actions/upload-artifact@v7
