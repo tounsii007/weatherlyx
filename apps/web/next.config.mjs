@@ -34,6 +34,27 @@ const nextConfig = {
       { protocol: 'https', hostname: 'tile.openstreetmap.org' },
     ],
   },
+  // Suppress two webpack "Critical dependency" warnings that come from
+  // `@sentry/nextjs` v8 pulling in `@opentelemetry/instrumentation` (which
+  // uses dynamic require) and `require-in-the-middle` (which also uses
+  // dynamic require). They are benign — Sentry intentionally uses dynamic
+  // requires so the SDK can defer-load instrumentation modules — but they
+  // ride the chain into the client bundle and pollute `next build` output.
+  //
+  // Sentry's own docs recommend ignoring them at the webpack level until
+  // OTel ships a static-analysable instrumentation API:
+  // https://github.com/getsentry/sentry-javascript/issues/12077
+  //
+  // When we move to `withSentryConfig({...}, { ... })` and the SDK's own
+  // server/edge config split, these can be dropped.
+  webpack: (config) => {
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings ?? []),
+      { module: /@opentelemetry\/instrumentation/, message: /Critical dependency/ },
+      { module: /require-in-the-middle/, message: /Critical dependency/ },
+    ];
+    return config;
+  },
 };
 
 export default withNextIntl(nextConfig);
