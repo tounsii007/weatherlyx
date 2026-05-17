@@ -70,11 +70,26 @@ export function CitySearchSheet({ onClose }: CitySearchSheetProps) {
 
   return (
     <AnimatePresence>
+      {/*
+        DOM structure note: the backdrop and the dialog are visual siblings
+        (the inner MotionDiv is technically a child for click-outside, but it
+        has no `aria-hidden` ancestor).
+
+        Earlier this file gave the backdrop `aria-hidden="true"`. That hid the
+        dialog along with it (an aria-hidden ancestor removes the whole subtree
+        from the a11y tree), which:
+          - broke Playwright's `getByRole('dialog')` — no dialog in the tree;
+          - tripped axe's `aria-hidden-focus` rule — the focused <input> sat
+            inside an aria-hidden region.
+
+        Dropping `aria-hidden` from the wrapper is enough: the inner element
+        keeps `role="dialog"` + `aria-modal="true"`, so assistive tech still
+        treats it as the active modal, and Playwright can see it.
+      */}
       <MotionDiv
         className="fixed inset-0 z-50 flex justify-center bg-black/40 backdrop-blur motion-reduce:bg-black/60"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         onClick={onClose}
-        aria-hidden="true"
       >
         <MotionDiv
           ref={dialogRef}
