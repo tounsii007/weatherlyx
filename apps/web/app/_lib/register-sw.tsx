@@ -2,9 +2,9 @@
 
 import { useEffect } from 'react';
 
-import { initSentryClient } from './sentry.client';
-
 import { startAutoDrain } from '@/lib/outbox';
+
+import { initSentryClient } from './sentry.client';
 
 
 /**

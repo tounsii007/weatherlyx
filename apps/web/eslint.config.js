@@ -1,11 +1,25 @@
-// ESLint flat config — extends the shared preset, plus React-hooks support.
-// `next lint` is being deprecated in favor of ESLint directly; our `pnpm lint`
-// script (`next lint`) reads this config automatically.
+// ESLint flat config — extends the shared preset, the Next.js core-web-vitals
+// preset (via FlatCompat because eslint-config-next@15 still ships .eslintrc-
+// style configs), plus React-hooks support.
+//
+// We invoke `eslint .` directly (see package.json's `lint` script). The old
+// `next lint` wrapper is deprecated upstream — Next 16 removes it — and it
+// also prints a noisy "The Next.js plugin was not detected" warning when the
+// project uses flat config, because the legacy probe doesn't traverse
+// FlatCompat-wrapped configs.
+import { FlatCompat } from '@eslint/eslintrc';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import base from '@weatherlyx/config/eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const compat = new FlatCompat({ baseDirectory: __dirname });
+
 export default [
   ...base,
+  ...compat.extends('next/core-web-vitals'),
   {
     plugins: { 'react-hooks': reactHooks },
     rules: {
