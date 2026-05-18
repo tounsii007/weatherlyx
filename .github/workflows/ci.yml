@@ -60,6 +60,17 @@ jobs:
           SKIP_SSG: '1'
           NEXT_PUBLIC_API_URL: http://localhost:4000
 
+      # Surface dependency vulnerabilities without blocking the build.
+      # SECURITY.md promises `pnpm audit` runs on every PR; this is that
+      # promise made true. `--audit-level=high` filters to the two
+      # severities we'd actually act on (critical + high) so the log isn't
+      # buried under transient moderate/low advisories. `|| true` keeps the
+      # job green — Dependabot owns remediation cadence, this step exists
+      # to make findings visible in the CI log instead of only when an
+      # engineer remembers to run `pnpm audit` locally.
+      - name: Audit prod deps (non-blocking)
+        run: pnpm audit --prod --audit-level=high || true
+
   # ---------- Flutter ----------
   flutter:
     runs-on: ubuntu-latest
