@@ -1,5 +1,6 @@
 'use client';
 
+import { Button, Surface } from '@weatherlyx/ui';
 import { Bell, BellOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -14,16 +15,21 @@ export interface PushOptInProps {
 }
 
 /**
- * Soft-prompt CTA that asks the user once whether they want severe weather
- * alerts pushed to their device. We never auto-trigger the system
- * `Notification.requestPermission()` dialog on page load — that's the #1
- * dark-pattern on the modern web and triggers an instant "denied" the
- * majority of the time. Instead we render an explanation card; the system
- * prompt only fires after an explicit click.
+ * PushOptIn — soft-prompt CTA for severe-weather push notifications.
  *
- * After `denied`, browsers permanently remember the choice. We surface that
- * state with instructions on how to re-enable from the site settings so the
- * user has a path back without dead-ending.
+ * Critical UX rule: never auto-trigger `Notification.requestPermission()`
+ * on page load.  Browser permission UIs treat that as the #1 dark-pattern
+ * and surface an instant "denied" the majority of the time.  This card
+ * explains the value first; the actual prompt only fires after an
+ * explicit click on the Enable button.
+ *
+ * State machine
+ * -------------
+ *   loading      → nothing rendered (avoids layout pop)
+ *   unsupported  → nothing rendered (browser can't handle web push)
+ *   prompt       → CTA card with Enable button
+ *   subscribed   → confirmation row with Disable
+ *   denied       → instructions row (can't programmatically re-prompt)
  */
 export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
   const t = useTranslations();
@@ -32,7 +38,7 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    readPushState().then(setState);
+    readPushState().then((s) => setState(s));
   }, []);
 
   if (state === 'loading' || state === 'unsupported') return null;
@@ -40,7 +46,6 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
   async function onEnable() {
     setBusy(true);
     setError(null);
-    // exactOptionalPropertyTypes: only forward authToken when defined.
     const out = await enablePush(
       authToken !== undefined
         ? { apiBaseUrl, placeId, authToken }
@@ -60,75 +65,85 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
 
   if (state === 'subscribed') {
     return (
-      <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-card/40 p-3 text-sm">
-        <Bell aria-hidden className="h-4 w-4 text-success" />
-        <span className="flex-1">
-          {t.has('push.subscribedLine') ? t('push.subscribedLine') : "You'll get severe weather alerts here."}
+      <Surface tier="2" radius="2xl" className="flex items-center gap-3 p-4">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-success/15 text-success">
+          <Bell aria-hidden className="h-4 w-4" />
         </span>
-        <button
-          type="button"
-          onClick={onDisable}
-          disabled={busy}
-          className="rounded-full px-3 py-1 text-xs opacity-70 hover:opacity-100 disabled:opacity-40"
-        >
+        <span className="flex-1 text-fluid-sm">
+          {t.has('push.subscribedLine')
+            ? t('push.subscribedLine')
+            : "You'll get severe weather alerts here."}
+        </span>
+        <Button variant="ghost" size="sm" onClick={onDisable} loading={busy}>
           {t.has('push.disable') ? t('push.disable') : 'Disable'}
-        </button>
-      </div>
+        </Button>
+      </Surface>
     );
   }
 
   if (state === 'denied') {
     return (
-      <div className="rounded-2xl border border-warning/40 bg-card/40 p-3 text-sm">
+      <Surface
+        tier="2"
+        radius="2xl"
+        className="border-warning/30 bg-warning/[0.05] p-4"
+      >
         <div className="flex items-start gap-3">
-          <BellOff aria-hidden className="mt-0.5 h-4 w-4 text-warning" />
+          <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
+            <BellOff aria-hidden className="h-4 w-4" />
+          </span>
           <div className="space-y-1">
-            <div className="font-medium">
-              {t.has('push.deniedTitle') ? t('push.deniedTitle') : 'Notifications are blocked'}
+            <div className="font-display text-fluid-base font-semibold tracking-tight-x">
+              {t.has('push.deniedTitle')
+                ? t('push.deniedTitle')
+                : 'Notifications are blocked'}
             </div>
-            <p className="opacity-80">
+            <p className="text-fluid-sm text-muted-fg">
               {t.has('push.deniedBody')
                 ? t('push.deniedBody')
                 : 'To get severe-weather alerts, allow notifications in your browser settings.'}
             </p>
           </div>
         </div>
-      </div>
+      </Surface>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-card/40 p-4">
-      <div className="flex items-start gap-3">
-        <Bell aria-hidden className="mt-0.5 h-5 w-5 text-primary" />
+    <Surface tier="2" radius="2xl" className="relative overflow-hidden p-5">
+      {/* Soft weather-glow halo to draw the eye */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-weather-glow opacity-25 blur-3xl"
+      />
+      <div className="relative flex items-start gap-3">
+        <span className="relative mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-weather/15 text-weather">
+          <Bell aria-hidden className="h-5 w-5" />
+          <span className="pointer-events-none absolute inset-0 rounded-full bg-weather/25 animate-pulse-ring" />
+        </span>
         <div className="flex-1 space-y-1">
-          <h3 className="font-medium">
+          <h3 className="font-display text-fluid-base font-semibold tracking-tight-x">
             {t.has('push.title') ? t('push.title') : 'Get severe-weather alerts'}
           </h3>
-          <p className="text-sm opacity-80">
+          <p className="text-fluid-sm text-muted-fg">
             {t.has('push.body')
               ? t('push.body')
               : 'Receive thunder, snow and wind alerts for this place even when the tab is closed.'}
           </p>
-          {error ? (
-            <p className="text-xs text-danger">
+          {error && (
+            <p className="text-fluid-xs text-danger">
               {t.has('push.errorPrefix') ? t('push.errorPrefix') : 'Could not subscribe'}: {error}
             </p>
-          ) : null}
+          )}
         </div>
       </div>
-      <div className="mt-3 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onEnable}
-          disabled={busy}
-          className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-fg hover:opacity-90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-        >
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="weather" size="md" onClick={onEnable} loading={busy}>
           {busy
             ? t.has('push.enabling') ? t('push.enabling') : 'Enabling…'
             : t.has('push.enable') ? t('push.enable') : 'Enable alerts'}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Surface>
   );
 }

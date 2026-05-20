@@ -37,13 +37,21 @@ export default async function LocaleLayout({
         <link rel="alternate" hrefLang="x-default" href={`${SITE}/en`} />
       </head>
       <body className="font-sans antialiased min-h-dvh">
+        {/* Ambient page gradient — sits under everything and never blocks pointer
+            events.  Composes with the per-page AnimatedBackground component
+            which overlays this with a weather-tinted gradient. */}
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 -z-20 bg-[radial-gradient(ellipse_at_top,hsl(var(--weather-glow)/0.18),transparent_55%)]"
+        />
+
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers locale={locale} apiBaseUrl={apiBaseUrl}>
             <LiveAlertBanner />
             <NavBar />
-            {/* Mobile bottom nav is fixed-position 56px tall — keep main
-                content from hiding behind it. */}
-            <div className="pb-16 md:pb-0">
+            {/* Mobile bottom nav is fixed-position ~64px tall (plus safe area)
+                — keep main content clear. md+: bottom nav disappears. */}
+            <div className="pb-24 md:pb-8">
               {children}
             </div>
           </Providers>
