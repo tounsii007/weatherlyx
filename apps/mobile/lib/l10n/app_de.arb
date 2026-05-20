@@ -2,19 +2,16 @@
   "@@locale": "de",
   "appName": "WeatherlyX",
   "appTagline": "Wetter, mit dem du planen kannst",
-
   "navHome": "Start",
   "navRadar": "Radar",
   "navFavorites": "Favoriten",
   "navCompare": "Vergleichen",
   "navSettings": "Einstellungen",
   "navPremium": "Premium",
-
   "searchPlaceholder": "Stadt, Ort oder PLZ suchen",
   "searchEmpty": "Kein Ort gefunden — andere Schreibweise probieren.",
   "searchUseLocation": "Meinen Standort verwenden",
   "searchRecent": "Zuletzt",
-
   "weatherFeelsLike": "Gefühlt {value}",
   "weatherHumidity": "Luftfeuchte",
   "weatherWind": "Wind",
@@ -31,20 +28,16 @@
   "weatherAirQuality": "Luftqualität",
   "weatherPollen": "Pollen",
   "weatherMoonPhase": "Mondphase",
-
   "forecastHourly": "Nächste Stunden",
   "forecastDaily": "{n}-Tage-Vorhersage",
   "forecastTomorrow": "Morgen",
   "forecastToday": "Heute",
   "forecastNow": "Jetzt",
-
   "alertsHeading": "Aktive Warnungen",
   "alertsNone": "Keine aktiven Warnungen",
-
   "aiSummaryTitle": "Heute, kurz erklärt",
   "aiSummaryLoading": "Zusammenfassung wird erstellt…",
   "aiSummaryRegenerate": "Neu generieren",
-
   "settingsUnitsTitle": "Einheiten",
   "settingsUnitsMetric": "Metrisch",
   "settingsUnitsImperial": "Imperial",
@@ -55,10 +48,8 @@
   "settingsThemeDark": "Dunkel",
   "settingsNotificationsTitle": "Benachrichtigungen",
   "settingsAbout": "Über",
-
   "premiumTitle": "Premium freischalten",
   "premiumCta": "7 Tage kostenlos testen",
-
   "errorsGeneric": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
   "errorsOffline": "Du bist offline. Zeige zuletzt gespeicherte Vorhersage.",
   "errorsLocationDenied": "Standortzugriff verweigert — bitte einen Ort suchen.",
@@ -66,10 +57,30 @@
   "commonCancel": "Abbrechen",
   "commonSave": "Speichern",
   "commonSearch": "Suchen",
-
   "compareTitle": "Vergleich",
   "compareAddCity": "Stadt hinzufügen",
   "compareEmpty": "Mindestens zwei Orte hinzufügen, um sie zu vergleichen.",
-
-  "offlineBannerStale": "Zeige zwischengespeicherte Daten von vor {minutes} Min."
+  "offlineBannerStale": "Zeige zwischengespeicherte Daten von vor {minutes} Min.",
+  "conditionClearDay": "Sonnig",
+  "conditionClearNight": "Klar",
+  "conditionPartlyCloudyDay": "Teils bewölkt",
+  "conditionPartlyCloudyNight": "Teils bewölkt",
+  "conditionCloudy": "Bewölkt",
+  "conditionOvercast": "Bedeckt",
+  "conditionFog": "Nebel",
+  "conditionDrizzle": "Nieselregen",
+  "conditionRain": "Regen",
+  "conditionHeavyRain": "Starkregen",
+  "conditionSleet": "Schneeregen",
+  "conditionSnow": "Schnee",
+  "conditionHeavySnow": "Schneefall",
+  "conditionThunderstorm": "Gewitter",
+  "conditionThunderstormRain": "Gewitterschauer",
+  "conditionHail": "Hagel",
+  "conditionTornado": "Tornadowarnung",
+  "conditionHurricane": "Hurrikan",
+  "conditionWind": "Windig",
+  "conditionDust": "Staubig",
+  "conditionHaze": "Dunst",
+  "conditionUnknown": "—"
 }

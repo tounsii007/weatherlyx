@@ -2,22 +2,23 @@
   "@@locale": "en",
   "appName": "WeatherlyX",
   "appTagline": "Weather you can plan around",
-
   "navHome": "Home",
   "navRadar": "Radar",
   "navFavorites": "Favorites",
   "navCompare": "Compare",
   "navSettings": "Settings",
   "navPremium": "Premium",
-
   "searchPlaceholder": "Search city, town, or postcode",
   "searchEmpty": "No places match — try another spelling.",
   "searchUseLocation": "Use my location",
   "searchRecent": "Recent",
-
   "weatherFeelsLike": "Feels like {value}",
   "@weatherFeelsLike": {
-    "placeholders": { "value": { "type": "String" } }
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   },
   "weatherHumidity": "Humidity",
   "weatherWind": "Wind",
@@ -28,7 +29,11 @@
   "weatherPrecipitation": "Precipitation",
   "weatherPrecipitationChance": "{value}% chance of rain",
   "@weatherPrecipitationChance": {
-    "placeholders": { "value": { "type": "int" } }
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
   },
   "weatherDewpoint": "Dew point",
   "weatherCloudCover": "Cloud cover",
@@ -37,23 +42,23 @@
   "weatherAirQuality": "Air quality",
   "weatherPollen": "Pollen",
   "weatherMoonPhase": "Moon phase",
-
   "forecastHourly": "Next hours",
   "forecastDaily": "{n}-day forecast",
   "@forecastDaily": {
-    "placeholders": { "n": { "type": "int" } }
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
   "forecastTomorrow": "Tomorrow",
   "forecastToday": "Today",
   "forecastNow": "Now",
-
   "alertsHeading": "Active alerts",
   "alertsNone": "No active warnings",
-
   "aiSummaryTitle": "Today, in plain English",
   "aiSummaryLoading": "Generating your summary…",
   "aiSummaryRegenerate": "Regenerate",
-
   "settingsUnitsTitle": "Units",
   "settingsUnitsMetric": "Metric",
   "settingsUnitsImperial": "Imperial",
@@ -64,10 +69,8 @@
   "settingsThemeDark": "Dark",
   "settingsNotificationsTitle": "Notifications",
   "settingsAbout": "About",
-
   "premiumTitle": "Go Premium",
   "premiumCta": "Try free for 7 days",
-
   "errorsGeneric": "Something went wrong. Please try again.",
   "errorsOffline": "You're offline. Showing the last cached forecast.",
   "errorsLocationDenied": "Location permission denied — search for a place instead.",
@@ -75,13 +78,37 @@
   "commonCancel": "Cancel",
   "commonSave": "Save",
   "commonSearch": "Search",
-
   "compareTitle": "Compare",
   "compareAddCity": "Add city",
   "compareEmpty": "Add at least two places to compare them side by side.",
-
   "offlineBannerStale": "Showing cached data from {minutes} min ago",
   "@offlineBannerStale": {
-    "placeholders": { "minutes": { "type": "int" } }
-  }
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "conditionClearDay": "Sunny",
+  "conditionClearNight": "Clear",
+  "conditionPartlyCloudyDay": "Partly cloudy",
+  "conditionPartlyCloudyNight": "Partly cloudy",
+  "conditionCloudy": "Cloudy",
+  "conditionOvercast": "Overcast",
+  "conditionFog": "Foggy",
+  "conditionDrizzle": "Drizzle",
+  "conditionRain": "Rainy",
+  "conditionHeavyRain": "Heavy rain",
+  "conditionSleet": "Sleet",
+  "conditionSnow": "Snow",
+  "conditionHeavySnow": "Heavy snow",
+  "conditionThunderstorm": "Thunderstorms",
+  "conditionThunderstormRain": "Thundery showers",
+  "conditionHail": "Hail",
+  "conditionTornado": "Tornado warning",
+  "conditionHurricane": "Hurricane",
+  "conditionWind": "Windy",
+  "conditionDust": "Dusty",
+  "conditionHaze": "Hazy",
+  "conditionUnknown": "—"
 }
