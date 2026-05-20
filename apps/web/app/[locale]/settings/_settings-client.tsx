@@ -1,5 +1,7 @@
 'use client';
 
+import { SectionHeader, SegmentedControl, Surface } from '@weatherlyx/ui';
+import { Languages } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -19,6 +21,26 @@ type PressureUnit = 'hpa' | 'inhg' | 'mmhg';
 
 const LOCALES = ['en', 'de', 'fr', 'ar', 'es', 'it', 'tr', 'hi', 'zh', 'pt'] as const;
 
+const LOCALE_LABELS: Record<(typeof LOCALES)[number], string> = {
+  en: 'English',
+  de: 'Deutsch',
+  fr: 'Français',
+  es: 'Español',
+  it: 'Italiano',
+  pt: 'Português',
+  tr: 'Türkçe',
+  ar: 'العربية',
+  hi: 'हिन्दी',
+  zh: '中文',
+};
+
+/**
+ * SettingsClient — interactive controls for units, theme, language, push.
+ *
+ * Wraps four animated SegmentedControls (temperature/wind/pressure/theme) and
+ * the language picker + PushOptIn card.  Each section is a Surface tier-2
+ * card to match the visual rhythm of the home + city pages.
+ */
 export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
   const t = useTranslations();
   const router = useRouter();
@@ -29,20 +51,15 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
   const favorites = useUi((s) => s.favorites);
 
   // Avoid the hydration mismatch warning next-themes is known for.
-  // The "set state in effect with no deps" pattern is exactly what the
-  // next-themes docs recommend; the new react-hooks rule is overcautious
-  // for this specific use-case.
+  // Recommended pattern in the next-themes docs.
   const [mounted, setMounted] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setMounted(true); }, []);
 
-  // The default place for push notifications: first favorite, else 0
-  // (sentinel for "device geolocation" handled server-side).
   const defaultPlaceId = favorites[0]?.id ?? 0;
 
   const onLocaleChange = (next: string) => {
     if (!params?.locale || next === params.locale) return;
-    // Drop the current locale prefix and replace with the target.
     const path = typeof window !== 'undefined' ? window.location.pathname : `/${params.locale}`;
     const withoutLocale = path.replace(new RegExp(`^/${params.locale}(?=/|$)`), '') || '/';
     router.push(`/${next}${withoutLocale}`);
@@ -50,118 +67,115 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
 
   return (
     <div className="space-y-6">
-      <Section title={t.has('settings.units') ? t('settings.units') : 'Units'}>
-        <SegmentedRow
-          label={t.has('settings.temperature') ? t('settings.temperature') : 'Temperature'}
-          value={units.temperature}
-          onChange={(v) => setUnits({ temperature: v as TempUnit })}
-          options={[
-            { value: 'c', label: '°C' },
-            { value: 'f', label: '°F' },
-          ]}
-        />
-        <SegmentedRow
-          label={t.has('settings.wind') ? t('settings.wind') : 'Wind'}
-          value={units.wind}
-          onChange={(v) => setUnits({ wind: v as WindUnit })}
-          options={[
-            { value: 'kmh', label: 'km/h' },
-            { value: 'mph', label: 'mph' },
-            { value: 'ms',  label: 'm/s' },
-          ]}
-        />
-        <SegmentedRow
-          label={t.has('settings.pressure') ? t('settings.pressure') : 'Pressure'}
-          value={units.pressure}
-          onChange={(v) => setUnits({ pressure: v as PressureUnit })}
-          options={[
-            { value: 'hpa',  label: 'hPa' },
-            { value: 'inhg', label: 'inHg' },
-            { value: 'mmhg', label: 'mmHg' },
-          ]}
-        />
-      </Section>
+      {/* Units */}
+      <Surface tier="2" radius="2xl" className="p-5">
+        <SectionHeader title={t.has('settings.units') ? t('settings.units') : 'Units'} />
+        <div className="space-y-4">
+          <Row label={t.has('settings.temperature') ? t('settings.temperature') : 'Temperature'}>
+            <SegmentedControl
+              ariaLabel="Temperature"
+              size="sm"
+              value={units.temperature}
+              onChange={(v) => setUnits({ temperature: v as TempUnit })}
+              options={[
+                { value: 'c', label: '°C' },
+                { value: 'f', label: '°F' },
+              ]}
+            />
+          </Row>
+          <Row label={t.has('settings.wind') ? t('settings.wind') : 'Wind'}>
+            <SegmentedControl
+              ariaLabel="Wind"
+              size="sm"
+              value={units.wind}
+              onChange={(v) => setUnits({ wind: v as WindUnit })}
+              options={[
+                { value: 'kmh', label: 'km/h' },
+                { value: 'mph', label: 'mph' },
+                { value: 'ms',  label: 'm/s' },
+              ]}
+            />
+          </Row>
+          <Row label={t.has('settings.pressure') ? t('settings.pressure') : 'Pressure'}>
+            <SegmentedControl
+              ariaLabel="Pressure"
+              size="sm"
+              value={units.pressure}
+              onChange={(v) => setUnits({ pressure: v as PressureUnit })}
+              options={[
+                { value: 'hpa',  label: 'hPa' },
+                { value: 'inhg', label: 'inHg' },
+                { value: 'mmhg', label: 'mmHg' },
+              ]}
+            />
+          </Row>
+        </div>
+      </Surface>
 
-      <Section title={t.has('settings.appearance') ? t('settings.appearance') : 'Appearance'}>
-        <SegmentedRow
-          label={t.has('settings.theme') ? t('settings.theme') : 'Theme'}
-          value={mounted ? (theme ?? 'system') : 'system'}
-          onChange={(v) => setTheme(v)}
-          options={[
-            { value: 'light',  label: t.has('settings.themeLight') ? t('settings.themeLight') : 'Light' },
-            { value: 'dark',   label: t.has('settings.themeDark') ? t('settings.themeDark') : 'Dark' },
-            { value: 'system', label: t.has('settings.themeSystem') ? t('settings.themeSystem') : 'System' },
-          ]}
-        />
-        {mounted ? (
-          <p className="text-xs opacity-50 mt-1">
+      {/* Appearance */}
+      <Surface tier="2" radius="2xl" className="p-5">
+        <SectionHeader title={t.has('settings.appearance') ? t('settings.appearance') : 'Appearance'} />
+        <Row label={t.has('settings.theme') ? t('settings.theme') : 'Theme'}>
+          <SegmentedControl
+            ariaLabel="Theme"
+            size="sm"
+            value={mounted ? (theme ?? 'system') : 'system'}
+            onChange={(v) => setTheme(v)}
+            options={[
+              { value: 'light',  label: t.has('settings.themeLight') ? t('settings.themeLight') : 'Light' },
+              { value: 'dark',   label: t.has('settings.themeDark') ? t('settings.themeDark') : 'Dark' },
+              { value: 'system', label: t.has('settings.themeSystem') ? t('settings.themeSystem') : 'System' },
+            ]}
+          />
+        </Row>
+        {mounted && (
+          <p className="mt-3 text-fluid-xs text-muted-fg">
             {t.has('settings.themeActive')
               ? t('settings.themeActive', { theme: resolvedTheme ?? '—' })
               : `Currently rendering: ${resolvedTheme ?? '—'}`}
           </p>
-        ) : null}
-      </Section>
+        )}
+      </Surface>
 
-      <Section title={t.has('settings.language') ? t('settings.language') : 'Language'}>
-        <select
-          value={params?.locale ?? 'en'}
-          onChange={(e) => onLocaleChange(e.target.value)}
-          aria-label={t.has('settings.language') ? t('settings.language') : 'Language'}
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {LOCALES.map((l) => (
-            <option key={l} value={l}>{l}</option>
-          ))}
-        </select>
-      </Section>
+      {/* Language */}
+      <Surface tier="2" radius="2xl" className="p-5">
+        <SectionHeader title={t.has('settings.language') ? t('settings.language') : 'Language'} />
+        <div className="relative">
+          <Languages
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-fg"
+          />
+          <select
+            value={params?.locale ?? 'en'}
+            onChange={(e) => onLocaleChange(e.target.value)}
+            aria-label={t.has('settings.language') ? t('settings.language') : 'Language'}
+            className="w-full appearance-none rounded-xl border border-white/10 bg-surface-1/80 pl-10 pr-3 py-2.5 text-fluid-sm text-fg outline-none transition-colors focus:border-weather/50 focus:shadow-glow-sm"
+          >
+            {LOCALES.map((l) => (
+              <option key={l} value={l} className="bg-card text-fg">
+                {LOCALE_LABELS[l]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </Surface>
 
-      <Section title={t.has('settings.notifications') ? t('settings.notifications') : 'Notifications'}>
+      {/* Notifications */}
+      <Surface tier="2" radius="2xl" className="p-5">
+        <SectionHeader
+          title={t.has('settings.notifications') ? t('settings.notifications') : 'Notifications'}
+        />
         <PushOptIn placeId={defaultPlaceId} apiBaseUrl={apiBaseUrl} />
-      </Section>
+      </Surface>
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-white/10 bg-card/40 p-4 space-y-3">
-      <h2 className="text-sm font-semibold uppercase tracking-wide opacity-70">{title}</h2>
-      <div className="space-y-2">{children}</div>
-    </section>
-  );
-}
-
-interface SegmentedRowProps<V extends string> {
-  label: string;
-  value: V;
-  onChange: (v: V) => void;
-  options: ReadonlyArray<{ value: V; label: string }>;
-}
-
-function SegmentedRow<V extends string>({ label, value, onChange, options }: SegmentedRowProps<V>) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-sm opacity-90">{label}</span>
-      <div role="radiogroup" aria-label={label} className="inline-flex rounded-full bg-white/5 p-0.5">
-        {options.map((o) => {
-          const active = o.value === value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => onChange(o.value)}
-              className={
-                'rounded-full px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ' +
-                (active ? 'bg-primary text-primary-fg' : 'opacity-70 hover:opacity-100')
-              }
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <span className="text-fluid-sm text-fg/90">{label}</span>
+      {children}
     </div>
   );
 }

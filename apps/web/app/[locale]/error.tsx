@@ -1,19 +1,16 @@
 'use client';
 
+import { Button, Surface } from '@weatherlyx/ui';
+import { AlertCircle, RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 
 /**
- * Route-level error boundary for every `[locale]/*` segment.
+ * LocaleError — route-level error boundary.
  *
  * Next.js calls this whenever a route boundary or its children throw on the
- * server or during hydration. Without it the user lands on a blank page and
- * doesn't know whether to refresh or give up — modern apps surface a clear
- * "we hit a snag, want to retry?" affordance instead.
- *
- * Sentry breadcrumbs already auto-capture the exception via @sentry/nextjs;
- * the `digest` here is the server-side correlation id so support can find
- * it in the trace explorer.
+ * server or during hydration.  Surfaces a clear retry affordance and the
+ * server-side `digest` for support to look up in Sentry's trace explorer.
  */
 export default function LocaleError({
   error,
@@ -25,33 +22,53 @@ export default function LocaleError({
   const t = useTranslations();
 
   useEffect(() => {
-    // Log to console for local dev; @sentry/nextjs already auto-captures.
-     
+    // Sentry already auto-captures via @sentry/nextjs; this only adds dev logging.
+
     console.error('[route-error]', error);
   }, [error]);
 
   return (
-    <main className="min-h-dvh flex items-center justify-center px-6 text-card-fg">
-      <div className="max-w-md w-full space-y-4 text-center">
-        <h1 className="text-2xl font-semibold">
-          {t.has('errors.title') ? t('errors.title') : 'Something went sideways'}
-        </h1>
-        <p className="text-sm opacity-80">
-          {t.has('errors.body')
-            ? t('errors.body')
-            : 'A forecast call failed unexpectedly. Tap retry to fetch a fresh one.'}
-        </p>
-        {error.digest ? (
-          <p className="text-xs opacity-50 font-mono">ref: {error.digest}</p>
-        ) : null}
-        <button
-          type="button"
-          onClick={reset}
-          className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-fg hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-        >
-          {t.has('errors.retry') ? t('errors.retry') : 'Retry'}
-        </button>
-      </div>
+    <main className="mx-auto flex min-h-[60vh] w-full max-w-md items-center px-4 py-12">
+      <Surface tier="2" radius="2xl" className="relative w-full overflow-hidden p-6 text-center">
+        {/* Soft danger halo to draw attention without panic */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-danger/30 opacity-40 blur-3xl"
+        />
+
+        <div className="relative">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-danger/15 text-danger">
+            <AlertCircle className="h-7 w-7" strokeWidth={1.5} aria-hidden />
+          </div>
+
+          <h1 className="mt-4 font-display text-fluid-xl font-semibold tracking-tight-x">
+            {t.has('errors.title') ? t('errors.title') : 'Something went sideways'}
+          </h1>
+
+          <p className="mt-2 text-fluid-sm text-muted-fg">
+            {t.has('errors.body')
+              ? t('errors.body')
+              : 'A forecast call failed unexpectedly. Tap retry to fetch a fresh one.'}
+          </p>
+
+          {error.digest && (
+            <p className="mt-3 font-mono text-fluid-xs text-muted-fg/70">
+              ref: {error.digest}
+            </p>
+          )}
+
+          <div className="mt-6">
+            <Button
+              variant="primary"
+              size="md"
+              onClick={reset}
+              leftIcon={<RotateCw className="h-4 w-4" aria-hidden />}
+            >
+              {t.has('errors.retry') ? t('errors.retry') : 'Retry'}
+            </Button>
+          </div>
+        </div>
+      </Surface>
     </main>
   );
 }
