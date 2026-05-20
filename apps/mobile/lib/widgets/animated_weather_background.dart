@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'weather_particles.dart';
+
 const _gradients = <String, List<Color>>{
   'clear-day':            [Color(0xFF60A5FA), Color(0xFFFEF3C7)],
   'clear-night':          [Color(0xFF1E1B4B), Color(0xFF0F172A)],
@@ -39,14 +41,25 @@ class _ABState extends State<AnimatedWeatherBackground> with SingleTickerProvide
   @override
   Widget build(BuildContext context) {
     final colors = _gradients[widget.condition] ?? _gradients['unknown']!;
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (_, __) {
-        return CustomPaint(
-          painter: _GradientPainter(colors: colors, t: _ctrl.value),
-          size: MediaQuery.of(context).size,
-        );
-      },
+    return Stack(
+      children: [
+        // Gradient + glow blob — the existing painter
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            builder: (_, __) {
+              return CustomPaint(
+                painter: _GradientPainter(colors: colors, t: _ctrl.value),
+                size: MediaQuery.of(context).size,
+              );
+            },
+          ),
+        ),
+        // Particle overlay (rain, snow, sleet, fog, thunderstorm flash)
+        Positioned.fill(
+          child: WeatherParticles(condition: widget.condition),
+        ),
+      ],
     );
   }
 }
