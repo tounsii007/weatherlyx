@@ -122,19 +122,35 @@ async function bootstrap() {
     }),
   );
 
-  try {
-    const cfg = new DocumentBuilder()
-      .setTitle('WeatherlyX API')
-      .setDescription('Multi-provider weather aggregation, places, alerts, AI summaries.')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build();
-    const doc = SwaggerModule.createDocument(app, cfg);
-    SwaggerModule.setup('docs', app, doc, {
-      swaggerOptions: { persistAuthorization: true },
-    });
-  } catch (err) {
-    Logger.warn(`Swagger UI disabled: ${(err as Error).message}`, 'Bootstrap');
+  // Swagger UI gating:
+  //   - dev (NODE_ENV !== production): always on, so `pnpm dev` lets contributors
+  //     poke endpoints in their browser without ceremony.
+  //   - production: off by default. Set EXPOSE_SWAGGER=1 to opt in (e.g. when
+  //     exposing a staging environment to a trusted audience). Otherwise the
+  //     full API surface — request/response schemas, security definitions,
+  //     authentication requirements — would be served unauthenticated at /docs,
+  //     which is reconnaissance gold for an attacker.
+  const exposeSwagger = !isProd || process.env['EXPOSE_SWAGGER'] === '1';
+  if (exposeSwagger) {
+    try {
+      const cfg = new DocumentBuilder()
+        .setTitle('WeatherlyX API')
+        .setDescription('Multi-provider weather aggregation, places, alerts, AI summaries.')
+        .setVersion('1.0')
+        .addBearerAuth()
+        .build();
+      const doc = SwaggerModule.createDocument(app, cfg);
+      SwaggerModule.setup('docs', app, doc, {
+        swaggerOptions: { persistAuthorization: true },
+      });
+    } catch (err) {
+      Logger.warn(`Swagger UI disabled: ${(err as Error).message}`, 'Bootstrap');
+    }
+  } else {
+    Logger.log(
+      'Swagger UI gated in production (set EXPOSE_SWAGGER=1 to enable)',
+      'Bootstrap',
+    );
   }
 
   // Enable Nest's shutdown hooks so OnModuleDestroy fires across the tree

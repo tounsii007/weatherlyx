@@ -66,6 +66,11 @@ frame-ancestors 'none';
 
 Allowlist exact origins. No wildcard. Credentials only for `app.weatherlyx.com` and `localhost:3000` in dev.
 
+## API surface exposure
+
+- **Swagger UI** (`/docs`): served in dev, **gated off in production** unless `EXPOSE_SWAGGER=1` is set. The full OpenAPI schema (request/response models, auth requirements, error envelopes) is reconnaissance-grade information for an attacker, so the default is opt-out.
+- **`/v1/health`** is intentionally unauthenticated (k8s readiness probe + status pages need it). It exposes Redis / Postgres / provider-router liveness plus the per-provider circuit-breaker state — enough for an SRE to triage, not enough to fingerprint internals.
+
 ## Logging
 
 - All logs JSON, passed through a PII scrubber that drops `email`, `password`, `token`, `authorization`, `set-cookie`, `x-api-key` keys before they hit the log shipper.
