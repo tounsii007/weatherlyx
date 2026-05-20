@@ -1,7 +1,7 @@
 'use client';
 
 import { useWeather } from '@weatherlyx/api';
-import { Button, MotionDiv, SectionHeader, Skeleton, Surface, WeatherIcon } from '@weatherlyx/ui';
+import { Button, EmptyState, MotionDiv, SectionHeader, Skeleton, Surface, WeatherIcon } from '@weatherlyx/ui';
 import { Droplets, Star, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -24,17 +24,12 @@ export function CompareGrid() {
 
   if (favorites.length < 2) {
     return (
-      <Surface tier="2" radius="2xl" className="px-6 py-16 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-weather/15 text-weather">
-          <Star className="h-7 w-7" strokeWidth={1.5} aria-hidden />
-        </div>
-        <h2 className="mt-4 font-display text-fluid-xl font-semibold tracking-tight-x">
-          {t('compare.empty')}
-        </h2>
-        <div className="mt-6 flex justify-center">
-          <CitySearchTrigger />
-        </div>
-      </Surface>
+      <EmptyState
+        icon={<Star className="h-7 w-7" strokeWidth={1.5} aria-hidden />}
+        title={t('compare.empty')}
+        description="Add at least two places to see them side by side. Use search or the ⌘K shortcut."
+        action={<CitySearchTrigger />}
+      />
     );
   }
 

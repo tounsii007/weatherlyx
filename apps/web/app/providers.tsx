@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createClient } from '@weatherlyx/api';
+import { ToastProvider } from '@weatherlyx/ui';
 import { ThemeProvider } from 'next-themes';
 import { useState, type ReactNode } from 'react';
 
@@ -32,7 +33,9 @@ export function Providers({ children, locale, apiBaseUrl }: ProvidersProps) {
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
       <ApiContext.Provider value={client}>
-        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        <QueryClientProvider client={qc}>
+          <ToastProvider>{children}</ToastProvider>
+        </QueryClientProvider>
       </ApiContext.Provider>
     </ThemeProvider>
   );

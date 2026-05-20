@@ -7,6 +7,8 @@ import { useParams, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
+import { ThemeToggle } from './ThemeToggle';
+
 /**
  * NavBar — primary navigation.
  *
@@ -99,6 +101,12 @@ export function NavBar() {
             );
           })}
         </ul>
+
+        {/* Theme toggle — kept slim and right-anchored so the nav stays
+            balanced even on shorter window widths. */}
+        <div className="ml-2">
+          <ThemeToggle />
+        </div>
       </nav>
 
       {/* Mobile: glass bottom bar with rising indicator + active scale */}

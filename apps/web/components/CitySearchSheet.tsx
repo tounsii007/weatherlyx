@@ -1,7 +1,7 @@
 'use client';
 
 import { usePlaceSearch } from '@weatherlyx/api';
-import { MotionLi, Sheet, Spinner } from '@weatherlyx/ui';
+import { MotionLi, Sheet, Spinner, useToast } from '@weatherlyx/ui';
 import { MapPin, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +29,7 @@ interface CitySearchSheetProps {
 export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
   const t = useTranslations();
   const api = useApi();
+  const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState('');
   const [hoverIdx, setHoverIdx] = useState(0);
@@ -43,7 +44,6 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
     if (!open) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setQ('');
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setHoverIdx(0);
     }
   }, [open]);
@@ -56,8 +56,19 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
   }, [open]);
 
   function pick(p: (typeof results)[number]) {
-    useUi.getState().addFavorite(p);
+    const store = useUi.getState();
+    store.addFavorite(p);
     onClose();
+    // Surface the action so the user knows it landed (no implicit page nav).
+    toast.push({
+      tone: 'success',
+      title: `${p.name} added`,
+      description: 'Open the Compare tab to see it next to your other places.',
+      action: {
+        label: 'Undo',
+        onClick: () => useUi.getState().removeFavorite(p.id),
+      },
+    });
   }
 
   function onKey(e: React.KeyboardEvent<HTMLDivElement>) {

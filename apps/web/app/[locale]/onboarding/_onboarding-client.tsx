@@ -1,188 +1,242 @@
 'use client';
 
+import {
+  Button, MotionDiv, Stepper, Surface, useToast,
+} from '@weatherlyx/ui';
+import { AnimatePresence } from 'framer-motion';
 import { Bell, ChevronRight, MapPin, Ruler, SkipForward } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { enablePush, readPushState } from '@/lib/push';
 import { useUi } from '@/lib/store';
 
 interface Props { apiBaseUrl: string; locale: string }
+type StepKey = 'geo' | 'units' | 'notifications';
+const STEPS: StepKey[] = ['geo', 'units', 'notifications'];
 
-type Step = 'geo' | 'units' | 'notifications';
-
+/**
+ * OnboardingClient — 3-step first-run wizard.
+ *
+ *   1. Geolocation permission (or skip)
+ *   2. Unit preset (metric / imperial)
+ *   3. Severe-weather push opt-in
+ *
+ * Each step is a Surface card with a weather-tinted icon ring, motion
+ * stagger between steps via Framer Motion `AnimatePresence`, and a
+ * unified `Stepper` indicator that fills as the user progresses.
+ * Skip is always available — the welcome experience never hard-gates
+ * the app behind permissions.
+ */
 export function OnboardingClient({ apiBaseUrl, locale }: Props) {
   const t = useTranslations();
   const router = useRouter();
+  const toast = useToast();
   const setGeo = useUi((s) => s.setGeo);
   const setUnits = useUi((s) => s.setUnits);
 
-  const [step, setStep] = useState<Step>('geo');
+  const [step, setStep] = useState<StepKey>('geo');
   const [busy, setBusy] = useState(false);
+  const stepIndex = STEPS.indexOf(step);
 
   const finish = () => router.replace(`/${locale}`);
 
   return (
-    <div className="space-y-6">
-      <Stepper step={step} />
+    <div className="space-y-8">
+      <Stepper count={STEPS.length} current={stepIndex} ariaLabel="Onboarding steps" />
 
-      {step === 'geo' ? (
-        <Card
-          icon={<MapPin aria-hidden className="h-6 w-6 text-primary" />}
-          title={t.has('onboarding.geo.title') ? t('onboarding.geo.title') : 'Where are you?'}
-          body={
-            t.has('onboarding.geo.body')
-              ? t('onboarding.geo.body')
-              : 'Share your location once for instant forecasts. We never sell location data and you can disable it anytime in Settings.'
-          }
-        >
-          <button
-            type="button"
-            disabled={busy}
-            onClick={async () => {
-              if (typeof navigator === 'undefined' || !navigator.geolocation) {
-                setStep('units');
-                return;
+      <AnimatePresence mode="wait">
+        {step === 'geo' && (
+          <MotionDiv
+            key="geo"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <StepCard
+              icon={<MapPin aria-hidden className="h-6 w-6 text-weather" />}
+              title={t.has('onboarding.geo.title') ? t('onboarding.geo.title') : 'Where are you?'}
+              body={
+                t.has('onboarding.geo.body')
+                  ? t('onboarding.geo.body')
+                  : 'Share your location once for instant forecasts. We never sell location data and you can disable it anytime in Settings.'
               }
-              setBusy(true);
-              navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                  setGeo(pos.coords.latitude, pos.coords.longitude);
+            >
+              <Button
+                variant="weather"
+                size="md"
+                loading={busy}
+                onClick={() => {
+                  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+                    setStep('units');
+                    return;
+                  }
+                  setBusy(true);
+                  navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                      setGeo(pos.coords.latitude, pos.coords.longitude);
+                      setBusy(false);
+                      toast.push({
+                        tone: 'success',
+                        title: 'Location set',
+                        description: `±${Math.round(pos.coords.accuracy)} m accuracy.`,
+                      });
+                      setStep('units');
+                    },
+                    () => { setBusy(false); setStep('units'); },
+                    { enableHighAccuracy: false, timeout: 8000, maximumAge: 5 * 60_000 },
+                  );
+                }}
+              >
+                {t.has('onboarding.geo.allow') ? t('onboarding.geo.allow') : 'Allow location'}
+              </Button>
+              <SkipBtn onSkip={() => setStep('units')} />
+            </StepCard>
+          </MotionDiv>
+        )}
+
+        {step === 'units' && (
+          <MotionDiv
+            key="units"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <StepCard
+              icon={<Ruler aria-hidden className="h-6 w-6 text-weather" />}
+              title={t.has('onboarding.units.title') ? t('onboarding.units.title') : 'Pick your units'}
+              body={
+                t.has('onboarding.units.body')
+                  ? t('onboarding.units.body')
+                  : 'You can fine-tune individual units later in Settings.'
+              }
+            >
+              <div className="flex flex-wrap gap-2">
+                <PresetBtn
+                  label={t.has('onboarding.units.metric') ? t('onboarding.units.metric') : 'Metric (°C, km/h)'}
+                  onClick={() => {
+                    setUnits({ temperature: 'c', wind: 'kmh', precipitation: 'mm', pressure: 'hpa', distance: 'km' });
+                    setStep('notifications');
+                  }}
+                />
+                <PresetBtn
+                  label={t.has('onboarding.units.imperial') ? t('onboarding.units.imperial') : 'Imperial (°F, mph)'}
+                  onClick={() => {
+                    setUnits({ temperature: 'f', wind: 'mph', precipitation: 'in', pressure: 'inhg', distance: 'mi' });
+                    setStep('notifications');
+                  }}
+                />
+              </div>
+              <SkipBtn onSkip={() => setStep('notifications')} />
+            </StepCard>
+          </MotionDiv>
+        )}
+
+        {step === 'notifications' && (
+          <MotionDiv
+            key="notifications"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <StepCard
+              icon={<Bell aria-hidden className="h-6 w-6 text-weather" />}
+              title={t.has('onboarding.notifications.title') ? t('onboarding.notifications.title') : 'Stay ahead of severe weather'}
+              body={
+                t.has('onboarding.notifications.body')
+                  ? t('onboarding.notifications.body')
+                  : 'Get a notification when thunder, snow or wind warnings affect your saved places. You can turn this off later.'
+              }
+            >
+              <Button
+                variant="weather"
+                size="md"
+                loading={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const state = await readPushState();
+                  if (state === 'default' || state === 'granted-no-sub') {
+                    const out = await enablePush({ apiBaseUrl, placeId: 0 });
+                    if (out.ok) {
+                      toast.push({
+                        tone: 'success',
+                        title: 'Alerts enabled',
+                      });
+                    }
+                  }
                   setBusy(false);
-                  setStep('units');
-                },
-                () => { setBusy(false); setStep('units'); },
-                { enableHighAccuracy: false, timeout: 8000, maximumAge: 5 * 60_000 },
-              );
-            }}
-            className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-fg hover:opacity-90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-          >
-            {busy
-              ? t.has('onboarding.geo.requesting') ? t('onboarding.geo.requesting') : 'Requesting…'
-              : t.has('onboarding.geo.allow') ? t('onboarding.geo.allow') : 'Allow location'}
-          </button>
-          <SkipBtn onSkip={() => setStep('units')} />
-        </Card>
-      ) : null}
-
-      {step === 'units' ? (
-        <Card
-          icon={<Ruler aria-hidden className="h-6 w-6 text-primary" />}
-          title={t.has('onboarding.units.title') ? t('onboarding.units.title') : 'Pick your units'}
-          body={
-            t.has('onboarding.units.body')
-              ? t('onboarding.units.body')
-              : 'You can fine-tune individual units later in Settings.'
-          }
-        >
-          <div className="flex flex-wrap gap-2">
-            <PresetBtn
-              label={t.has('onboarding.units.metric') ? t('onboarding.units.metric') : 'Metric (°C, km/h)'}
-              onClick={() => {
-                setUnits({ temperature: 'c', wind: 'kmh', precipitation: 'mm', pressure: 'hpa', distance: 'km' });
-                setStep('notifications');
-              }}
-            />
-            <PresetBtn
-              label={t.has('onboarding.units.imperial') ? t('onboarding.units.imperial') : 'Imperial (°F, mph)'}
-              onClick={() => {
-                setUnits({ temperature: 'f', wind: 'mph', precipitation: 'in', pressure: 'inhg', distance: 'mi' });
-                setStep('notifications');
-              }}
-            />
-          </div>
-          <SkipBtn onSkip={() => setStep('notifications')} />
-        </Card>
-      ) : null}
-
-      {step === 'notifications' ? (
-        <Card
-          icon={<Bell aria-hidden className="h-6 w-6 text-primary" />}
-          title={t.has('onboarding.notifications.title') ? t('onboarding.notifications.title') : 'Stay ahead of severe weather'}
-          body={
-            t.has('onboarding.notifications.body')
-              ? t('onboarding.notifications.body')
-              : 'Get a notification when thunder, snow or wind warnings affect your saved places. You can turn this off later.'
-          }
-        >
-          <button
-            type="button"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              const state = await readPushState();
-              if (state === 'default' || state === 'granted-no-sub') {
-                await enablePush({ apiBaseUrl, placeId: 0 });
-              }
-              setBusy(false);
-              finish();
-            }}
-            className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-fg hover:opacity-90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-          >
-            {busy
-              ? t.has('onboarding.notifications.subscribing') ? t('onboarding.notifications.subscribing') : 'Setting up…'
-              : t.has('onboarding.notifications.enable') ? t('onboarding.notifications.enable') : 'Enable alerts'}
-          </button>
-          <SkipBtn onSkip={finish} />
-        </Card>
-      ) : null}
+                  finish();
+                }}
+              >
+                {t.has('onboarding.notifications.enable')
+                  ? t('onboarding.notifications.enable')
+                  : 'Enable alerts'}
+              </Button>
+              <SkipBtn onSkip={finish} />
+            </StepCard>
+          </MotionDiv>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function Stepper({ step }: { step: Step }) {
-  const order: Step[] = ['geo', 'units', 'notifications'];
-  return (
-    <ol className="flex items-center justify-center gap-2" aria-label="Onboarding steps">
-      {order.map((s) => (
-        <li
-          key={s}
-          className={`h-1.5 w-10 rounded-full ${order.indexOf(s) <= order.indexOf(step) ? 'bg-primary' : 'bg-white/15'}`}
-          aria-current={s === step ? 'step' : undefined}
-        />
-      ))}
-    </ol>
-  );
-}
-
-function Card({
+function StepCard({
   icon, title, body, children,
-}: { icon: React.ReactNode; title: string; body: string; children: React.ReactNode }) {
+}: { icon: ReactNode; title: string; body: string; children: ReactNode }) {
   return (
-    <article className="rounded-3xl border border-white/10 bg-card/60 p-6 space-y-4">
-      <div className="flex items-start gap-3">
-        {icon}
-        <div>
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="text-sm opacity-80 mt-1">{body}</p>
+    <Surface tier="2" radius="2xl" className="relative overflow-hidden p-6">
+      {/* Weather-glow halo to differentiate this from the dashboard cards */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-weather/25 blur-3xl"
+      />
+      <div className="relative space-y-5">
+        <div className="flex items-start gap-3">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-weather/15">
+            {icon}
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-display text-fluid-xl font-semibold tracking-tight-x">
+              {title}
+            </h2>
+            <p className="mt-1 text-fluid-sm text-muted-fg">{body}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 justify-end">
+          {children}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 justify-end">{children}</div>
-    </article>
+    </Surface>
   );
 }
 
 function PresetBtn({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="md"
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      rightIcon={<ChevronRight aria-hidden className="h-3.5 w-3.5 opacity-70" />}
     >
-      {label} <ChevronRight aria-hidden className="h-3 w-3 opacity-60" />
-    </button>
+      {label}
+    </Button>
   );
 }
 
 function SkipBtn({ onSkip }: { onSkip: () => void }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       onClick={onSkip}
-      className="inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs opacity-60 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      leftIcon={<SkipForward aria-hidden className="h-3 w-3" />}
     >
-      <SkipForward aria-hidden className="h-3 w-3" /> Skip
-    </button>
+      Skip
+    </Button>
   );
 }

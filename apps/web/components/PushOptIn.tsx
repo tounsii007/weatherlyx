@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Surface } from '@weatherlyx/ui';
+import { Button, Surface, useToast } from '@weatherlyx/ui';
 import { Bell, BellOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -33,6 +33,7 @@ export interface PushOptInProps {
  */
 export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
   const t = useTranslations();
+  const toast = useToast();
   const [state, setState] = useState<PushState | 'loading'>('loading');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +52,20 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
         ? { apiBaseUrl, placeId, authToken }
         : { apiBaseUrl, placeId },
     );
-    if (!out.ok) setError(out.reason ?? 'unknown');
+    if (!out.ok) {
+      setError(out.reason ?? 'unknown');
+      toast.push({
+        tone: 'danger',
+        title: 'Could not subscribe',
+        description: out.reason ?? 'Try again in a moment.',
+      });
+    } else {
+      toast.push({
+        tone: 'success',
+        title: 'Alerts enabled',
+        description: 'Severe-weather notifications will reach this device.',
+      });
+    }
     setState(await readPushState());
     setBusy(false);
   }
@@ -60,6 +74,11 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
     setBusy(true);
     await disablePush();
     setState(await readPushState());
+    toast.push({
+      tone: 'info',
+      title: 'Alerts disabled',
+      description: 'You won’t receive severe-weather notifications.',
+    });
     setBusy(false);
   }
 
