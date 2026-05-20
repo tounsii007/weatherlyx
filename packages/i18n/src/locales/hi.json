@@ -114,5 +114,29 @@
   },
   "compare": {
     "empty": "तुलना के लिए कम से कम दो स्थान जोड़ें."
+  },
+  "conditions": {
+    "clear-day": "धूप",
+    "clear-night": "साफ़",
+    "partly-cloudy-day": "आंशिक रूप से बादल",
+    "partly-cloudy-night": "आंशिक रूप से बादल",
+    "cloudy": "बादल",
+    "overcast": "घना बादल",
+    "fog": "कोहरा",
+    "drizzle": "बूंदाबांदी",
+    "rain": "बारिश",
+    "heavy-rain": "भारी बारिश",
+    "sleet": "हिमवृष्टि",
+    "snow": "बर्फ़",
+    "heavy-snow": "भारी हिमपात",
+    "thunderstorm": "आंधी-तूफ़ान",
+    "thunderstorm-rain": "तूफ़ानी बौछारें",
+    "hail": "ओले",
+    "tornado": "बवंडर चेतावनी",
+    "hurricane": "चक्रवात",
+    "wind": "हवादार",
+    "dust": "धूल भरा",
+    "haze": "धुंध",
+    "unknown": "—"
   }
 }

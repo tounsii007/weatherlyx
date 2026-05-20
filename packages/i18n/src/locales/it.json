@@ -114,5 +114,29 @@
   },
   "compare": {
     "empty": "Aggiungi almeno due luoghi per confrontarli."
+  },
+  "conditions": {
+    "clear-day": "Soleggiato",
+    "clear-night": "Sereno",
+    "partly-cloudy-day": "Parzialmente nuvoloso",
+    "partly-cloudy-night": "Parzialmente nuvoloso",
+    "cloudy": "Nuvoloso",
+    "overcast": "Coperto",
+    "fog": "Nebbia",
+    "drizzle": "Pioviggine",
+    "rain": "Pioggia",
+    "heavy-rain": "Pioggia forte",
+    "sleet": "Nevischio",
+    "snow": "Neve",
+    "heavy-snow": "Nevicate intense",
+    "thunderstorm": "Temporali",
+    "thunderstorm-rain": "Rovesci temporaleschi",
+    "hail": "Grandine",
+    "tornado": "Allerta tornado",
+    "hurricane": "Uragano",
+    "wind": "Ventoso",
+    "dust": "Polvere",
+    "haze": "Foschia",
+    "unknown": "—"
   }
 }

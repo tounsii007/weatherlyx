@@ -114,5 +114,29 @@
   },
   "compare": {
     "empty": "至少添加两个地点进行对比。"
+  },
+  "conditions": {
+    "clear-day": "晴",
+    "clear-night": "晴朗",
+    "partly-cloudy-day": "局部多云",
+    "partly-cloudy-night": "局部多云",
+    "cloudy": "多云",
+    "overcast": "阴",
+    "fog": "雾",
+    "drizzle": "毛毛雨",
+    "rain": "雨",
+    "heavy-rain": "大雨",
+    "sleet": "雨夹雪",
+    "snow": "雪",
+    "heavy-snow": "大雪",
+    "thunderstorm": "雷暴",
+    "thunderstorm-rain": "雷阵雨",
+    "hail": "冰雹",
+    "tornado": "龙卷风警报",
+    "hurricane": "飓风",
+    "wind": "大风",
+    "dust": "沙尘",
+    "haze": "霾",
+    "unknown": "—"
   }
 }

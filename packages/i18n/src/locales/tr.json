@@ -114,5 +114,29 @@
   },
   "compare": {
     "empty": "Karşılaştırmak için en az iki yer ekleyin."
+  },
+  "conditions": {
+    "clear-day": "Güneşli",
+    "clear-night": "Açık",
+    "partly-cloudy-day": "Parçalı bulutlu",
+    "partly-cloudy-night": "Parçalı bulutlu",
+    "cloudy": "Bulutlu",
+    "overcast": "Kapalı",
+    "fog": "Sisli",
+    "drizzle": "Çisenti",
+    "rain": "Yağmurlu",
+    "heavy-rain": "Şiddetli yağmur",
+    "sleet": "Karla karışık yağmur",
+    "snow": "Kar",
+    "heavy-snow": "Yoğun kar",
+    "thunderstorm": "Gök gürültülü fırtına",
+    "thunderstorm-rain": "Sağanaklı fırtına",
+    "hail": "Dolu",
+    "tornado": "Hortum uyarısı",
+    "hurricane": "Kasırga",
+    "wind": "Rüzgârlı",
+    "dust": "Tozlu",
+    "haze": "Puslu",
+    "unknown": "—"
   }
 }

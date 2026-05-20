@@ -5,20 +5,30 @@ export { Button, type ButtonProps } from './components/Button';
 export { Pill, type PillProps } from './components/Pill';
 export { Spinner } from './components/Spinner';
 export { Surface, type SurfaceProps } from './components/Surface';
-export { SegmentedControl, type SegmentedOption, type SegmentedControlProps } from './components/SegmentedControl';
+export {
+  SegmentedControl,
+  type SegmentedOption,
+  type SegmentedControlProps,
+} from './components/SegmentedControl';
 export { Sheet, type SheetProps } from './components/Sheet';
 export { Skeleton } from './components/Skeleton';
+export { SectionHeader, type SectionHeaderProps } from './components/SectionHeader';
 
 // Weather-specific
 export { GlassCard } from './components/GlassCard';
 export { CurrentWeather } from './components/CurrentWeather';
+export { HeroWeather, type HeroWeatherProps } from './components/HeroWeather';
+export { MetricCard, type MetricCardProps } from './components/MetricCard';
 export { HourlyStrip } from './components/HourlyStrip';
+export { HourlyChart, type HourlyChartProps } from './components/HourlyChart';
 export { DailyGrid } from './components/DailyGrid';
+export { DailyForecast, type DailyForecastProps } from './components/DailyForecast';
 export { WeatherIcon } from './components/WeatherIcon';
 export { AnimatedBackground } from './components/AnimatedBackground';
 export { TempDisplay, type TempDisplayProps } from './components/TempDisplay';
 export {
   useWeatherTheme,
   conditionFromCode,
+  paletteFromCanonical,
   type WeatherCondition,
 } from './components/useWeatherTheme';

@@ -1,5 +1,6 @@
 'use client';
 
+import type { WeatherConditionCode } from '@weatherlyx/shared';
 import { useEffect } from 'react';
 
 /**
@@ -49,10 +50,48 @@ const PALETTES: Record<WeatherCondition, Palette> = {
 };
 
 /**
- * Apply a weather palette to `:root` for the lifetime of the component.
- * Pass `null` to reset to defaults.
+ * Map the canonical `WeatherConditionCode` (22 string variants from
+ * @weatherlyx/shared) to the smaller `WeatherCondition` palette key set.
+ * Variants not covered by a dedicated palette fall through to the closest
+ * tonal sibling (e.g. `heavy-rain` → `rain`, `tornado` → `thunderstorm`).
  */
-export function useWeatherTheme(condition: WeatherCondition | null | undefined) {
+export function paletteFromCanonical(code: WeatherConditionCode): WeatherCondition {
+  switch (code) {
+    case 'clear-day':
+    case 'clear-night':
+    case 'partly-cloudy-day':
+    case 'partly-cloudy-night':
+    case 'cloudy':
+    case 'rain':
+    case 'snow':
+    case 'sleet':
+    case 'fog':
+    case 'thunderstorm':
+      return code;
+    case 'overcast':           return 'cloudy';
+    case 'drizzle':            return 'showers';
+    case 'heavy-rain':         return 'rain';
+    case 'heavy-snow':         return 'snow';
+    case 'thunderstorm-rain':  return 'thunderstorm';
+    case 'hail':               return 'sleet';
+    case 'tornado':
+    case 'hurricane':          return 'thunderstorm';
+    case 'wind':               return 'windy';
+    case 'dust':
+    case 'haze':               return 'fog';
+    case 'unknown':
+    default:                   return 'cloudy';
+  }
+}
+
+/**
+ * Apply a weather palette to `:root` for the lifetime of the component.
+ * Accepts the canonical `WeatherConditionCode` directly (preferred) or a
+ * palette key.  Pass `null` to reset to defaults.
+ */
+export function useWeatherTheme(
+  condition: WeatherCondition | WeatherConditionCode | null | undefined,
+) {
   useEffect(() => {
     const root = document.documentElement;
     if (!condition) {
@@ -60,7 +99,11 @@ export function useWeatherTheme(condition: WeatherCondition | null | undefined) 
       root.style.removeProperty('--weather-glow');
       return;
     }
-    const p = PALETTES[condition];
+    const key: WeatherCondition =
+      condition in PALETTES
+        ? (condition as WeatherCondition)
+        : paletteFromCanonical(condition as WeatherConditionCode);
+    const p = PALETTES[key];
     root.style.setProperty('--weather-accent', p.accent);
     root.style.setProperty('--weather-glow', p.glow);
     return () => {
@@ -71,12 +114,9 @@ export function useWeatherTheme(condition: WeatherCondition | null | undefined) 
 }
 
 /**
- * Resolve a `WeatherCondition` from a numeric icon code returned by our
- * weather adapters.  Codes follow the WMO convention used by Open-Meteo
- * (https://open-meteo.com/en/docs#weathervariables); other providers are
- * mapped onto these by the backend.
- *
- * `isNight` should come from the API response's `isDay === false` flag.
+ * Resolve a `WeatherCondition` from a numeric icon code returned by some
+ * weather adapters that still emit WMO codes (https://open-meteo.com/en/docs).
+ * Most of our app uses the canonical string codes via `paletteFromCanonical`.
  */
 export function conditionFromCode(code: number, isNight = false): WeatherCondition {
   if (code === 0) return isNight ? 'clear-night' : 'clear-day';

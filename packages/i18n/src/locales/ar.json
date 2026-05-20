@@ -114,5 +114,29 @@
   },
   "compare": {
     "empty": "أضف مكانين على الأقل للمقارنة."
+  },
+  "conditions": {
+    "clear-day": "مشمس",
+    "clear-night": "صافٍ",
+    "partly-cloudy-day": "غائم جزئيًا",
+    "partly-cloudy-night": "غائم جزئيًا",
+    "cloudy": "غائم",
+    "overcast": "ملبد بالغيوم",
+    "fog": "ضباب",
+    "drizzle": "رذاذ",
+    "rain": "مطر",
+    "heavy-rain": "مطر غزير",
+    "sleet": "مطر ثلجي",
+    "snow": "ثلج",
+    "heavy-snow": "تساقط ثلوج كثيف",
+    "thunderstorm": "عواصف رعدية",
+    "thunderstorm-rain": "زخات رعدية",
+    "hail": "برد",
+    "tornado": "تحذير من إعصار",
+    "hurricane": "إعصار",
+    "wind": "رياح",
+    "dust": "مغبر",
+    "haze": "ضبابي",
+    "unknown": "—"
   }
 }
