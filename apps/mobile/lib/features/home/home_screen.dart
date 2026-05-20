@@ -3,15 +3,15 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/models/weather.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/providers/weather_provider.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/animated_weather_background.dart';
-import '../../widgets/daily_grid.dart';
-import '../../widgets/glass_card.dart';
-import '../../widgets/hourly_strip.dart';
-import '../../widgets/offline_banner.dart';
+import '../../widgets/dashboard.dart';
+import '../../widgets/primitives/surface.dart';
 
+/// HomeScreen — landing route.  Resolves the user's geolocation, then
+/// delegates rendering to the shared [Dashboard] widget so home + forecast
+/// stay in lockstep.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -48,17 +48,21 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: coords.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const _LoadingShimmer(),
         error: (e, _) => _Error(message: l.errorsGeneric),
         data: (loc) {
-          if (loc == null) {
-            return _LocationDenied(message: l.errorsLocationDenied);
-          }
+          if (loc == null) return _LocationDenied(message: l.errorsLocationDenied);
           final wx = ref.watch(weatherForCoordsProvider(loc));
           return wx.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const _LoadingShimmer(),
             error: (e, _) => _Error(message: l.errorsGeneric),
-            data: (data) => _Dashboard(data: data),
+            data: (data) => Dashboard(
+              data: data,
+              onRefresh: () async {
+                // Trigger a re-fetch by invalidating the family provider entry.
+                ref.invalidate(weatherForCoordsProvider(loc));
+              },
+            ),
           );
         },
       ),
@@ -66,57 +70,45 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.data});
-  final WeatherResponse data;
+/// Shimmer placeholder while we wait for weather — matches the real
+/// Dashboard's shape so hydration doesn't pop.
+class _LoadingShimmer extends StatelessWidget {
+  const _LoadingShimmer();
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    Widget block(double h) => Surface(
+          tier: SurfaceTier.t2,
+          radius: WxTokens.radiusLg,
+          padding: EdgeInsets.zero,
+          child: SizedBox(height: h, width: double.infinity),
+        ).animate(onPlay: (c) => c.repeat()).shimmer(
+              delay: 200.ms,
+              duration: 1400.ms,
+              color: Colors.white.withValues(alpha: 0.06),
+            );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 90, 16, 28),
       children: [
-        Positioned.fill(child: AnimatedWeatherBackground(condition: data.current.condition)),
-        RefreshIndicator(
-          onRefresh: () async {
-            // Riverpod will re-run the family provider on a coordinate change; this is a hint.
-            await Future<void>.delayed(const Duration(milliseconds: 300));
-          },
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 100, 16, 24),
-            children: [
-              if (data.meta.stale) ...[
-                OfflineBanner(ageSeconds: data.meta.ageSeconds),
-                const SizedBox(height: 12),
-              ],
-              GlassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${data.place.name}, ${data.place.country}',
-                      style: const TextStyle(fontSize: 13, letterSpacing: 1.5),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${data.current.temperature.toStringAsFixed(0)}°',
-                      style: Theme.of(context).textTheme.displayLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      AppL.of(context).weatherFeelsLike(
-                        '${data.current.feelsLike.toStringAsFixed(0)}°',
-                      ),
-                      style: const TextStyle(fontSize: 14, color: Colors.white70),
-                    ),
-                  ],
-                ),
-              ).animate().fadeIn(duration: 400.ms).moveY(begin: 12, duration: 400.ms),
-              const SizedBox(height: 20),
-              HourlyStrip(hours: data.hourly, timezone: data.place.timezone),
-              const SizedBox(height: 20),
-              DailyGrid(days: data.daily, timezone: data.place.timezone),
-            ],
+        block(220),
+        const SizedBox(height: WxTokens.space5),
+        SizedBox(
+          height: 168,
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: WxTokens.space3,
+            crossAxisSpacing: WxTokens.space3,
+            childAspectRatio: 1.65,
+            children: [for (var i = 0; i < 6; i++) block(76)],
           ),
         ),
+        const SizedBox(height: WxTokens.space5),
+        block(140),
+        const SizedBox(height: WxTokens.space5),
+        block(360),
       ],
     );
   }
@@ -129,7 +121,19 @@ class _Error extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(message, textAlign: TextAlign.center),
+          child: Surface(
+            tier: SurfaceTier.t2,
+            radius: WxTokens.radiusLg,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 36, color: Color(0xFFEF4444)),
+                const SizedBox(height: 12),
+                Text(message, textAlign: TextAlign.center),
+              ],
+            ),
+          ),
         ),
       );
 }
@@ -141,18 +145,23 @@ class _LocationDenied extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.location_off, size: 48),
-              const SizedBox(height: 16),
-              Text(message, textAlign: TextAlign.center),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => GoRouter.of(context).push('/search'),
-                child: Text(AppL.of(context).commonSearch),
-              ),
-            ],
+          child: Surface(
+            tier: SurfaceTier.t2,
+            radius: WxTokens.radiusLg,
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.location_off, size: 48, color: Color(0xFF94A3B8)),
+                const SizedBox(height: 16),
+                Text(message, textAlign: TextAlign.center),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: () => GoRouter.of(context).push('/search'),
+                  child: Text(AppL.of(context).commonSearch),
+                ),
+              ],
+            ),
           ),
         ),
       );
