@@ -6,6 +6,7 @@ import '../core/i18n/locale_controller.dart';
 import '../core/messaging/push_service.dart';
 import '../core/router/router.dart';
 import '../core/theme/app_theme.dart';
+import '../core/theme/theme_controller.dart';
 import '../data/api_client.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../main.dart';
@@ -36,11 +37,12 @@ class _WeatherlyXAppState extends ConsumerState<WeatherlyXApp> {
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final locale = ref.watch(localeControllerProvider);
+    final themeMode = ref.watch(themeControllerProvider);
 
     return MaterialApp.router(
       onGenerateTitle: (ctx) => AppL.of(ctx).appName,
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       routerConfig: router,

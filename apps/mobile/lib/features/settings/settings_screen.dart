@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/locale_controller.dart';
+import '../../core/theme/theme_controller.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/primitives/section_header.dart';
 import '../../widgets/primitives/surface.dart';
+import '../../widgets/primitives/wx_segmented_control.dart';
 
 /// SettingsScreen — language picker (10 locales) + about card.
 ///
@@ -19,12 +21,50 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL.of(context);
     final locale = ref.watch(localeControllerProvider);
+    final themeMode = ref.watch(themeControllerProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(l.navSettings)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
+          // Theme card
+          Surface(
+            tier: SurfaceTier.t2,
+            radius: WxTokens.radiusLg,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(title: l.settingsThemeTitle),
+                const SizedBox(height: WxTokens.space2),
+                WxSegmentedControl<ThemeMode>(
+                  value: themeMode,
+                  onChanged: (m) =>
+                      ref.read(themeControllerProvider.notifier).set(m),
+                  segments: [
+                    WxSegment(
+                      value: ThemeMode.light,
+                      label: l.settingsThemeLight,
+                      icon: Icons.light_mode_outlined,
+                    ),
+                    WxSegment(
+                      value: ThemeMode.dark,
+                      label: l.settingsThemeDark,
+                      icon: Icons.dark_mode_outlined,
+                    ),
+                    WxSegment(
+                      value: ThemeMode.system,
+                      label: l.settingsThemeSystem,
+                      icon: Icons.brightness_auto_outlined,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: WxTokens.space4),
+
           // Language card
           Surface(
             tier: SurfaceTier.t2,
