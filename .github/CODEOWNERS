@@ -1,0 +1,33 @@
+# CODEOWNERS — every PR must be approved by the team that owns the changed paths.
+# Rules are evaluated bottom-up; the last matching rule wins.
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# ---- Catch-all ----
+*                                   @weatherlyx/core
+
+# ---- Infrastructure / CI ----
+.github/                            @weatherlyx/infra
+docker-compose*.yml                 @weatherlyx/infra
+**/Dockerfile                       @weatherlyx/infra
+infra/                              @weatherlyx/infra
+
+# ---- Security-sensitive files ----
+# Changes here require a security team review on top of the owning team.
+apps/web/middleware.ts              @weatherlyx/security @weatherlyx/frontend
+apps/web/public/sw.js               @weatherlyx/security @weatherlyx/frontend
+backend/src/auth/                   @weatherlyx/security @weatherlyx/backend
+backend/src/billing/                @weatherlyx/security @weatherlyx/backend
+docs/SECURITY.md                    @weatherlyx/security
+.github/SECURITY.md                 @weatherlyx/security
+
+# ---- Backend ----
+backend/                            @weatherlyx/backend
+
+# ---- Web frontend ----
+apps/web/                           @weatherlyx/frontend
+
+# ---- Mobile ----
+apps/mobile/                        @weatherlyx/mobile
+
+# ---- Shared packages ----
+packages/                           @weatherlyx/core

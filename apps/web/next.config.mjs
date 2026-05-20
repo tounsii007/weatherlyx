@@ -29,10 +29,12 @@ const nextConfig = {
   transpilePackages: ['@weatherlyx/ui', '@weatherlyx/api', '@weatherlyx/i18n'],
   images: {
     formats: ['image/avif', 'image/webp'],
-    remotePatterns: [
-      { protocol: 'https', hostname: 'demotiles.maplibre.org' },
-      { protocol: 'https', hostname: 'tile.openstreetmap.org' },
-    ],
+    // remotePatterns is intentionally empty: map tiles (demotiles.maplibre.org,
+    // tile.openstreetmap.org) are fetched directly by MapLibre-GL via fetch(),
+    // not through next/image.  Adding them here would let the Next.js image
+    // optimisation proxy serve arbitrary paths from those origins — unnecessary
+    // attack surface.  CSP connect-src covers the direct fetches instead.
+    remotePatterns: [],
   },
   // Suppress two webpack "Critical dependency" warnings that come from
   // `@sentry/nextjs` v8 pulling in `@opentelemetry/instrumentation` (which

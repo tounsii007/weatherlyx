@@ -50,17 +50,31 @@ State in Redis with `INCR + EXPIRE` token buckets, granularity per route+identit
 
 ## CSP
 
+Production policy (emitted per-request by `apps/web/middleware.ts`, nonce freshly generated per response):
+
 ```
 default-src 'self';
+script-src 'self' 'nonce-<per-request>' 'strict-dynamic';
+style-src 'self' 'nonce-<per-request>';
 img-src 'self' data: https: blob:;
-style-src 'self' 'unsafe-inline';
-script-src 'self' 'unsafe-inline'; -- replace with hashed scripts in production
-connect-src 'self' https://api.weatherlyx.app https://demotiles.maplibre.org;
+font-src 'self' data:;
+connect-src 'self' <API_URL> https://*.weatherlyx.app https://demotiles.maplibre.org;
 worker-src 'self' blob:;
 frame-ancestors 'none';
+object-src 'none';
+base-uri 'self';
+form-action 'self';
+require-trusted-types-for 'script';
+trusted-types nextjs#bundler;
 ```
 
-`'unsafe-inline'` for scripts is a stop-gap; production replaces it with `nonce-` per request via Next.js middleware.
+Key properties:
+- `'unsafe-inline'` is absent from `script-src` in production; the nonce + `'strict-dynamic'` replaces it.
+- The nonce is forwarded on the **request** headers (`x-weatherlyx-nonce`) so server components can inject it into `<script nonce>` tags.
+- `require-trusted-types-for 'script'` + `trusted-types nextjs#bundler` blocks any DOM XSS sink that doesn't go through the Next.js bundler's named Trusted Types policy. The `default` catch-all policy name is intentionally omitted.
+- In development, `'unsafe-eval'` is added to `script-src` and `style-src` uses `'unsafe-inline'` (HMR requirement).
+
+`next/image` `remotePatterns` is intentionally empty — tile servers (MapLibre, OSM) are fetched directly by the browser, not proxied through Next.js image optimisation.
 
 ## CORS
 
@@ -90,8 +104,11 @@ Allowlist exact origins. No wildcard. Credentials only for `app.weatherlyx.com` 
 ## Mobile binary protection
 
 - iOS: no plaintext API URL in `Info.plist`; baked at build time via `--dart-define`.
-- Android: `network_security_config.xml` enforces TLS, no cleartext outside debug.
-- Both: certificate pinning on the API hostname (rotation playbook documented).
+- Android: TLS enforced via Flutter's default `HttpClient` (no cleartext outside debug).
+- **Certificate pinning**: not yet implemented. Planned via `http_certificate_pinning`
+  package (Flutter) and `network_security_config.xml` (Android). See
+  [#roadmap: mobile cert pinning]. Until pinning is in place, the backend relies on
+  OS certificate store validation against the CA bundle.
 
 ## Vulnerability response
 
