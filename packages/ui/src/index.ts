@@ -1,4 +1,8 @@
 export { cn } from './cn';
+export {
+  MotionDiv, MotionSpan, MotionUl, MotionLi, MotionButton, MotionA,
+  MotionHeader, MotionSection, MotionImg, MotionPath, MotionCircle,
+} from './motion';
 
 // Primitives
 export { Button, type ButtonProps } from './components/Button';
