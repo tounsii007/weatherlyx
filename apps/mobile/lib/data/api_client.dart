@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/security/app_check_service.dart';
@@ -31,7 +30,9 @@ class WeatherlyApi {
     if (pinning != null) _dio.httpClientAdapter = pinning;
 
     _dio.interceptors.add(_AppCheckInterceptor(_appCheck));
-    _dio.interceptors.add(_RetryInterceptor());
+    // Pass the parent Dio so the retry path inherits the pinned adapter — a
+    // fresh Dio() would bypass cert pinning entirely.
+    _dio.interceptors.add(_RetryInterceptor(_dio));
   }
 
   final String baseUrl;
@@ -133,6 +134,13 @@ class _AppCheckInterceptor extends Interceptor {
 }
 
 class _RetryInterceptor extends Interceptor {
+  _RetryInterceptor(this._dio);
+
+  /// Reference to the parent Dio so the retry inherits its configured
+  /// httpClientAdapter (in particular, the pinning adapter in prod builds).
+  /// A `Dio()` constructed fresh here would bypass certificate pinning.
+  final Dio _dio;
+
   static const _maxRetries = 1;
 
   @override
@@ -149,7 +157,7 @@ class _RetryInterceptor extends Interceptor {
     if (isIdempotent && isTransient && attempt < _maxRetries) {
       err.requestOptions.extra = {...extra, '_retry': attempt + 1};
       try {
-        final response = await Dio().fetch<dynamic>(err.requestOptions);
+        final response = await _dio.fetch<dynamic>(err.requestOptions);
         return handler.resolve(response);
       } catch (_) {/* fall through */}
     }

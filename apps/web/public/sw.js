@@ -1,7 +1,10 @@
 /* WeatherlyX service worker — stale-while-revalidate for API + offline shell. */
 /* eslint-disable no-restricted-globals */
 
-const VERSION = 'v1';
+// v2: bumped to evict cache entries created before the cache-poisoning
+// guards (sw.js commit 898e5f2). Existing installs may have /v1/places/search
+// query strings persisted — the activate handler will drop the old caches.
+const VERSION = 'v2';
 const SHELL_CACHE = `wxlyx-shell-${VERSION}`;
 const API_CACHE = `wxlyx-api-${VERSION}`;
 const SHELL_URLS = [
