@@ -36,6 +36,8 @@ export { DailyForecast, type DailyForecastProps } from './components/DailyForeca
 export { WeatherIcon } from './components/WeatherIcon';
 export { AnimatedBackground } from './components/AnimatedBackground';
 export { TempDisplay, type TempDisplayProps } from './components/TempDisplay';
+export { SunArc, type SunArcProps } from './components/SunArc';
+export { AirQualityCard, type AirQualityCardProps } from './components/AirQualityCard';
 export {
   useWeatherTheme,
   conditionFromCode,

@@ -1,6 +1,12 @@
 'use client';
 
-import { Plus, Trash2, AlertTriangle, CloudRain, Wind, Snowflake } from 'lucide-react';
+import {
+  Button, EmptyState, MotionDiv, SectionHeader, Surface, useToast,
+} from '@weatherlyx/ui';
+import {
+  Plus, Trash2, AlertTriangle, CloudRain, Wind, Snowflake, MapPin,
+  Compass,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -29,11 +35,19 @@ interface TripRiskScore {
   reasons: string[];
 }
 
-const RISK_COLORS: Record<TripRiskScore['riskBand'], string> = {
-  low:      'bg-success/20 text-success border-success/40',
-  moderate: 'bg-warning/20 text-warning border-warning/40',
-  high:     'bg-danger/20  text-danger  border-danger/40',
-  extreme:  'bg-danger/40  text-white   border-danger',
+/**
+ * Map each risk band to a Surface-friendly tone + halo colour.  The halo
+ * pulls from --weather-glow so even risk results adopt the live theme.
+ */
+const BAND_STYLES: Record<TripRiskScore['riskBand'], {
+  pill: string;     // pill class for the score chip
+  halo: string;     // tw class for the soft glow halo overlay
+  ring: string;     // tw class for the leading icon ring
+}> = {
+  low:      { pill: 'bg-success/15 text-success border-success/30', halo: 'bg-success/30', ring: 'bg-success/15 text-success' },
+  moderate: { pill: 'bg-warning/15 text-warning border-warning/30', halo: 'bg-warning/30', ring: 'bg-warning/15 text-warning' },
+  high:     { pill: 'bg-danger/15 text-danger border-danger/30',    halo: 'bg-danger/30',  ring: 'bg-danger/15 text-danger' },
+  extreme:  { pill: 'bg-danger/30 text-white border-danger/60',     halo: 'bg-danger/40',  ring: 'bg-danger/30 text-white' },
 };
 
 function emptyLeg(): Leg {
@@ -48,11 +62,26 @@ function emptyLeg(): Leg {
   };
 }
 
+/**
+ * TripPlannerClient — premium feature: score the weather risk of a multi-leg
+ * journey.  The user adds 1..N legs, hits "Score", and the backend returns a
+ * risk score per leg with reason chips (thunder, sleet, gust > 50 km/h, etc.).
+ *
+ * UI principles:
+ *   - Each leg is a Surface tier-2 card with a Compass icon in a primary halo
+ *   - Inputs use the new pill-style focus ring via the global input theme
+ *     plus Surface tier-1 wrappers for label clarity
+ *   - Submit + Add Leg use the Button primitive
+ *   - Score results render as Surface cards with band-tinted glow halos
+ *   - Auth/Premium gating shown via EmptyState
+ *   - Toasts surface request success / failure
+ */
 export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
   const t = useTranslations();
+  const toast = useToast();
   const [legs, setLegs] = useState<Leg[]>([emptyLeg()]);
   const [scores, setScores] = useState<TripRiskScore[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [gateState, setGateState] = useState<'auth' | 'premium' | null>(null);
   const [busy, setBusy] = useState(false);
 
   const update = (i: number, patch: Partial<Leg>) =>
@@ -61,7 +90,7 @@ export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError(null);
+    setGateState(null);
     setScores(null);
     try {
       const payload = {
@@ -79,151 +108,231 @@ export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (res.status === 401) {
-        setError(t.has('trip.errorAuth') ? t('trip.errorAuth') : 'Sign in to use the trip planner.');
-        return;
-      }
-      if (res.status === 402) {
-        setError(t.has('trip.errorPremium') ? t('trip.errorPremium') : 'Upgrade to premium to plan trips.');
-        return;
-      }
+      if (res.status === 401) { setGateState('auth'); return; }
+      if (res.status === 402) { setGateState('premium'); return; }
       if (!res.ok) {
-        setError(`${res.status} ${res.statusText}`);
+        toast.push({ tone: 'danger', title: 'Request failed', description: `${res.status} ${res.statusText}` });
         return;
       }
       const data = (await res.json()) as { legs: TripRiskScore[] };
       setScores(data.legs);
+      toast.push({
+        tone: 'success',
+        title: 'Risk scored',
+        description: `${data.legs.length} ${data.legs.length === 1 ? 'leg' : 'legs'} analysed.`,
+      });
     } catch (err) {
-      setError((err as Error).message);
+      toast.push({ tone: 'danger', title: 'Request failed', description: (err as Error).message });
     } finally {
       setBusy(false);
     }
   }
 
+  if (gateState) {
+    return (
+      <EmptyState
+        icon={<AlertTriangle className="h-7 w-7" strokeWidth={1.5} aria-hidden />}
+        tone={gateState === 'auth' ? 'warning' : 'weather'}
+        title={
+          gateState === 'auth'
+            ? (t.has('trip.errorAuth') ? t('trip.errorAuth') : 'Sign in to use the trip planner.')
+            : (t.has('trip.errorPremium') ? t('trip.errorPremium') : 'Upgrade to premium to plan trips.')
+        }
+        description={
+          gateState === 'auth'
+            ? 'Your route stays on this device until you save it.'
+            : 'Get 40-year historical data, advanced radar, and the AI trip planner.'
+        }
+        action={
+          <Button variant="weather" onClick={() => setGateState(null)}>
+            Go back
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <form onSubmit={onSubmit} className="space-y-4">
+        <SectionHeader
+          eyebrow={`${legs.length} ${legs.length === 1 ? 'leg' : 'legs'}`}
+          title="Plan your route"
+        />
         <ol className="space-y-3">
           {legs.map((l, i) => (
-            <li key={i} className="rounded-2xl border border-white/10 bg-card/40 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs uppercase tracking-wide opacity-60">
-                  {t.has('trip.legN') ? t('trip.legN', { n: i + 1 }) : `Leg ${i + 1}`}
-                </span>
-                {legs.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setLegs((prev) => prev.filter((_, idx) => idx !== i))}
-                    aria-label={t.has('trip.removeLeg') ? t('trip.removeLeg') : 'Remove leg'}
-                    className="rounded-full p-1 opacity-60 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden />
-                  </button>
-                ) : null}
-              </div>
-              <Field label={t.has('trip.legName') ? t('trip.legName') : 'Name'}>
-                <input
-                  value={l.name}
-                  onChange={(e) => update(i, { name: e.target.value })}
-                  placeholder="Berlin → Munich"
-                  className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            <MotionDiv
+              key={i}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, delay: 0.04 * i, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Surface tier="2" radius="2xl" className="relative overflow-hidden p-5">
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -right-12 -top-12 h-24 w-24 rounded-full bg-weather/20 blur-3xl"
                 />
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={t.has('trip.fromLat') ? t('trip.fromLat') : 'From lat'}>
-                  <NumberInput value={l.fromLat} onChange={(v) => update(i, { fromLat: v })} step="any" />
-                </Field>
-                <Field label={t.has('trip.fromLon') ? t('trip.fromLon') : 'From lon'}>
-                  <NumberInput value={l.fromLon} onChange={(v) => update(i, { fromLon: v })} step="any" />
-                </Field>
-                <Field label={t.has('trip.toLat') ? t('trip.toLat') : 'To lat'}>
-                  <NumberInput value={l.toLat} onChange={(v) => update(i, { toLat: v })} step="any" />
-                </Field>
-                <Field label={t.has('trip.toLon') ? t('trip.toLon') : 'To lon'}>
-                  <NumberInput value={l.toLon} onChange={(v) => update(i, { toLon: v })} step="any" />
-                </Field>
-                <Field label={t.has('trip.departAt') ? t('trip.departAt') : 'Depart at'}>
-                  <input
-                    type="datetime-local"
-                    value={l.departAt}
-                    onChange={(e) => update(i, { departAt: e.target.value })}
-                    className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  />
-                </Field>
-                <Field label={t.has('trip.duration') ? t('trip.duration') : 'Duration (min)'}>
-                  <NumberInput value={l.durationMinutes} onChange={(v) => update(i, { durationMinutes: v })} />
-                </Field>
-              </div>
-            </li>
+                <div className="relative">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-9 w-9 place-items-center rounded-full bg-weather/15 text-weather">
+                        <Compass className="h-4 w-4" aria-hidden />
+                      </span>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-fg">
+                        {t.has('trip.legN') ? t('trip.legN', { n: i + 1 }) : `Leg ${i + 1}`}
+                      </span>
+                    </div>
+                    {legs.length > 1 && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        type="button"
+                        onClick={() =>
+                          setLegs((prev) => prev.filter((_, idx) => idx !== i))
+                        }
+                        aria-label={t.has('trip.removeLeg') ? t('trip.removeLeg') : 'Remove leg'}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                      </Button>
+                    )}
+                  </div>
+                  <Field label={t.has('trip.legName') ? t('trip.legName') : 'Name'}>
+                    <input
+                      value={l.name}
+                      onChange={(e) => update(i, { name: e.target.value })}
+                      placeholder="Berlin → Munich"
+                    />
+                  </Field>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <Field label={t.has('trip.fromLat') ? t('trip.fromLat') : 'From lat'} icon={<MapPin />}>
+                      <NumberInput value={l.fromLat} onChange={(v) => update(i, { fromLat: v })} step="any" />
+                    </Field>
+                    <Field label={t.has('trip.fromLon') ? t('trip.fromLon') : 'From lon'} icon={<MapPin />}>
+                      <NumberInput value={l.fromLon} onChange={(v) => update(i, { fromLon: v })} step="any" />
+                    </Field>
+                    <Field label={t.has('trip.toLat') ? t('trip.toLat') : 'To lat'} icon={<MapPin />}>
+                      <NumberInput value={l.toLat} onChange={(v) => update(i, { toLat: v })} step="any" />
+                    </Field>
+                    <Field label={t.has('trip.toLon') ? t('trip.toLon') : 'To lon'} icon={<MapPin />}>
+                      <NumberInput value={l.toLon} onChange={(v) => update(i, { toLon: v })} step="any" />
+                    </Field>
+                    <Field label={t.has('trip.departAt') ? t('trip.departAt') : 'Depart at'}>
+                      <input
+                        type="datetime-local"
+                        value={l.departAt}
+                        onChange={(e) => update(i, { departAt: e.target.value })}
+                      />
+                    </Field>
+                    <Field label={t.has('trip.duration') ? t('trip.duration') : 'Duration (min)'}>
+                      <NumberInput value={l.durationMinutes} onChange={(v) => update(i, { durationMinutes: v })} />
+                    </Field>
+                  </div>
+                </div>
+              </Surface>
+            </MotionDiv>
           ))}
         </ol>
 
-        <div className="flex items-center justify-between gap-3">
-          <button
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button
+            variant="secondary"
             type="button"
+            leftIcon={<Plus className="h-4 w-4" aria-hidden />}
             onClick={() => setLegs((prev) => [...prev, emptyLeg()])}
-            className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <Plus className="h-4 w-4" aria-hidden /> {t.has('trip.addLeg') ? t('trip.addLeg') : 'Add leg'}
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-fg hover:opacity-90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-          >
+            {t.has('trip.addLeg') ? t('trip.addLeg') : 'Add leg'}
+          </Button>
+          <Button variant="weather" type="submit" loading={busy}>
             {busy
               ? t.has('trip.scoring') ? t('trip.scoring') : 'Scoring…'
               : t.has('trip.score') ? t('trip.score') : 'Score risk'}
-          </button>
+          </Button>
         </div>
       </form>
 
-      {error ? (
-        <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-          {error}
-        </div>
-      ) : null}
-
-      {scores ? (
+      {scores && (
         <section className="space-y-3" aria-label={t.has('trip.results') ? t('trip.results') : 'Results'}>
-          {scores.map((s, i) => (
-            <article key={i} className={`rounded-2xl border p-4 ${RISK_COLORS[s.riskBand]}`}>
-              <header className="flex items-center justify-between mb-2">
-                <h2 className="font-medium">{s.name}</h2>
-                <span className="text-xs uppercase tracking-wide opacity-80">
-                  {t.has(`trip.band.${s.riskBand}`) ? t(`trip.band.${s.riskBand}`) : s.riskBand} · {s.riskScore}/100
-                </span>
-              </header>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                <span className="opacity-70">{t.has('trip.midpoint') ? t('trip.midpoint') : 'Midpoint'}</span>
-                <span>{Math.round(s.midpointWeather.temperature)}°  ·  {s.midpointWeather.condition}</span>
-                <span className="opacity-70">{t.has('trip.departAt') ? t('trip.departAt') : 'Depart'}</span>
-                <span>{new Date(s.departAt).toLocaleString()}</span>
-                <span className="opacity-70">{t.has('trip.arriveAt') ? t('trip.arriveAt') : 'Arrive'}</span>
-                <span>{new Date(s.arriveAt).toLocaleString()}</span>
-              </div>
-              {s.reasons.length > 0 ? (
-                <ul className="mt-3 flex flex-wrap gap-2 text-xs">
-                  {s.reasons.map((r) => (
-                    <li key={r} className="inline-flex items-center gap-1 rounded-full border border-current/20 bg-current/5 px-2 py-0.5">
-                      <ReasonIcon reason={r} /> {r}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </article>
-          ))}
+          <SectionHeader
+            eyebrow="Results"
+            title={`${scores.length} ${scores.length === 1 ? 'leg' : 'legs'} scored`}
+          />
+          {scores.map((s, i) => {
+            const style = BAND_STYLES[s.riskBand];
+            return (
+              <MotionDiv
+                key={i}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.34, delay: 0.05 * i, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Surface tier="2" radius="2xl" className="relative overflow-hidden p-5">
+                  <div
+                    aria-hidden
+                    className={`pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full ${style.halo} blur-3xl`}
+                  />
+                  <div className="relative">
+                    <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${style.ring}`}>
+                          <Compass className="h-4 w-4" aria-hidden />
+                        </span>
+                        <h3 className="font-display text-fluid-base font-semibold truncate">{s.name}</h3>
+                      </div>
+                      <span className={`shrink-0 rounded-pill border px-3 py-1 text-fluid-xs font-semibold tabular-nums ${style.pill}`}>
+                        {t.has(`trip.band.${s.riskBand}`) ? t(`trip.band.${s.riskBand}`) : s.riskBand}
+                        {' · '}
+                        {s.riskScore}/100
+                      </span>
+                    </header>
+                    <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-fluid-sm">
+                      <span className="text-muted-fg">{t.has('trip.midpoint') ? t('trip.midpoint') : 'Midpoint'}</span>
+                      <span className="tabular-nums">
+                        {Math.round(s.midpointWeather.temperature)}° · {s.midpointWeather.condition}
+                      </span>
+                      <span className="text-muted-fg">{t.has('trip.departAt') ? t('trip.departAt') : 'Depart'}</span>
+                      <span className="tabular-nums">{new Date(s.departAt).toLocaleString()}</span>
+                      <span className="text-muted-fg">{t.has('trip.arriveAt') ? t('trip.arriveAt') : 'Arrive'}</span>
+                      <span className="tabular-nums">{new Date(s.arriveAt).toLocaleString()}</span>
+                    </div>
+                    {s.reasons.length > 0 && (
+                      <ul className="mt-4 flex flex-wrap gap-2">
+                        {s.reasons.map((r) => (
+                          <li
+                            key={r}
+                            className={`inline-flex items-center gap-1 rounded-pill border px-2 py-0.5 text-[11px] font-medium ${style.pill}`}
+                          >
+                            <ReasonIcon reason={r} /> {r}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </Surface>
+              </MotionDiv>
+            );
+          })}
         </section>
-      ) : null}
+      )}
     </div>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, icon, children }: { label: string; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <label className="block text-xs space-y-1">
-      <span className="opacity-70">{label}</span>
-      {children}
+    <label className="block">
+      <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-fg mb-1.5">
+        {label}
+      </span>
+      <div className="relative">
+        {icon && (
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-fg">
+            <span className="grid h-4 w-4 place-items-center">{icon}</span>
+          </span>
+        )}
+        <div className={`[&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-white/10 [&_input]:bg-surface-1/60 [&_input]:${icon ? 'pl-9' : 'pl-3'} [&_input]:pr-3 [&_input]:py-2 [&_input]:text-fluid-sm [&_input]:outline-none [&_input]:transition-colors [&_input]:duration-swift [&_input]:focus:border-weather/50 [&_input]:focus:shadow-glow-sm`}>
+          {children}
+        </div>
+      </div>
     </label>
   );
 }
@@ -236,7 +345,6 @@ function NumberInput({ value, onChange, step }: { value: string; onChange: (v: s
       onChange={(e) => onChange(e.target.value)}
       step={step ?? '1'}
       inputMode="decimal"
-      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     />
   );
 }
