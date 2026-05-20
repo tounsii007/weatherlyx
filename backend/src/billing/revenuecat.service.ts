@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 
@@ -23,11 +23,24 @@ export class RevenueCatService {
 
   verify(authHeader: string | undefined): void {
     if (!this.secret) throw new UnauthorizedException('revenuecat not configured');
-    const expected = `Bearer ${this.secret}`;
     if (!authHeader) throw new UnauthorizedException('missing auth');
-    const a = Buffer.from(authHeader);
-    const b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    const expected = `Bearer ${this.secret}`;
+
+    // Constant-time compare with the length-leak removed.
+    //
+    // The previous version short-circuited on `a.length !== b.length` before
+    // calling timingSafeEqual. That branch leaks the secret's length to an
+    // attacker via timing: by sending varying-length Authorization headers
+    // and measuring response latency they can binary-search the byte length
+    // of `expected` (= `"Bearer ".length + secret.length`).
+    //
+    // Hashing both sides to a fixed-size SHA-256 digest first eliminates the
+    // length leak — both buffers are always 32 bytes regardless of input,
+    // and timingSafeEqual on 32 bytes is constant-time. The header still has
+    // to match exactly because SHA-256 is collision-resistant.
+    const a = createHash('sha256').update(authHeader).digest();
+    const b = createHash('sha256').update(expected).digest();
+    if (!timingSafeEqual(a, b)) {
       throw new UnauthorizedException('bad auth');
     }
   }

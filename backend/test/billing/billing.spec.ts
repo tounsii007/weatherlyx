@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { createHmac } from 'node:crypto';
 
 import { BillingService } from '../../src/billing/billing.service.js';
+import { RevenueCatService } from '../../src/billing/revenuecat.service.js';
 
 /**
  * The Stripe webhook signature scheme is a single HMAC over `${ts}.${body}`.
@@ -163,5 +164,60 @@ describe('BillingService.handle', () => {
     } as any)).rejects.toThrow('db down');
     // Claim was rolled back so the next delivery is not treated as a duplicate.
     expect(processed.has('evt_retry')).toBe(false);
+  });
+});
+
+describe('RevenueCatService.verify', () => {
+  const secret = 'rc_secret_abc123';
+  const dbStub = { query: () => (() => Promise.resolve([])) as any } as any;
+
+  beforeEach(() => {
+    process.env['REVENUECAT_WEBHOOK_SECRET'] = secret;
+  });
+
+  it('accepts the correct Bearer header', () => {
+    const svc = new RevenueCatService(dbStub);
+    expect(() => svc.verify(`Bearer ${secret}`)).not.toThrow();
+  });
+
+  it('rejects a missing Authorization header', () => {
+    const svc = new RevenueCatService(dbStub);
+    expect(() => svc.verify(undefined)).toThrow(/missing auth/);
+  });
+
+  it('rejects a wrong secret of the same length', () => {
+    const svc = new RevenueCatService(dbStub);
+    const sameLengthWrong = 'rc_secret_xyz999';
+    expect(sameLengthWrong.length).toBe(secret.length);
+    expect(() => svc.verify(`Bearer ${sameLengthWrong}`)).toThrow(/bad auth/);
+  });
+
+  it('rejects a shorter wrong secret (length-leak regression)', () => {
+    // The previous implementation short-circuited on length mismatch before
+    // calling timingSafeEqual, which let an attacker probe the expected
+    // length via response-time differences. The hash-first implementation
+    // takes the same code path for any input length, so this case should
+    // still throw `bad auth` (not `missing auth` or a length-prefix error).
+    const svc = new RevenueCatService(dbStub);
+    expect(() => svc.verify('Bearer short')).toThrow(/bad auth/);
+  });
+
+  it('rejects a longer wrong secret', () => {
+    const svc = new RevenueCatService(dbStub);
+    expect(() => svc.verify(`Bearer ${secret}-tail`)).toThrow(/bad auth/);
+  });
+
+  it('rejects when the webhook secret is not configured', () => {
+    delete process.env['REVENUECAT_WEBHOOK_SECRET'];
+    // The service captured `secret` in its constructor at the previous
+    // beforeEach, so we instantiate AFTER the env delete to mirror what a
+    // misconfigured deploy looks like.
+    const svc = new RevenueCatService(dbStub);
+    expect(() => svc.verify(`Bearer ${secret}`)).toThrow(/not configured/);
+  });
+
+  it('rejects a header that lacks the `Bearer ` prefix even if the rest matches', () => {
+    const svc = new RevenueCatService(dbStub);
+    expect(() => svc.verify(secret)).toThrow(/bad auth/);
   });
 });
