@@ -38,7 +38,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   // 1. API: stale-while-revalidate
+  //    Guard against paths that must never be cached:
+  //      • /stream  — SSE connections (EventSource); the SW buffers the body
+  //                   which breaks the streaming contract entirely.
+  //      • /me/*    — user-specific data; must revalidate after auth changes.
+  //      • /places/search?q=…
+  //                 — user-typed search queries are PII; never persist them
+  //                   in the API cache, which survives logout.
   if (/\/v1\/(weather|places|airquality|alerts)/.test(url.pathname)) {
+    if (url.pathname.endsWith('/stream')) return;
+    if (url.pathname.includes('/me/')) return;
+    if (url.pathname.includes('/places/search') && url.search) return;
     event.respondWith(swr(req, API_CACHE));
     return;
   }

@@ -22,20 +22,44 @@ const intl = createIntlMiddleware({
  *      without prompting for browser geolocation.
  */
 export default function middleware(req: NextRequest): NextResponse {
-  const res = intl(req) ?? NextResponse.next();
-
-  // ---- 1. CSP nonce ----
   const nonce = generateNonce();
+  const geo = readEdgeGeo(req);
+
+  // ---- Build the modified request-header set ----
+  // `headers()` from 'next/headers' inside server components reads the
+  // *request* headers that the Edge Runtime forwards to the app origin — NOT
+  // the response headers set by middleware.  We therefore clone req.headers,
+  // add our nonce + geo keys, and pass them through NextResponse.next() so
+  // every RSC can call `(await headers()).get('x-weatherlyx-nonce')` etc.
+  const reqHeaders = new Headers(req.headers);
+  reqHeaders.set('x-weatherlyx-nonce', nonce);
+  if (geo.country)  reqHeaders.set('x-weatherlyx-geo-country', geo.country);
+  if (geo.lat)      reqHeaders.set('x-weatherlyx-geo-lat', geo.lat);
+  if (geo.lon)      reqHeaders.set('x-weatherlyx-geo-lon', geo.lon);
+  if (geo.timezone) reqHeaders.set('x-weatherlyx-tz', geo.timezone);
+
+  // ---- Run the intl middleware first (may produce a locale redirect) ----
+  const intlRes = intl(req);
+
+  let res: NextResponse;
+  if (intlRes && intlRes.status >= 300 && intlRes.status < 400) {
+    // Locale redirect — intl already set the correct Location; propagate it
+    // with security headers. Request-header forwarding is a no-op on redirects.
+    res = intlRes;
+  } else {
+    // Pass-through — use NextResponse.next({ request }) so Next.js forwards
+    // our modified headers to server components at the origin.
+    res = NextResponse.next({ request: { headers: reqHeaders } });
+    // Preserve any headers intl set (e.g. the locale-preference cookie).
+    if (intlRes) {
+      intlRes.headers.forEach((value, key) => res.headers.set(key, value));
+    }
+  }
+
+  // ---- Also surface nonce on the response (useful for debugging / proxies) ----
   res.headers.set('x-weatherlyx-nonce', nonce);
 
-  // ---- 2. Edge geolocation pass-through ----
-  const geo = readEdgeGeo(req);
-  if (geo.country) res.headers.set('x-weatherlyx-geo-country', geo.country);
-  if (geo.lat)     res.headers.set('x-weatherlyx-geo-lat', geo.lat);
-  if (geo.lon)     res.headers.set('x-weatherlyx-geo-lon', geo.lon);
-  if (geo.timezone) res.headers.set('x-weatherlyx-tz', geo.timezone);
-
-  // ---- 3. Strict CSP (production) / dev-friendly fallback ----
+  // ---- Strict CSP (production) / dev-friendly fallback ----
   const isDev = process.env.NODE_ENV !== 'production';
   const csp = buildCsp({ nonce, dev: isDev });
   res.headers.set('Content-Security-Policy', csp);
@@ -73,8 +97,11 @@ function buildCsp({ nonce, dev }: { nonce: string; dev: boolean }) {
     "base-uri 'self'",
     "form-action 'self'",
     // Trusted Types — block any DOM XSS sink not routed through a named policy.
+    // Note: 'default' is intentionally omitted — allowing it would let any
+    // call-site that doesn't pick a named policy silently fall through the
+    // catch-all, defeating the point of Trusted Types enforcement.
     `require-trusted-types-for 'script'`,
-    `trusted-types nextjs#bundler default`,
+    `trusted-types nextjs#bundler`,
   ].join('; ');
 }
 
