@@ -2,36 +2,198 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------------------------------------------------------------------------
+   Design tokens — HSL triplets so Tailwind can compose them with alpha via
+   `hsl(var(--…) / 0.5)`.  See packages/config/tailwind/tokens.js for the
+   colour names exposed to Tailwind.
+   ------------------------------------------------------------------------- */
 @layer base {
   :root {
-    --bg: 222 47% 6%;
-    --fg: 210 40% 98%;
-    --muted: 215 16% 25%;
-    --muted-fg: 215 20% 65%;
-    --card: 222 35% 12%;
-    --card-fg: 210 40% 98%;
-    --border: 215 22% 20%;
-    --primary: 210 100% 60%;
-    --primary-fg: 222 47% 6%;
-    --accent: 199 89% 60%;
-    --danger: 0 72% 60%;
-    --warning: 38 95% 58%;
-    --success: 142 70% 45%;
+    /* Base palette (dark by default — most weather apps feel premium in dark) */
+    --bg:           222 47% 6%;
+    --fg:           210 40% 98%;
+    --muted:        215 16% 25%;
+    --muted-fg:     215 20% 65%;
+    --card:         222 35% 12%;
+    --card-fg:      210 40% 98%;
+    --border:       215 22% 20%;
+
+    /* Elevation tiers — translucent overlays on `--bg` */
+    --surface-1:    222 35% 14%;
+    --surface-2:    222 30% 18%;
+    --surface-3:    222 28% 22%;
+    --surface-4:    222 25% 28%;
+
+    /* Brand + semantic */
+    --primary:      210 100% 60%;
+    --primary-fg:   222 47% 6%;
+    --accent:       199 89% 60%;
+    --info:         200 92% 60%;
+    --danger:       0   72% 60%;
+    --warning:      38  95% 58%;
+    --success:      142 70% 45%;
+
+    /* Focus ring — distinct from primary so :focus-visible always pops */
+    --ring:         210 100% 70%;
+
+    /* Weather accent — JS overrides per current conditions.  Defaults to a
+       neutral cool tint so SSR / no-JS users still get a coherent palette. */
+    --weather-accent: 210 100% 65%;
+    --weather-glow:   210 100% 60%;
   }
+
   .light {
-    --bg: 210 40% 98%;
-    --fg: 222 47% 11%;
-    --muted: 210 16% 90%;
-    --muted-fg: 215 16% 45%;
-    --card: 0 0% 100%;
-    --card-fg: 222 47% 11%;
-    --border: 215 16% 84%;
+    --bg:           210 40% 98%;
+    --fg:           222 47% 11%;
+    --muted:        210 16% 90%;
+    --muted-fg:     215 16% 45%;
+    --card:         0   0%  100%;
+    --card-fg:      222 47% 11%;
+    --border:       215 16% 84%;
+
+    --surface-1:    210 30% 96%;
+    --surface-2:    210 26% 93%;
+    --surface-3:    210 22% 88%;
+    --surface-4:    210 18% 82%;
+
+    --ring:         210 100% 50%;
   }
-  html, body { background: hsl(var(--bg)); color: hsl(var(--fg)); }
-  body { font-feature-settings: "ss01", "cv05", "cv10"; }
+
+  /* Improve text rendering across platforms */
+  html, body {
+    background: hsl(var(--bg));
+    color: hsl(var(--fg));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-feature-settings: "ss01", "cv05", "cv10", "tnum";
+  }
+
+  /* Native form controls inherit the theme background */
+  input, textarea, select, button { color: inherit; background: transparent; }
+
+  /* Branded selection */
+  ::selection {
+    background: hsl(var(--weather-accent) / 0.35);
+    color: hsl(var(--fg));
+  }
+
+  /* Branded focus ring — visible only on keyboard focus, never on mouse */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  /* Make headings honour the display font without per-component config */
+  h1, h2, h3, h4 {
+    font-family: var(--font-display), system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
 }
 
+/* ---------------------------------------------------------------------------
+   Utilities — small, composable classes that aren't worth a Tailwind plugin.
+   ------------------------------------------------------------------------- */
 @layer utilities {
+  /* Hide the scrollbar but keep scroll behaviour (used by horizontal strips) */
   .scrollbar-none::-webkit-scrollbar { display: none; }
   .scrollbar-none { scrollbar-width: none; }
+
+  /* Subtle, branded scrollbar — only on non-touch devices */
+  @media (hover: hover) {
+    .scrollbar-soft::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scrollbar-soft::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-soft::-webkit-scrollbar-thumb {
+      background: hsl(var(--muted-fg) / 0.25);
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    .scrollbar-soft::-webkit-scrollbar-thumb:hover {
+      background: hsl(var(--muted-fg) / 0.45);
+      background-clip: padding-box;
+    }
+  }
+
+  /* Glass panel — composable across cards, sheets, popovers */
+  .glass {
+    background: hsl(var(--card) / 0.55);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid hsl(0 0% 100% / 0.08);
+    box-shadow:
+      0 24px 60px -24px hsl(var(--fg) / 0.25),
+      inset 0 1px 0 0 hsl(0 0% 100% / 0.08);
+  }
+  .glass-heavy {
+    background: hsl(var(--card) / 0.75);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+  }
+
+  /* Tabular numbers for stats grids (forecast temps, percentages) */
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+
+  /* Mask helpers for fading edges on horizontal scroll strips */
+  .mask-fade-x {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  }
+  .mask-fade-b {
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+  }
+
+  /* Grain texture overlay — adds subtle film-grain depth to hero sections */
+  .grain {
+    position: relative;
+  }
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/></svg>");
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   View Transitions — Next.js navigation animations between routes.
+   Browsers without support fall back to instant navigation gracefully.
+   ------------------------------------------------------------------------- */
+@layer base {
+  @view-transition { navigation: auto; }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  ::view-transition-old(root) { animation-name: vt-fade-out; }
+  ::view-transition-new(root) { animation-name: vt-fade-in; }
+
+  @keyframes vt-fade-out {
+    to { opacity: 0; transform: translate3d(0, -4px, 0); }
+  }
+  @keyframes vt-fade-in {
+    from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion — collapse all decorative animations.  Critical UI feedback
+   (focus rings, hover) stays.
+   ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
