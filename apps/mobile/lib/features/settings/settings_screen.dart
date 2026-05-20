@@ -2,8 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/locale_controller.dart';
+import '../../core/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/primitives/section_header.dart';
+import '../../widgets/primitives/surface.dart';
 
+/// SettingsScreen — language picker (10 locales) + about card.
+///
+/// Each section is wrapped in a Surface tier-2 card; locale rows render
+/// as RadioListTile inside the language card.  Visual language matches
+/// the home + city dashboards.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -15,30 +23,90 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.navSettings)),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: Text(l.settingsLanguageTitle),
-            subtitle: Text(_languageDisplayName(locale.languageCode)),
-          ),
-          for (final code in supportedLocaleCodes)
-            RadioListTile<String>(
-              value: code,
-              // ignore: deprecated_member_use
-              groupValue: locale.languageCode,
-              title: Text(_languageDisplayName(code)),
-              // ignore: deprecated_member_use
-              onChanged: (v) async {
-                if (v != null) {
-                  await ref.read(localeControllerProvider.notifier).set(v);
-                }
-              },
+          // Language card
+          Surface(
+            tier: SurfaceTier.t2,
+            radius: WxTokens.radiusLg,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(title: l.settingsLanguageTitle),
+                for (final code in supportedLocaleCodes)
+                  RadioListTile<String>(
+                    value: code,
+                    // ignore: deprecated_member_use
+                    groupValue: locale.languageCode,
+                    title: Text(_languageDisplayName(code)),
+                    contentPadding: EdgeInsets.zero,
+                    visualDensity: const VisualDensity(vertical: -2),
+                    // ignore: deprecated_member_use
+                    onChanged: (v) async {
+                      if (v != null) {
+                        await ref
+                            .read(localeControllerProvider.notifier)
+                            .set(v);
+                      }
+                    },
+                  ),
+              ],
             ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(l.settingsAbout),
-            subtitle: Text(l.appTagline),
+          ),
+          const SizedBox(height: WxTokens.space4),
+
+          // About card
+          Surface(
+            tier: SurfaceTier.t2,
+            radius: WxTokens.radiusLg,
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .primary
+                        .withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.info_outline,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: WxTokens.space4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.settingsAbout,
+                        style: const TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l.appTagline,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.65),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

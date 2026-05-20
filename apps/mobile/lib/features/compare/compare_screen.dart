@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/tokens.dart';
+import '../../core/theme/weather_palette.dart';
 import '../../data/models/weather.dart';
 import '../../data/providers/favorites_provider.dart';
 import '../../data/providers/weather_provider.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/forecast_summary_card.dart';
+import '../../widgets/primitives/surface.dart';
 
-/// Side-by-side comparison of saved cities. Each tile is a `ForecastSummaryCard`,
-/// arranged in a responsive grid.
+/// CompareScreen — side-by-side weather for saved favourites.
 ///
-/// - Empty state: prompts to add at least two cities
-/// - Loading: shimmer placeholders
-/// - Each tile reads its own `weatherForPlaceProvider` so failures are isolated
+/// Visual updates:
+///   - Empty state in a Surface card with primary tinted compass icon
+///   - Tiles use the new Surface tier-2 with a per-tile weather-glow halo
+///   - Animated condition icon with weather-tinted drop shadow
+///   - Staggered tile reveal (60ms per index)
+///   - Dismissible swipe-to-remove kept; background uses palette danger tone
 class CompareScreen extends ConsumerWidget {
   const CompareScreen({super.key});
 
@@ -37,29 +42,62 @@ class CompareScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(l.errorsGeneric)),
         data: (favorites) {
-          if (favorites.length < 2) {
-            return Padding(
-              padding: const EdgeInsets.all(24),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.compare_arrows, size: 56, color: Colors.white24),
-                    const SizedBox(height: 16),
-                    Text(l.compareEmpty, textAlign: TextAlign.center),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: () => context.push('/search'),
-                      icon: const Icon(Icons.add),
-                      label: Text(l.compareAddCity),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
+          if (favorites.length < 2) return _EmptyState(l: l);
           return _CompareGrid(places: favorites);
         },
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.l});
+  final AppL l;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: Surface(
+          tier: SurfaceTier.t2,
+          radius: WxTokens.radiusLg,
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.compare_arrows,
+                  size: 30,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: WxTokens.space4),
+              Text(
+                l.compareEmpty,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: scheme.onSurface.withValues(alpha: 0.75),
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: WxTokens.space5),
+              FilledButton.icon(
+                onPressed: () => GoRouter.of(context).push('/search'),
+                icon: const Icon(Icons.add),
+                label: Text(l.compareAddCity),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -75,17 +113,25 @@ class _CompareGrid extends StatelessWidget {
       builder: (ctx, c) {
         final cols = c.maxWidth > 600 ? 3 : 2;
         return GridView.builder(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(WxTokens.space3),
           itemCount: places.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
+            mainAxisSpacing: WxTokens.space3,
+            crossAxisSpacing: WxTokens.space3,
             childAspectRatio: 0.95,
           ),
           itemBuilder: (ctx, i) {
             final p = places[i];
-            return _CompareTile(place: p);
+            return _CompareTile(place: p, index: i)
+                .animate(delay: (60 * i).ms)
+                .fadeIn(duration: 320.ms)
+                .scale(
+                  begin: const Offset(0.96, 0.96),
+                  end: const Offset(1, 1),
+                  duration: 320.ms,
+                  curve: WxTokens.curveStandard,
+                );
           },
         );
       },
@@ -94,8 +140,9 @@ class _CompareGrid extends StatelessWidget {
 }
 
 class _CompareTile extends ConsumerWidget {
-  const _CompareTile({required this.place});
+  const _CompareTile({required this.place, required this.index});
   final PlaceSuggestion place;
+  final int index;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -110,19 +157,167 @@ class _CompareTile extends ConsumerWidget {
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 16),
           decoration: BoxDecoration(
-            color: const Color(0x33EF4444),
-            borderRadius: BorderRadius.circular(16),
+            color: const Color(0xFFEF4444).withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(WxTokens.radiusMd),
           ),
           child: const Icon(Icons.delete, color: Color(0xFFFCA5A5)),
         ),
         onDismissed: (_) =>
             ref.read(favoritesProvider.notifier).remove(place.id),
-        child: ForecastSummaryCard(
-          weather: data,
-          onTap: () => GoRouter.of(context).push('/forecast/${place.id}'),
-        ),
+        child: _LoadedTile(weather: data, place: place),
       ),
     );
+  }
+}
+
+class _LoadedTile extends StatelessWidget {
+  const _LoadedTile({required this.weather, required this.place});
+  final WeatherResponse weather;
+  final PlaceSuggestion place;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = WeatherPalette.pair(weather.current.condition);
+    final today = weather.daily.isNotEmpty ? weather.daily.first : null;
+    final showRain = today?.precipitationProbability != null &&
+        today!.precipitationProbability! > 10;
+
+    return Surface(
+      tier: SurfaceTier.t2,
+      radius: WxTokens.radiusLg,
+      padding: const EdgeInsets.all(14),
+      onTap: () => GoRouter.of(context).push('/forecast/${place.id}'),
+      child: Stack(
+        children: [
+          // Per-tile weather-glow halo
+          Positioned(
+            right: -28,
+            top: -28,
+            child: Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: palette.glow.withValues(alpha: 0.25),
+                boxShadow: [
+                  BoxShadow(
+                    color: palette.glow.withValues(alpha: 0.4),
+                    blurRadius: 40,
+                    spreadRadius: 4,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                weather.place.name,
+                style: const TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                weather.place.country,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  fontSize: 11,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              const Spacer(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${weather.current.temperature.round()}°',
+                      style: TextStyle(
+                        fontFamily: 'Manrope',
+                        fontSize: 38,
+                        fontWeight: FontWeight.w300,
+                        letterSpacing: -1.5,
+                        height: 1,
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _iconFor(weather.current.condition),
+                    size: 30,
+                    color: palette.accent,
+                    shadows: [
+                      Shadow(
+                        color: palette.glow.withValues(alpha: 0.5),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (today != null)
+                Row(
+                  children: [
+                    Text(
+                      '${today.temperatureMin.round()}° · ${today.temperatureMax.round()}°',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (showRain) ...[
+                      const Spacer(),
+                      const Icon(
+                        Icons.water_drop_outlined,
+                        size: 11,
+                        color: Color(0xFF38BDF8),
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        '${today.precipitationProbability!.round()}%',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF38BDF8),
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _iconFor(String c) {
+    switch (c) {
+      case 'clear-day':           return Icons.wb_sunny_outlined;
+      case 'clear-night':         return Icons.nightlight_outlined;
+      case 'partly-cloudy-day':
+      case 'partly-cloudy-night': return Icons.wb_cloudy_outlined;
+      case 'cloudy':
+      case 'overcast':            return Icons.cloud_outlined;
+      case 'fog':
+      case 'haze':                return Icons.foggy;
+      case 'drizzle':
+      case 'rain':                return Icons.water_drop_outlined;
+      case 'heavy-rain':          return Icons.thunderstorm_outlined;
+      case 'snow':
+      case 'heavy-snow':
+      case 'sleet':               return Icons.ac_unit;
+      case 'thunderstorm':
+      case 'thunderstorm-rain':   return Icons.bolt_outlined;
+      default:                    return Icons.help_outline;
+    }
   }
 }
 
@@ -130,22 +325,34 @@ class _LoadingTile extends StatelessWidget {
   const _LoadingTile({required this.name, required this.country});
   final String name;
   final String country;
+
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        ),
+  Widget build(BuildContext context) => Surface(
+        tier: SurfaceTier.t2,
+        radius: WxTokens.radiusLg,
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
-            Text(country, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-            const SizedBox(height: 14),
+            Text(
+              name,
+              style: const TextStyle(
+                fontFamily: 'Manrope',
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+            ),
+            Text(
+              country,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.55),
+                fontSize: 11,
+              ),
+            ),
+            const Spacer(),
             const SizedBox(
-              height: 24, width: 24,
+              height: 22,
+              width: 22,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           ],
@@ -157,18 +364,30 @@ class _ErrorTile extends StatelessWidget {
   const _ErrorTile({required this.name, required this.country});
   final String name;
   final String country;
+
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: const Color(0x33EF4444),
-          borderRadius: BorderRadius.circular(16),
-        ),
+  Widget build(BuildContext context) => Surface(
+        tier: SurfaceTier.t2,
+        radius: WxTokens.radiusLg,
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
-            Text(country, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+            Text(
+              name,
+              style: const TextStyle(
+                fontFamily: 'Manrope',
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+            ),
+            Text(
+              country,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.55),
+                fontSize: 11,
+              ),
+            ),
             const Spacer(),
             const Icon(Icons.cloud_off, color: Color(0xFFFCA5A5)),
           ],
