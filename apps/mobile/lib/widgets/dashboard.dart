@@ -12,6 +12,7 @@ import 'hourly_chart.dart';
 import 'offline_banner.dart';
 import 'primitives/metric_card.dart';
 import 'primitives/section_header.dart';
+import 'sun_arc.dart';
 
 /// Dashboard — the shared layout used by both HomeScreen (geolocation-based)
 /// and ForecastScreen (placeId-based).
@@ -70,6 +71,25 @@ class Dashboard extends StatelessWidget {
 
         const SizedBox(height: WxTokens.space5),
 
+        // Sun arc — only render when both sunrise and sunset are present.
+        if (data.daily.isNotEmpty &&
+            data.daily.first.sunrise != null &&
+            data.daily.first.sunset != null) ...[
+          SectionHeader(
+            title: '${l.weatherSunrise} · ${l.weatherSunset}',
+          ),
+          SunArc(
+            sunrise: data.daily.first.sunrise!,
+            sunset: data.daily.first.sunset!,
+            sunriseLabel: l.weatherSunrise,
+            sunsetLabel: l.weatherSunset,
+            sunriseTime: _fmtClock(data.daily.first.sunrise!, locale: l),
+            sunsetTime: _fmtClock(data.daily.first.sunset!, locale: l),
+            currentCondition: current.condition,
+          ),
+          const SizedBox(height: WxTokens.space5),
+        ],
+
         SectionHeader(
           eyebrow: '${data.daily.length} days',
           title: l.forecastDaily(data.daily.length),
@@ -97,6 +117,15 @@ class Dashboard extends StatelessWidget {
             : list,
       ],
     );
+  }
+
+  /// Format a DateTime as HH:mm — caller-supplied locale would let us swap
+  /// to a 12h scheme; for now we use 24h since it's the cross-locale norm
+  /// for weather apps in continental EU which is our primary audience.
+  String _fmtClock(DateTime t, {required AppL locale}) {
+    final hh = t.hour.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
   }
 
   /// Translates a canonical weather condition code into the localised
