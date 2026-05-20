@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android Network Security Config — certificate pinning for the WeatherlyX API.
+
+  USAGE
+  -----
+  Copy to: android/app/src/main/res/xml/network_security_config.xml
+  Reference in AndroidManifest.xml:
+    <application android:networkSecurityConfig="@xml/network_security_config" ...>
+
+  ROTATION
+  --------
+  Overlap pins: add the new pin alongside the old one, ship a release, then
+  remove the old pin in the next release after the CA has rotated. The
+  `expiration` date should be a few weeks after the CA expires as a safety net.
+
+  FINGERPRINTS
+  ------------
+  Generate the SPKI SHA-256 fingerprint from the PEM file:
+
+    openssl x509 -in api_ca.pem -pubkey -noout \
+      | openssl pkey -pubin -outform DER \
+      | openssl dgst -sha256 -binary \
+      | base64
+
+  PLACEHOLDERS — replace before committing a production build:
+    PRIMARY_SPKI_SHA256   = base64 fingerprint of current CA public key
+    BACKUP_SPKI_SHA256    = base64 fingerprint of next/backup CA public key
+-->
+<network-security-config>
+  <!-- Production API -->
+  <domain-config cleartextTrafficPermitted="false">
+    <domain includeSubdomains="true">api.weatherlyx.app</domain>
+    <pin-set expiration="2027-01-01">
+      <!-- Primary CA SPKI fingerprint — replace with real value -->
+      <pin digest="SHA-256">PRIMARY_SPKI_SHA256=</pin>
+      <!-- Backup CA SPKI fingerprint — keep one rotation ahead -->
+      <pin digest="SHA-256">BACKUP_SPKI_SHA256=</pin>
+    </pin-set>
+  </domain-config>
+
+  <!-- Staging / dev — no pinning, OS trust store -->
+  <domain-config cleartextTrafficPermitted="false">
+    <domain includeSubdomains="true">api.staging.weatherlyx.app</domain>
+    <trust-anchors>
+      <certificates src="system"/>
+    </trust-anchors>
+  </domain-config>
+
+  <!-- Firebase, MapLibre, and other SDKs — OS trust store -->
+  <base-config cleartextTrafficPermitted="false">
+    <trust-anchors>
+      <certificates src="system"/>
+    </trust-anchors>
+  </base-config>
+
+  <!-- Debug builds only — allow cleartext for emulator (10.0.2.2) -->
+  <debug-overrides>
+    <trust-anchors>
+      <certificates src="system"/>
+      <certificates src="user"/>
+    </trust-anchors>
+  </debug-overrides>
+</network-security-config>

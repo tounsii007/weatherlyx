@@ -1,11 +1,18 @@
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/security/app_check_service.dart';
+import '../core/security/cert_pinning.dart';
 import 'models/weather.dart';
 
 /// Thin Dio-based client for the WeatherlyX backend. The repository sits on top
 /// of this and adds offline fallback / cache reads.
+///
+/// In production builds, Dio uses [CertPinning.adapter] — a custom
+/// [IOHttpClientAdapter] that pins TLS connections to the API CA certificate
+/// bundled at `assets/certs/api_ca.pem`. In dev builds the default OS trust
+/// store is used so local / staging servers with self-signed certs work.
 class WeatherlyApi {
   WeatherlyApi(this.baseUrl, {String? locale, AppCheckService? appCheck})
       : _appCheck = appCheck,
@@ -19,6 +26,10 @@ class WeatherlyApi {
             'x-client': 'weatherlyx-mobile/0.1',
           },
         ),) {
+    // Apply cert pinning adapter if available (prod only; null → default adapter).
+    final pinning = CertPinning.adapter;
+    if (pinning != null) _dio.httpClientAdapter = pinning;
+
     _dio.interceptors.add(_AppCheckInterceptor(_appCheck));
     _dio.interceptors.add(_RetryInterceptor());
   }

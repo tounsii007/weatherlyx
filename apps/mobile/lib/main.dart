@@ -9,6 +9,7 @@ import 'core/background/background_refresh.dart';
 import 'core/flavors/flavor.dart';
 import 'core/messaging/push_service.dart';
 import 'core/security/app_check_service.dart';
+import 'core/security/cert_pinning.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -24,6 +25,10 @@ Future<void> bootstrap(Flavor flavor) async {
 
   // 1) IANA timezone DB — needed for forecast hours rendered in the place's tz.
   tzdata.initializeTimeZones();
+
+  // 2a) Certificate pinning — loads the bundled CA cert and builds the Dio
+  //     adapter in prod; no-op in dev. Must run before any network call.
+  await CertPinning.initialize();
 
   // 2) Firebase. If options are still placeholder, init throws — we degrade silently
   //    so dev work doesn't require Firebase to be configured first.

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../data/api_client.dart';
+import '../security/cert_pinning.dart';
 import '../storage/weather_db.dart';
 
 /// Background-refresh plumbing.
@@ -80,6 +81,9 @@ void _dispatcher() {
         'WEATHERLY_API_URL',
         defaultValue: 'https://api.weatherlyx.app',
       );
+      // Background isolates start with a clean heap — cert pinning must be
+      // re-initialised here (it cannot be inherited from the main isolate).
+      await CertPinning.initialize();
       final api = WeatherlyApi(apiBase);
       final wx = await api.getWeather(placeId: placeId);
 
