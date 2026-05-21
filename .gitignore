@@ -44,3 +44,6 @@ apps/mobile/android/local.properties
 secrets/
 next-env.d.ts
 *.tsbuildinfo
+
+# Local-only Docker port remapping (host-specific)
+docker-compose.override.yml
