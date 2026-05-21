@@ -40,7 +40,7 @@ dependencies:
   maplibre_gl: ^0.20.0
 
   # location + permissions
-  geolocator: ^13.0.1
+  geolocator: ^14.0.2
   permission_handler: ^11.3.1
 
   # firebase + push + integrity
