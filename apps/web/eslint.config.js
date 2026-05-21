@@ -11,14 +11,17 @@ import { FlatCompat } from '@eslint/eslintrc';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import base from '@weatherlyx/config/eslint';
+import { baseNoImport } from '@weatherlyx/config/eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const compat = new FlatCompat({ baseDirectory: __dirname });
 
 export default [
-  ...base,
+  // baseNoImport omits the `plugins: { import }` declaration — next/core-web-vitals
+  // registers eslint-plugin-import itself (since 15.5+), and ESLint 9 errors on
+  // duplicate plugin keys in flat config.  See packages/config/eslint/index.js.
+  ...baseNoImport,
   ...compat.extends('next/core-web-vitals'),
   {
     plugins: { 'react-hooks': reactHooks },
