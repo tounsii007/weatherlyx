@@ -37,7 +37,7 @@ dependencies:
   cached_network_image: ^3.4.1
 
   # maps
-  maplibre_gl: ^0.20.0
+  maplibre_gl: ^0.26.1
 
   # location + permissions
   geolocator: ^13.0.1
