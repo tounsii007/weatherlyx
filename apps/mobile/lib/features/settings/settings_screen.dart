@@ -8,6 +8,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/primitives/section_header.dart';
 import '../../widgets/primitives/surface.dart';
 import '../../widgets/primitives/wx_segmented_control.dart';
+import '../../widgets/push_opt_in.dart';
 
 /// SettingsScreen — language picker (10 locales) + about card.
 ///
@@ -91,6 +92,22 @@ class SettingsScreen extends ConsumerWidget {
                       }
                     },
                   ),
+              ],
+            ),
+          ),
+          const SizedBox(height: WxTokens.space4),
+
+          // Notifications card
+          Surface(
+            tier: SurfaceTier.t2,
+            radius: WxTokens.radiusLg,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(title: l.settingsNotificationsTitle),
+                const SizedBox(height: WxTokens.space2),
+                const PushOptIn(),
               ],
             ),
           ),

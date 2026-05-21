@@ -39,7 +39,13 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    readPushState().then((s) => setState(s));
+    // readPushState can throw on hostile environments (insecure context,
+    // permissions API denied at the OS level).  Fall back to 'unsupported'
+    // so the card renders nothing instead of leaving the state at 'loading'
+    // forever or causing an unhandled promise rejection.
+    readPushState()
+      .then((s) => setState(s))
+      .catch(() => setState('unsupported'));
   }, []);
 
   if (state === 'loading' || state === 'unsupported') return null;

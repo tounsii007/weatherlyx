@@ -95,6 +95,34 @@ class PushService {
 
   /// Streams replacement tokens (FCM rotates them).
   Stream<String> tokenChanges() => FirebaseMessaging.instance.onTokenRefresh;
+
+  /// Current OS notification authorization status — used by the settings
+  /// UI to decide whether to show the Enable CTA, the "subscribed" line,
+  /// or the "blocked, go to OS settings" instructions.
+  Future<AuthorizationStatus> currentStatus() async {
+    try {
+      final s = await FirebaseMessaging.instance.getNotificationSettings();
+      return s.authorizationStatus;
+    } catch (_) {
+      return AuthorizationStatus.notDetermined;
+    }
+  }
+
+  /// Force a permission prompt.  Returns the resulting status.  Calling this
+  /// after a previous `denied` is a no-op on iOS (user must go to Settings);
+  /// on Android 13+ the OS may show the runtime permission dialog again.
+  Future<AuthorizationStatus> requestPermission() async {
+    try {
+      final s = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return s.authorizationStatus;
+    } catch (_) {
+      return AuthorizationStatus.notDetermined;
+    }
+  }
 }
 
 final pushServiceProvider = Provider<PushService>((ref) {
