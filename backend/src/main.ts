@@ -27,7 +27,10 @@ async function bootstrap() {
       requestIdHeader: 'x-request-id',
       requestIdLogLabel: 'req_id',
     }),
-    { bufferLogs: true },
+    // bodyParser: false stops Nest from registering its default
+    // application/json parser, which would clash with the raw-body parser we
+    // install below for Stripe-webhook HMAC verification.
+    { bufferLogs: true, bodyParser: false },
   );
 
   // Pino with a redact list so PII never lands in logs at INFO+.

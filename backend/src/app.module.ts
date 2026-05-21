@@ -23,7 +23,15 @@ import { WeatherModule } from './weather/weather.module.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, cache: true, expandVariables: true }),
+    // .env lives at the monorepo root, not inside backend/.  We try both so
+    // a per-package backend/.env (CI / docker) still wins, but the typical
+    // dev workflow (single `.env` at the root) is supported out of the box.
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      expandVariables: true,
+      envFilePath: ['.env', '../.env'],
+    }),
     ThrottlerModule.forRoot([
       { name: 'short',  ttl: 1_000,  limit: 5 },
       { name: 'medium', ttl: 10_000, limit: 30 },

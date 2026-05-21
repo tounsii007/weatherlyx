@@ -1,8 +1,9 @@
-import type {
-  CanActivate, ExecutionContext} from '@nestjs/common';
-import { Injectable, UnauthorizedException,
-} from '@nestjs/common';
-import type { Reflector } from '@nestjs/core';
+import type { CanActivate, ExecutionContext } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+// Reflector must be a value import, not a type-only import: NestJS DI reads
+// the runtime constructor metadata to resolve the injection, and a type-only
+// symbol is erased to `undefined` at runtime → "Nest can't resolve dependencies".
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 
 export const PUBLIC = Symbol('PUBLIC');

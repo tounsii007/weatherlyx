@@ -1,7 +1,8 @@
 import { Controller, Get, Inject, Optional } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { HealthCheckService } from '@nestjs/terminus';
-import { HealthCheck } from '@nestjs/terminus';
+// HealthCheckService must be a runtime value import — NestJS DI reads the
+// constructor's runtime metadata and a type-only import erases to undefined.
+import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
 
 import { RedisService } from '../cache/redis.service.js';
 import { PgService } from '../db/pg.service.js';
