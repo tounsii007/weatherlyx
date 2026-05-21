@@ -1,4 +1,4 @@
-import { unstable_setRequestLocale as setRequestLocale } from 'next-intl/server';
+import { setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { getEdgeGeo } from '@/app/_lib/nonce';

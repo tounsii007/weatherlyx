@@ -18,18 +18,23 @@ export const defaultLocale: SupportedLocale = 'en';
  * zone explicitly via `Intl.DateTimeFormat({ timeZone })` — this default is just the
  * fallback for top-level layouts and SSR errors.
  */
-export default getRequestConfig(async ({ locale }) => {
-  const negotiated = negotiateLocale(locale);
+export default getRequestConfig(async ({ requestLocale }) => {
+  // next-intl 4 changed the param from `locale` (auto-resolved from segment) to
+  // `requestLocale` (a Promise we must await + validate).  We still negotiate
+  // against the SUPPORTED_LOCALES list so a malformed prefix falls back to
+  // `defaultLocale` instead of crashing.
+  const raw = await requestLocale;
+  const negotiated = negotiateLocale(raw);
   const h = await headers();
   const timeZone =
     h.get('x-weatherlyx-tz') ||
     h.get('cf-timezone') ||
     'UTC';
 
-  // Note: don't re-set `locale` — next-intl already has it from the routing layer.
   // The shared `messages` map is a nested catalog; next-intl accepts nested
   // shapes, so we relax the type through `unknown` to satisfy strict-mode TS.
   return {
+    locale: negotiated,
     messages: messages[negotiated] as unknown as Record<string, string>,
     timeZone,
     now: new Date(),
