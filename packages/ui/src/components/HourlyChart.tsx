@@ -1,7 +1,7 @@
 'use client';
 
 import { fmtTemp, type HourlyPoint, type Units } from '@weatherlyx/shared';
-import { Droplets } from 'lucide-react';
+import { Droplets, Wind } from 'lucide-react';
 
 import { cn } from '../cn';
 
@@ -23,7 +23,9 @@ export interface HourlyChartProps {
  *   - time label ("14h" or "Now")
  *   - condition icon (small)
  *   - temperature (tabular-nums)
- *   - precip-probability chip when > 10%
+ *   - rain chip with probability + mm when significant
+ *   - wind chip when gust > 40 km/h
+ *   - humidity micro-bar at the bottom (0-100%)
  *
  * The SVG path is drawn in a single absolute-positioned layer with stroke +
  * fill (subtle gradient), so the temperature trend reads at a glance without
@@ -41,6 +43,19 @@ export function HourlyChart({ hours, units, locale, className, nowLabel = 'Now' 
     const y = H - ((h.temperature - min) / range) * H;
     return { x, y, t: h.temperature };
   });
+
+  // Day-boundary markers — let the user spot where today ends and tomorrow
+  // begins without counting cells. Each entry is the FIRST cell-index of a
+  // new day; the divider is drawn at the left edge of that cell.
+  const weekdayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  const dayBoundaries: Array<{ index: number; label: string }> = [];
+  for (let i = 1; i < hours.length; i++) {
+    const prev = new Date(hours[i - 1]!.time);
+    const curr = new Date(hours[i]!.time);
+    if (prev.toDateString() !== curr.toDateString()) {
+      dayBoundaries.push({ index: i, label: weekdayFmt.format(curr) });
+    }
+  }
 
   // Smooth cardinal-like path
   const path = points
@@ -86,6 +101,22 @@ export function HourlyChart({ hours, units, locale, className, nowLabel = 'Now' 
             />
           </svg>
 
+          {/* Day-boundary dividers — sit above the SVG layer so they cross
+              the temperature trend but stay below the hour cells. */}
+          {dayBoundaries.map((b) => (
+            <div
+              key={`day-${b.index}`}
+              className="pointer-events-none absolute top-0 bottom-0 flex flex-col items-start"
+              style={{ left: `${b.index * 64}px` }}
+              aria-hidden
+            >
+              <div className="h-full w-px bg-gradient-to-b from-transparent via-white/10 to-transparent" />
+              <span className="absolute -top-1 left-1 rounded-pill bg-surface-3/60 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-muted-fg backdrop-blur-glass-subtle">
+                {b.label}
+              </span>
+            </div>
+          ))}
+
           {/* Hour columns */}
           <div className="relative flex">
             {hours.map((h, i) => {
@@ -94,10 +125,20 @@ export function HourlyChart({ hours, units, locale, className, nowLabel = 'Now' 
                 i === 0 ? nowLabel
                   : new Intl.DateTimeFormat(locale, { hour: 'numeric' }).format(date);
               const showRain = h.precipitationProbability != null && h.precipitationProbability > 10;
+              const heavyGust = h.windGust != null && h.windGust >= 40;
+              // Compact rain chip text: "55%" or "55% · 2mm" when the volume
+              // is meaningful enough to call out vs. just a probability.
+              const rainText = (() => {
+                const p = h.precipitationProbability != null ? `${Math.round(h.precipitationProbability)}%` : '';
+                const mm = h.precipitationMm != null && h.precipitationMm >= 0.2
+                  ? ` · ${h.precipitationMm.toFixed(1)}mm`
+                  : '';
+                return `${p}${mm}`;
+              })();
               return (
                 <div
                   key={h.time}
-                  className="flex w-16 flex-col items-center px-1 pt-3 pb-4 text-center"
+                  className="relative flex w-16 flex-col items-center px-1 pt-3 pb-4 text-center"
                 >
                   <div className={cn(
                     'text-[11px] uppercase tracking-wider',
@@ -112,7 +153,24 @@ export function HourlyChart({ hours, units, locale, className, nowLabel = 'Now' 
                   {showRain && (
                     <div className="mt-1 inline-flex items-center gap-0.5 text-[10px] tabular-nums text-info">
                       <Droplets className="h-2.5 w-2.5" aria-hidden />
-                      {Math.round(h.precipitationProbability ?? 0)}%
+                      {rainText}
+                    </div>
+                  )}
+                  {heavyGust && (
+                    <div className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] tabular-nums text-warning">
+                      <Wind className="h-2.5 w-2.5" aria-hidden />
+                      {Math.round(h.windGust ?? 0)}
+                    </div>
+                  )}
+                  {/* Humidity micro-bar — anchors a sense of muggy vs. dry
+                      hours without taking layout space. */}
+                  {h.humidity != null && (
+                    <div className="absolute inset-x-2 bottom-1 h-px overflow-hidden rounded-pill bg-white/4">
+                      <div
+                        className="h-full bg-info/60"
+                        style={{ width: `${Math.max(0, Math.min(100, h.humidity))}%` }}
+                        aria-label={`Humidity ${Math.round(h.humidity)}%`}
+                      />
                     </div>
                   )}
                 </div>

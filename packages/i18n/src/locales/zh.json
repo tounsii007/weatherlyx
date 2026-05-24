@@ -15,7 +15,8 @@
     "placeholder": "搜索城市、乡镇或邮编",
     "empty": "无结果 — 试试其他拼写。",
     "useLocation": "使用我的位置",
-    "recent": "最近"
+    "recent": "最近",
+    "clearRecent": "清除"
   },
   "weather": {
     "feelsLike": "体感 {value}",
@@ -28,12 +29,45 @@
     "precipitation": "降水",
     "precipitationChance": "降水概率 {value}%",
     "dewpoint": "露点",
+    "dewPoint": "露点",
+    "dayLength": "日长",
     "cloudCover": "云量",
     "sunrise": "日出",
     "sunset": "日落",
     "airQuality": "空气质量",
     "pollen": "花粉",
-    "moonPhase": "月相"
+    "moonPhase": "月相",
+    "lastUpdated": "{value}前更新",
+    "justNow": "刚刚更新",
+    "pressureTrend": {
+      "rising": "上升",
+      "falling": "下降",
+      "steady": "平稳"
+    }
+  },
+  "airQuality": {
+    "eyebrow": "空气与花粉",
+    "title": "空气质量",
+    "category": {
+      "good": "良好",
+      "moderate": "中等",
+      "unhealthy-sg": "对敏感人群不健康",
+      "unhealthy": "不健康",
+      "very-unhealthy": "非常不健康",
+      "hazardous": "危险"
+    },
+    "pollen": {
+      "grass": "草",
+      "tree": "树",
+      "weed": "杂草",
+      "severity": {
+        "none": "无",
+        "low": "低",
+        "moderate": "中",
+        "high": "高",
+        "very-high": "极高"
+      }
+    }
   },
   "forecast": {
     "hourly": "未来数小时",
@@ -45,12 +79,22 @@
   "alerts": {
     "heading": "实时预警",
     "none": "暂无预警",
+    "dismiss": "关闭警报",
     "severity": {
       "minor": "轻微",
       "moderate": "中等",
       "severe": "严重",
       "extreme": "极端"
     }
+  },
+  "advisories": {
+    "heat": "极端高温",
+    "heat.hint": "多喝水，避免直射阳光。",
+    "cold": "极端寒冷",
+    "cold.hint": "遮盖暴露皮肤 — 有冻伤风险。",
+    "uv": "紫外线极强",
+    "uv.hint": "使用 SPF 30+ 防晒，多躲阴凉。",
+    "wind": "强风"
   },
   "ai": {
     "summary": {
@@ -94,7 +138,8 @@
     "generic": "出错了，请重试。",
     "offline": "你已离线。显示上次缓存的预报。",
     "location": {
-      "denied": "位置访问被拒绝 — 请搜索地点。"
+      "denied": "位置访问被拒绝 — 请搜索地点。",
+      "body": "搜索城市，或允许位置访问以获得即时天气预报。"
     },
     "tile": "地图瓦片不可用"
   },

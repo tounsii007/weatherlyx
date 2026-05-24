@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { wmoToCondition, conditionToIcon, degreesToCardinal } from '@weatherlyx/shared';
+import { wmoToCondition, conditionToIcon, degreesToCardinal, type AirQuality } from '@weatherlyx/shared';
 
 import {
   WeatherProvider,
@@ -32,6 +32,7 @@ export class OpenMeteoProvider extends WeatherProvider {
   };
 
   private readonly base = process.env['OPEN_METEO_BASE'] ?? 'https://api.open-meteo.com';
+  private readonly aqBase = process.env['OPEN_METEO_AQ_BASE'] ?? 'https://air-quality-api.open-meteo.com';
   private rolling: number[] = [];
   private errorWindow: { at: number; ok: boolean }[] = [];
 
@@ -59,7 +60,7 @@ export class OpenMeteoProvider extends WeatherProvider {
       hourly: [
         'temperature_2m', 'apparent_temperature', 'precipitation', 'precipitation_probability',
         'wind_speed_10m', 'wind_gusts_10m', 'cloud_cover', 'relative_humidity_2m',
-        'uv_index', 'is_day', 'weather_code',
+        'pressure_msl', 'uv_index', 'is_day', 'weather_code',
       ].join(','),
       daily: [
         'temperature_2m_min', 'temperature_2m_max', 'precipitation_sum', 'precipitation_probability_max',
@@ -80,6 +81,77 @@ export class OpenMeteoProvider extends WeatherProvider {
     this.recordTiming(took);
 
     return this.normalize(json);
+  }
+
+  override async airQuality(q: WeatherQuery): Promise<AirQuality> {
+    // Single request fetches both current values + a 24-hour forecast.  The
+    // hourly fields cost no extra round-trip — Open-Meteo packs them into the
+    // same response when asked.
+    const sp = new URLSearchParams({
+      latitude: String(q.lat),
+      longitude: String(q.lon),
+      timezone: 'auto',
+      forecast_hours: '24',
+      current: [
+        'european_aqi', 'us_aqi',
+        'pm10', 'pm2_5', 'carbon_monoxide',
+        'nitrogen_dioxide', 'sulphur_dioxide', 'ozone',
+        'alder_pollen', 'birch_pollen', 'grass_pollen',
+        'mugwort_pollen', 'olive_pollen', 'ragweed_pollen',
+      ].join(','),
+      hourly: ['european_aqi', 'pm2_5', 'pm10'].join(','),
+    });
+    const url = `${this.aqBase}/v1/air-quality?${sp}`;
+    const start = Date.now();
+    const res = await this.callTracked(url);
+    const j = (await res.json()) as {
+      current: Record<string, number | string | null>;
+      hourly?: {
+        time?: string[];
+        european_aqi?: (number | null)[];
+        pm2_5?: (number | null)[];
+        pm10?: (number | null)[];
+      };
+    };
+    this.recordTiming(Date.now() - start);
+
+    const c = j.current;
+    const aqi = numOr(c['european_aqi'], 0);
+    const cat = euAqiCategory(aqi);
+    const tree = maxOrNull(c['alder_pollen'], c['birch_pollen'], c['olive_pollen']);
+    const weed = maxOrNull(c['mugwort_pollen'], c['ragweed_pollen']);
+    const grass = nNull(c['grass_pollen']);
+
+    // Stitch the hourly arrays together. Open-Meteo returns aligned arrays
+    // (same length, same `time[]` index) but we still guard against partial
+    // payloads.
+    const hourly = (() => {
+      const t = j.hourly?.time;
+      if (!t || t.length === 0) return null;
+      return t.map((time, i) => ({
+        time: new Date(time).toISOString(),
+        aqi: nNull(j.hourly?.european_aqi?.[i]),
+        pm25: nNull(j.hourly?.pm2_5?.[i]),
+        pm10: nNull(j.hourly?.pm10?.[i]),
+      }));
+    })();
+
+    return {
+      observedAt: new Date(String(c['time'] ?? new Date().toISOString())).toISOString(),
+      aqi,
+      aqiScale: 'eu-eaqi',
+      category: cat,
+      pm25: nNull(c['pm2_5']),
+      pm10: nNull(c['pm10']),
+      o3: nNull(c['ozone']),
+      no2: nNull(c['nitrogen_dioxide']),
+      so2: nNull(c['sulphur_dioxide']),
+      co: nNull(c['carbon_monoxide']),
+      pollen: grass != null || tree != null || weed != null
+        ? { grass, tree, weed }
+        : null,
+      hourly,
+    };
   }
 
   // ---- helpers ----
@@ -145,6 +217,7 @@ export class OpenMeteoProvider extends WeatherProvider {
         windGust:  nNull(j.hourly['wind_gusts_10m']?.[i]),
         cloudCover: nNull(j.hourly['cloud_cover']?.[i]),
         humidity:   nNull(j.hourly['relative_humidity_2m']?.[i]),
+        pressure:   nNull(j.hourly['pressure_msl']?.[i]),
         uvIndex:    nNull(j.hourly['uv_index']?.[i]),
         condition:  hCode,
         icon:       conditionToIcon[hCode],
@@ -181,4 +254,29 @@ function nNull(v: number | string | null | undefined): number | null {
   if (v == null) return null;
   const n = typeof v === 'number' ? v : Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+function numOr(v: number | string | null | undefined, fallback: number): number {
+  const n = nNull(v);
+  return n ?? fallback;
+}
+
+function maxOrNull(...vs: (number | string | null | undefined)[]): number | null {
+  let m: number | null = null;
+  for (const v of vs) {
+    const n = nNull(v);
+    if (n != null) m = m == null ? n : Math.max(m, n);
+  }
+  return m;
+}
+
+/** Map European AQI (0–100+) to the canonical category enum. Boundaries from
+ *  https://environment.ec.europa.eu/topics/air/air-quality/index_en.htm */
+function euAqiCategory(aqi: number): AirQuality['category'] {
+  if (aqi <= 20) return 'good';
+  if (aqi <= 40) return 'moderate';
+  if (aqi <= 60) return 'unhealthy-sg';
+  if (aqi <= 80) return 'unhealthy';
+  if (aqi <= 100) return 'very-unhealthy';
+  return 'hazardous';
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import { useWeather } from '@weatherlyx/api';
+import { fmtWind } from '@weatherlyx/shared';
 import { Button, EmptyState, MotionDiv, SectionHeader, Skeleton, Surface, WeatherIcon } from '@weatherlyx/ui';
-import { Droplets, Star, X } from 'lucide-react';
+import { AlertTriangle, Droplets, Star, Wind, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { CitySearchTrigger } from '@/components/CitySearchTrigger';
@@ -58,12 +59,20 @@ export function CompareGrid() {
 
 function CompareTile({ placeId, onRemove }: { placeId: number; onRemove: () => void }) {
   const api = useApi();
+  const units = useUi((s) => s.units);
   const wx = useWeather({ client: api, placeId });
 
   if (!wx.data) return <Skeleton className="aspect-[5/4] rounded-2xl" />;
 
   const today = wx.data.daily[0];
   const showRain = today?.precipitationProbability != null && today.precipitationProbability > 10;
+  // Severity surface: any active "moderate or worse" alert lights up a red
+  // pill so a quick scan of the grid reveals problem cities first.
+  const activeAlert = wx.data.alerts.find(
+    (a) => a.severity === 'severe' || a.severity === 'extreme' || a.severity === 'moderate',
+  );
+  const aqi = wx.data.airQuality?.aqi;
+  const aqiCategory = wx.data.airQuality?.category;
 
   return (
     <Surface tier="2" radius="2xl" className="group relative overflow-hidden p-5 h-full">
@@ -115,6 +124,59 @@ function CompareTile({ placeId, onRemove }: { placeId: number; onRemove: () => v
           )}
         </div>
       )}
+
+      {/* Secondary stat row — surfaces wind + humidity so side-by-side
+          comparison shows more than just "how hot is it." */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/6 pt-3 text-[11px] tabular-nums text-muted-fg">
+        {wx.data.current.windSpeed != null && (
+          <span className="inline-flex items-center gap-1">
+            <Wind className="h-3 w-3" aria-hidden />
+            {fmtWind(wx.data.current.windSpeed, units, wx.data.locale)}
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1">
+          <Droplets className="h-3 w-3" aria-hidden />
+          {Math.round(wx.data.current.humidity)}%
+        </span>
+        {aqi != null && (
+          <span
+            className={[
+              'ml-auto inline-flex items-center gap-1 rounded-pill px-1.5 py-0.5 text-[10px]',
+              aqiTileChrome(aqiCategory),
+            ].join(' ')}
+            title={`AQI ${Math.round(aqi)} (${aqiCategory})`}
+          >
+            AQI {Math.round(aqi)}
+          </span>
+        )}
+      </div>
+
+      {activeAlert && (
+        <div
+          className={[
+            'mt-2 flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] leading-tight',
+            activeAlert.severity === 'extreme' || activeAlert.severity === 'severe'
+              ? 'bg-danger/15 text-danger'
+              : 'bg-warning/15 text-warning',
+          ].join(' ')}
+        >
+          <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
+          <span className="truncate">{activeAlert.headline}</span>
+        </div>
+      )}
     </Surface>
   );
+}
+
+/** Pill chrome for the AQI badge in compare tiles — green/blue/amber/red. */
+function aqiTileChrome(category: string | undefined): string {
+  switch (category) {
+    case 'good':            return 'bg-success/15 text-success';
+    case 'moderate':        return 'bg-info/15 text-info';
+    case 'unhealthy-sg':    return 'bg-warning/15 text-warning';
+    case 'unhealthy':
+    case 'very-unhealthy':
+    case 'hazardous':       return 'bg-danger/15 text-danger';
+    default:                return 'bg-white/6 text-muted-fg';
+  }
 }

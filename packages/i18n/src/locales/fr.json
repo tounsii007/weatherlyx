@@ -15,7 +15,8 @@
     "placeholder": "Rechercher une ville, un village ou un code postal",
     "empty": "Aucun résultat — essayez une autre orthographe.",
     "useLocation": "Utiliser ma position",
-    "recent": "Récents"
+    "recent": "Récents",
+    "clearRecent": "Effacer"
   },
   "weather": {
     "feelsLike": "Ressenti {value}",
@@ -28,12 +29,45 @@
     "precipitation": "Précipitations",
     "precipitationChance": "{value} % de risque de pluie",
     "dewpoint": "Point de rosée",
+    "dewPoint": "Point de rosée",
+    "dayLength": "Durée du jour",
     "cloudCover": "Couverture nuageuse",
     "sunrise": "Lever du soleil",
     "sunset": "Coucher du soleil",
     "airQuality": "Qualité de l'air",
     "pollen": "Pollen",
-    "moonPhase": "Phase lunaire"
+    "moonPhase": "Phase lunaire",
+    "lastUpdated": "Mis à jour il y a {value}",
+    "justNow": "Mis à jour à l'instant",
+    "pressureTrend": {
+      "rising": "En hausse",
+      "falling": "En baisse",
+      "steady": "Stable"
+    }
+  },
+  "airQuality": {
+    "eyebrow": "Air & pollen",
+    "title": "Qualité de l'air",
+    "category": {
+      "good": "Bonne",
+      "moderate": "Modérée",
+      "unhealthy-sg": "Mauvaise pour les personnes sensibles",
+      "unhealthy": "Mauvaise",
+      "very-unhealthy": "Très mauvaise",
+      "hazardous": "Dangereuse"
+    },
+    "pollen": {
+      "grass": "Graminées",
+      "tree": "Arbres",
+      "weed": "Herbacées",
+      "severity": {
+        "none": "Aucun",
+        "low": "Faible",
+        "moderate": "Modéré",
+        "high": "Élevé",
+        "very-high": "Très élevé"
+      }
+    }
   },
   "forecast": {
     "hourly": "Prochaines heures",
@@ -45,12 +79,22 @@
   "alerts": {
     "heading": "Alertes actives",
     "none": "Aucune alerte",
+    "dismiss": "Ignorer l'alerte",
     "severity": {
       "minor": "Mineure",
       "moderate": "Modérée",
       "severe": "Sévère",
       "extreme": "Extrême"
     }
+  },
+  "advisories": {
+    "heat": "Forte chaleur",
+    "heat.hint": "Hydratez-vous, évitez le soleil direct.",
+    "cold": "Froid extrême",
+    "cold.hint": "Couvrez la peau exposée — risque de gelures.",
+    "uv": "UV très élevé",
+    "uv.hint": "SPF 30+ et de l'ombre.",
+    "wind": "Vent fort"
   },
   "ai": {
     "summary": {
@@ -94,7 +138,8 @@
     "generic": "Une erreur est survenue. Veuillez réessayer.",
     "offline": "Vous êtes hors ligne. Affichage des dernières données.",
     "location": {
-      "denied": "Localisation refusée — recherchez un lieu à la place."
+      "denied": "Localisation refusée — recherchez un lieu à la place.",
+      "body": "Cherchez une ville ou autorisez la localisation pour une météo locale instantanée."
     },
     "tile": "Tuiles indisponibles"
   },

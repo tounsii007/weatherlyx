@@ -15,7 +15,8 @@
     "placeholder": "Stadt, Ort oder PLZ suchen",
     "empty": "Kein Ort gefunden — andere Schreibweise probieren.",
     "useLocation": "Meinen Standort verwenden",
-    "recent": "Zuletzt"
+    "recent": "Zuletzt",
+    "clearRecent": "Löschen"
   },
   "weather": {
     "feelsLike": "Gefühlt {value}",
@@ -28,12 +29,45 @@
     "precipitation": "Niederschlag",
     "precipitationChance": "{value} % Regenwahrscheinlichkeit",
     "dewpoint": "Taupunkt",
+    "dewPoint": "Taupunkt",
+    "dayLength": "Tageslänge",
     "cloudCover": "Bewölkung",
     "sunrise": "Sonnenaufgang",
     "sunset": "Sonnenuntergang",
     "airQuality": "Luftqualität",
     "pollen": "Pollen",
-    "moonPhase": "Mondphase"
+    "moonPhase": "Mondphase",
+    "lastUpdated": "Vor {value} aktualisiert",
+    "justNow": "Gerade aktualisiert",
+    "pressureTrend": {
+      "rising": "Steigend",
+      "falling": "Fallend",
+      "steady": "Konstant"
+    }
+  },
+  "airQuality": {
+    "eyebrow": "Luft & Pollen",
+    "title": "Luftqualität",
+    "category": {
+      "good": "Gut",
+      "moderate": "Mittel",
+      "unhealthy-sg": "Ungesund für empfindliche Gruppen",
+      "unhealthy": "Ungesund",
+      "very-unhealthy": "Sehr ungesund",
+      "hazardous": "Gesundheitsgefahr"
+    },
+    "pollen": {
+      "grass": "Gräser",
+      "tree": "Bäume",
+      "weed": "Kräuter",
+      "severity": {
+        "none": "Keine",
+        "low": "Gering",
+        "moderate": "Mittel",
+        "high": "Hoch",
+        "very-high": "Sehr hoch"
+      }
+    }
   },
   "forecast": {
     "hourly": "Nächste Stunden",
@@ -45,12 +79,22 @@
   "alerts": {
     "heading": "Aktive Warnungen",
     "none": "Keine aktiven Warnungen",
+    "dismiss": "Warnung verwerfen",
     "severity": {
       "minor": "Gering",
       "moderate": "Moderat",
       "severe": "Stark",
       "extreme": "Extrem"
     }
+  },
+  "advisories": {
+    "heat": "Extreme Hitze",
+    "heat.hint": "Viel trinken, direkte Sonne meiden.",
+    "cold": "Extreme Kälte",
+    "cold.hint": "Haut bedecken — Erfrierungsgefahr.",
+    "uv": "Sehr hoher UV",
+    "uv.hint": "LSF 30+ und Schatten suchen.",
+    "wind": "Starker Wind"
   },
   "ai": {
     "summary": {
@@ -94,7 +138,8 @@
     "generic": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
     "offline": "Du bist offline. Zeige zuletzt gespeicherte Vorhersage.",
     "location": {
-      "denied": "Standortzugriff verweigert — bitte einen Ort suchen."
+      "denied": "Standortzugriff verweigert — bitte einen Ort suchen.",
+      "body": "Eine Stadt suchen oder Standortzugriff erlauben für eine sofortige Vorhersage."
     },
     "tile": "Kartenkacheln nicht verfügbar"
   },

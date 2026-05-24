@@ -33,10 +33,20 @@ export function useWeather(
   });
 }
 
-export function usePlaceSearch(client: WeatherlyClient, q: string, lang: string) {
+export function usePlaceSearch(
+  client: WeatherlyClient,
+  q: string,
+  lang: string,
+  /** Optional user coords — when supplied, the server ranks matches near this
+   *  point higher so "Berl" returns the closest Berlin first. */
+  near?: { lat: number; lon: number } | null,
+) {
+  const key = near
+    ? queryKeys.places.search(`${q}|near=${near.lat.toFixed(1)},${near.lon.toFixed(1)}`, lang)
+    : queryKeys.places.search(q, lang);
   return useQuery<PlaceSuggestion[]>({
-    queryKey: queryKeys.places.search(q, lang),
-    queryFn: () => client.searchPlaces(q, { lang }),
+    queryKey: key,
+    queryFn: () => client.searchPlaces(q, near ? { lang, near } : { lang }),
     enabled: q.trim().length >= 2,
     staleTime: 60_000,
   });

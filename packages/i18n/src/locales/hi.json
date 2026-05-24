@@ -15,7 +15,8 @@
     "placeholder": "शहर, गाँव या पिनकोड खोजें",
     "empty": "कोई परिणाम नहीं — कोई और वर्तनी आज़माएँ.",
     "useLocation": "मेरा स्थान उपयोग करें",
-    "recent": "हाल का"
+    "recent": "हाल का",
+    "clearRecent": "साफ़ करें"
   },
   "weather": {
     "feelsLike": "महसूस होता है {value}",
@@ -28,12 +29,45 @@
     "precipitation": "वर्षा",
     "precipitationChance": "{value}% बारिश की संभावना",
     "dewpoint": "ओस बिंदु",
+    "dewPoint": "ओस बिंदु",
+    "dayLength": "दिन की लंबाई",
     "cloudCover": "बादल",
     "sunrise": "सूर्योदय",
     "sunset": "सूर्यास्त",
     "airQuality": "वायु गुणवत्ता",
     "pollen": "पराग",
-    "moonPhase": "चंद्र कला"
+    "moonPhase": "चंद्र कला",
+    "lastUpdated": "{value} पहले अपडेट किया गया",
+    "justNow": "अभी अपडेट किया गया",
+    "pressureTrend": {
+      "rising": "बढ़ रहा है",
+      "falling": "घट रहा है",
+      "steady": "स्थिर"
+    }
+  },
+  "airQuality": {
+    "eyebrow": "हवा और पराग",
+    "title": "वायु गुणवत्ता",
+    "category": {
+      "good": "अच्छी",
+      "moderate": "मध्यम",
+      "unhealthy-sg": "संवेदनशील समूहों के लिए हानिकारक",
+      "unhealthy": "हानिकारक",
+      "very-unhealthy": "बहुत हानिकारक",
+      "hazardous": "खतरनाक"
+    },
+    "pollen": {
+      "grass": "घास",
+      "tree": "पेड़",
+      "weed": "खरपतवार",
+      "severity": {
+        "none": "कोई नहीं",
+        "low": "कम",
+        "moderate": "मध्यम",
+        "high": "उच्च",
+        "very-high": "बहुत उच्च"
+      }
+    }
   },
   "forecast": {
     "hourly": "अगले घंटे",
@@ -45,12 +79,22 @@
   "alerts": {
     "heading": "सक्रिय अलर्ट",
     "none": "कोई अलर्ट नहीं",
+    "dismiss": "अलर्ट हटाएँ",
     "severity": {
       "minor": "मामूली",
       "moderate": "मध्यम",
       "severe": "गंभीर",
       "extreme": "अत्यधिक"
     }
+  },
+  "advisories": {
+    "heat": "अत्यधिक गर्मी",
+    "heat.hint": "पानी पीते रहें, सीधी धूप से बचें।",
+    "cold": "अत्यधिक ठंड",
+    "cold.hint": "खुली त्वचा ढकें — शीतदंश का जोखिम।",
+    "uv": "बहुत उच्च UV",
+    "uv.hint": "SPF 30+ लगाएँ और छाया में रहें।",
+    "wind": "तेज़ हवा"
   },
   "ai": {
     "summary": {
@@ -94,7 +138,8 @@
     "generic": "कुछ गड़बड़ हो गई. फिर से प्रयास करें.",
     "offline": "आप ऑफ़लाइन हैं. पिछला पूर्वानुमान दिखा रहे हैं.",
     "location": {
-      "denied": "स्थान अस्वीकृत — स्थान खोजें."
+      "denied": "स्थान अस्वीकृत — स्थान खोजें.",
+      "body": "तत्काल मौसम के लिए कोई शहर खोजें या स्थान पहुँच दें।"
     },
     "tile": "टाइलें अनुपलब्ध"
   },

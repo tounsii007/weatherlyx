@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Optional } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 // HealthCheckService must be a runtime value import — NestJS DI reads the
 // constructor's runtime metadata and a type-only import erases to undefined.
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
@@ -62,5 +62,43 @@ export class HealthController {
         };
       },
     ]);
+  }
+
+  /**
+   * Compact provider snapshot for ops dashboards / grafana scraping — strips
+   * the terminus wrapper and returns plain JSON suitable for a single grid
+   * row per provider:
+   *   `[{ name, ok, p95Ms, errorRate, breaker, region }]`
+   *
+   * Stable shape so the dashboard panels can pin to fields without worrying
+   * about Terminus's optional wrapper keys.
+   */
+  @Get('providers')
+  @ApiOperation({ summary: 'Compact health summary per weather provider' })
+  async providersSummary() {
+    const breakerByName = Object.fromEntries(
+      (this.router?.breakerStates() ?? []).map((b) => [b.name, b]),
+    );
+    const rows = await Promise.all(
+      this.providers.map(async (p) => {
+        const h = await p.health().catch(() => ({ ok: false, p95Ms: 0, errorRate: 1 }));
+        const breakerInfo = breakerByName[p.name];
+        return {
+          name: p.name,
+          ok: h.ok,
+          p95Ms: h.p95Ms,
+          errorRate: Number(h.errorRate.toFixed(3)),
+          costTier: p.costTier,
+          regions: p.regions ?? 'global',
+          breaker: breakerInfo?.state ?? 'closed',
+          reopensInMs: breakerInfo?.reopensInMs ?? 0,
+          capabilities: p.capabilities,
+        };
+      }),
+    );
+    return {
+      generatedAt: new Date().toISOString(),
+      providers: rows,
+    };
   }
 }
