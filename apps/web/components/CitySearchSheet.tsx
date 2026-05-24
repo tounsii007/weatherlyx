@@ -2,7 +2,7 @@
 
 import { usePlaceSearch } from '@weatherlyx/api';
 import { MotionLi, Sheet, Spinner, useToast } from '@weatherlyx/ui';
-import { MapPin, Search } from 'lucide-react';
+import { Clock, MapPin, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
@@ -35,8 +35,19 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
   const [hoverIdx, setHoverIdx] = useState(0);
   const debounced = useDebounced(q, 200);
   const lang = (typeof navigator !== 'undefined' && navigator.language?.slice(0, 2)) || 'en';
-  const search = usePlaceSearch(api, debounced, lang);
+  // Bias matches by distance from the user's last known coordinates so
+  // typing "Berl" near Berlin returns Berlin first instead of Berlevåg.
+  // The store keeps lastGeo from the home page's geolocation prompt.
+  const lastGeo = useUi((s) => s.lastGeo);
+  const near = lastGeo ? { lat: lastGeo.lat, lon: lastGeo.lon } : null;
+  const search = usePlaceSearch(api, debounced, lang, near);
   const results = search.data ?? [];
+
+  // Recents from localStorage-backed store, only shown when the input is
+  // empty so they don't fight live search results for screen space.
+  const recents = useUi((s) => s.recents);
+  const clearRecents = useUi((s) => s.clearRecents);
+  const showRecents = q.trim().length === 0 && recents.length > 0;
 
   // Reset query when the sheet closes — legitimate prop-driven state sync,
   // not derivable during render (the user typed into it between opens).
@@ -58,6 +69,9 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
   function pick(p: (typeof results)[number]) {
     const store = useUi.getState();
     store.addFavorite(p);
+    // Also push into recents so the next time the user opens the sheet they
+    // can re-pick this place in one tap without typing.
+    store.pushRecent(p);
     onClose();
     // Surface the action so the user knows it landed (no implicit page nav).
     toast.push({
@@ -111,6 +125,46 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
           />
           {search.isFetching && <Spinner size={14} />}
         </div>
+
+        {/* Recents — shown only when the input is empty. Tapping a row
+            re-favorites the place (idempotent) and closes the sheet. */}
+        {showRecents && (
+          <div className="mt-3">
+            <div className="flex items-center justify-between px-2 pb-1">
+              <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-fg">
+                {t('search.recent')}
+              </span>
+              <button
+                type="button"
+                onClick={() => clearRecents()}
+                className="text-[11px] text-muted-fg hover:text-fg transition-colors"
+              >
+                {t.has('search.clearRecent') ? t('search.clearRecent' as never) : 'Clear'}
+              </button>
+            </div>
+            <ul role="list" className="space-y-0.5">
+              {recents.map((p) => (
+                <li key={`recent-${p.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => pick(p)}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-surface-2/60 transition-colors"
+                  >
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/8 text-fg/70">
+                      <Clock className="h-3.5 w-3.5" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-fluid-sm text-fg">{p.name}</div>
+                      <div className="truncate text-fluid-xs text-muted-fg">
+                        {[p.admin1, p.country].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Result list */}
         <ul role="listbox" aria-label={t('search.placeholder')} className="mt-3 max-h-[50vh] overflow-y-auto scrollbar-soft">

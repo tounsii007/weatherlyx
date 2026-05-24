@@ -15,7 +15,8 @@
     "placeholder": "Şehir, kasaba veya posta kodu ara",
     "empty": "Sonuç yok — başka bir yazım dene.",
     "useLocation": "Konumumu kullan",
-    "recent": "Son aramalar"
+    "recent": "Son aramalar",
+    "clearRecent": "Temizle"
   },
   "weather": {
     "feelsLike": "Hissedilen {value}",
@@ -28,12 +29,45 @@
     "precipitation": "Yağış",
     "precipitationChance": "%{value} yağış olasılığı",
     "dewpoint": "Çiy noktası",
+    "dewPoint": "Çiy noktası",
+    "dayLength": "Gündüz süresi",
     "cloudCover": "Bulutluluk",
     "sunrise": "Gün doğumu",
     "sunset": "Gün batımı",
     "airQuality": "Hava kalitesi",
     "pollen": "Polen",
-    "moonPhase": "Ay evresi"
+    "moonPhase": "Ay evresi",
+    "lastUpdated": "{value} önce güncellendi",
+    "justNow": "Az önce güncellendi",
+    "pressureTrend": {
+      "rising": "Yükseliyor",
+      "falling": "Düşüyor",
+      "steady": "Sabit"
+    }
+  },
+  "airQuality": {
+    "eyebrow": "Hava ve polen",
+    "title": "Hava kalitesi",
+    "category": {
+      "good": "İyi",
+      "moderate": "Orta",
+      "unhealthy-sg": "Hassas gruplar için sağlıksız",
+      "unhealthy": "Sağlıksız",
+      "very-unhealthy": "Çok sağlıksız",
+      "hazardous": "Tehlikeli"
+    },
+    "pollen": {
+      "grass": "Çim",
+      "tree": "Ağaç",
+      "weed": "Yabani ot",
+      "severity": {
+        "none": "Yok",
+        "low": "Düşük",
+        "moderate": "Orta",
+        "high": "Yüksek",
+        "very-high": "Çok yüksek"
+      }
+    }
   },
   "forecast": {
     "hourly": "Sonraki saatler",
@@ -45,12 +79,22 @@
   "alerts": {
     "heading": "Aktif uyarılar",
     "none": "Aktif uyarı yok",
+    "dismiss": "Uyarıyı kapat",
     "severity": {
       "minor": "Hafif",
       "moderate": "Orta",
       "severe": "Şiddetli",
       "extreme": "Aşırı"
     }
+  },
+  "advisories": {
+    "heat": "Aşırı sıcak",
+    "heat.hint": "Sıkça su iç, doğrudan güneşten kaçın.",
+    "cold": "Aşırı soğuk",
+    "cold.hint": "Cildi örtün — donma riski.",
+    "uv": "Çok yüksek UV",
+    "uv.hint": "SPF 30+ kullan ve gölgeye geç.",
+    "wind": "Şiddetli rüzgar"
   },
   "ai": {
     "summary": {
@@ -94,7 +138,8 @@
     "generic": "Bir hata oluştu. Tekrar deneyin.",
     "offline": "Çevrimdışısın. Son kayıtlı tahmin gösteriliyor.",
     "location": {
-      "denied": "Konum reddedildi — bir yer arayın."
+      "denied": "Konum reddedildi — bir yer arayın.",
+      "body": "Bir şehir ara veya anlık hava tahmini için konum erişimine izin ver."
     },
     "tile": "Harita parçaları yok"
   },

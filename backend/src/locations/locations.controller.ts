@@ -61,7 +61,7 @@ export class LocationsController {
   }
 
   @Get('nearby')
-  @ApiOperation({ summary: 'Reverse geocode — nearest place within 50 km' })
+  @ApiOperation({ summary: 'Reverse geocode — nearest place within 50 km, with external fallback' })
   async nearby(@Query('lat') lat: string, @Query('lon') lon: string) {
     const la = Number(lat); const lo = Number(lon);
     if (!Number.isFinite(la) || !Number.isFinite(lo)) {
@@ -70,7 +70,11 @@ export class LocationsController {
     if (la < -90 || la > 90 || lo < -180 || lo > 180) {
       throw new BadRequestException('lat/lon out of range');
     }
-    return this.svc.nearest(la, lo);
+    // Use nearestOrSynthetic so the BigDataCloud reverse-geocoding fallback
+    // kicks in when the local Geonames DB has no place within 50 km.
+    // Callers that only want a "null when unknown" answer can filter on
+    // `id === 0` (the sentinel for a fully synthetic coords-only entry).
+    return this.svc.nearestOrSynthetic(la, lo);
   }
 
   @Get('top')

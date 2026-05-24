@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import type { AirQuality } from '@weatherlyx/shared';
 
 import { RedisService } from '../cache/redis.service.js';
 import {
@@ -177,6 +178,45 @@ export class ProviderRouterService {
       }
     }
     throw lastErr ?? new Error('All providers failed');
+  }
+
+  /**
+   * Fetch air quality + pollen from the first provider that implements it.
+   * Walks the same chain logic as fetchWeather but with a much smaller budget —
+   * AQ is supplementary data, never block the weather response on it.
+   */
+  async fetchAirQuality(q: WeatherQuery): Promise<AirQuality | null> {
+    let pick: PickResult;
+    try {
+      pick = await this.pickProviders(q, ['airQuality']);
+    } catch {
+      return null;
+    }
+
+    const region = q.countryCode ?? 'XX';
+    const deadline = Date.now() + Math.min(2_500, CHAIN_DEADLINE_MS);
+
+    for (const p of [pick.primary, ...pick.fallbacks]) {
+      if (!p.airQuality) continue;
+      if (Date.now() > deadline) break;
+      const start = Date.now();
+      const breaker = this.breakerFor(`${p.name}:aq`);
+      try {
+        const data = await breaker.run(() => p.airQuality!(q));
+        providerCallCount.inc({ provider_name: `${p.name}:aq`, outcome: 'ok', region });
+        providerCallDuration.observe({ provider_name: `${p.name}:aq`, region }, (Date.now() - start) / 1000);
+        return data;
+      } catch (err) {
+        const isShortCircuit = err instanceof BreakerOpenError;
+        providerCallCount.inc({
+          provider_name: `${p.name}:aq`,
+          outcome: isShortCircuit ? 'circuit-open' : 'error',
+          region,
+        });
+        this.log.debug(`air-quality ${p.name} ${isShortCircuit ? 'open' : 'failed'}: ${(err as Error).message}`);
+      }
+    }
+    return null;
   }
 
   /** Inspect breaker state for /health endpoints. */

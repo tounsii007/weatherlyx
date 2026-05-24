@@ -4,6 +4,7 @@ import { useWeather } from '@weatherlyx/api';
 import type {
   CurrentWeather as CurrentWx,
   DailyPoint,
+  HourlyPoint,
   Units,
   WeatherConditionCode,
 } from '@weatherlyx/shared';
@@ -18,13 +19,17 @@ import {
   Skeleton,
   SunArc,
   Surface,
+  WindCompass,
   useWeatherTheme,
 } from '@weatherlyx/ui';
 import {
-  Droplets, Eye, Gauge, Moon, Sun, Wind,
+  ArrowDown, ArrowUp, Cloud, Droplet, Droplets, Eye, Gauge, Minus, Moon, Sun, Wind,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { ActiveAlertsBanner } from '@/components/ActiveAlertsBanner';
+import { AdvisoryChips } from '@/components/AdvisoryChips';
+import { AirQualityCard } from '@/components/AirQualityCard';
 import { AiSummaryCard } from '@/components/AiSummaryCard';
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
@@ -66,10 +71,12 @@ export function CityDashboard({ placeId }: { placeId: number }) {
         className="fixed inset-0 -z-10 opacity-90"
       />
 
+      <ActiveAlertsBanner alerts={wx.data.alerts} />
+
       <HeroWeather
         current={wx.data.current}
         placeName={placeName}
-        subtitle={subtitle}
+        subtitle={`${subtitle} · ${formatLastUpdated(wx.data.current.observedAt, wx.data.locale, t)}`}
         units={units}
         locale={wx.data.locale}
         conditionLabel={conditionPhrase(wx.data.current.condition, t)}
@@ -79,9 +86,19 @@ export function CityDashboard({ placeId }: { placeId: number }) {
         }
       />
 
+      <AdvisoryChips current={wx.data.current} units={units} />
+
       <CityMetricBento
         current={wx.data.current}
         daily={wx.data.daily[0]}
+        hourly={wx.data.hourly}
+        units={units}
+        locale={wx.data.locale}
+        t={t}
+      />
+
+      <WindSection
+        current={wx.data.current}
         units={units}
         locale={wx.data.locale}
         t={t}
@@ -113,8 +130,62 @@ export function CityDashboard({ placeId }: { placeId: number }) {
         />
       </section>
 
+      <AirQualityCard data={wx.data.airQuality} />
+
       <AiSummaryCard placeId={Number(wx.data.place.id ?? placeId)} locale={wx.data.locale} />
     </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Wind details — compass + speed + gust + direction, broken out from the
+// metric bento so the visual heft matches the importance of wind for outdoor
+// planning.
+// ----------------------------------------------------------------------------
+interface WindSectionProps {
+  current: CurrentWx;
+  units: Units;
+  locale: string;
+  t: ReturnType<typeof useTranslations>;
+}
+
+function WindSection({ current, units, locale, t }: WindSectionProps) {
+  if (current.windSpeed == null && current.windDirection == null) return null;
+  const dirDeg = current.windDirection?.degrees ?? null;
+  const cardinal = current.windDirection?.cardinal ?? undefined;
+  const speedText = current.windSpeed != null ? fmtWind(current.windSpeed, units, locale) : '—';
+  const gustText = current.windGust != null ? fmtWind(current.windGust, units, locale) : null;
+
+  return (
+    <section>
+      <SectionHeader title={t('weather.wind')} />
+      <Surface tier="2" radius="2xl" className="grid grid-cols-[auto_1fr] items-center gap-5 p-5">
+        <WindCompass
+          degrees={dirDeg}
+          cardinal={cardinal ?? ''}
+          speedLabel={speedText}
+          size={108}
+        />
+        <div className="grid gap-2 text-fluid-sm">
+          <div className="flex justify-between">
+            <span className="text-muted-fg">{t('weather.wind')}</span>
+            <span className="font-semibold tabular-nums text-fg">{speedText}</span>
+          </div>
+          {gustText && (
+            <div className="flex justify-between">
+              <span className="text-muted-fg">{t('weather.gust')}</span>
+              <span className="font-semibold tabular-nums text-warning">{gustText}</span>
+            </div>
+          )}
+          {cardinal && (
+            <div className="flex justify-between">
+              <span className="text-muted-fg">Direction</span>
+              <span className="tabular-nums text-fg">{cardinal}{dirDeg != null ? ` · ${Math.round(dirDeg)}°` : ''}</span>
+            </div>
+          )}
+        </div>
+      </Surface>
+    </section>
   );
 }
 
@@ -186,18 +257,29 @@ function SunMoonSection({ daily, locale, t }: SunMoonProps) {
 interface CityMetricBentoProps {
   current: CurrentWx;
   daily?: DailyPoint | undefined;
+  hourly?: HourlyPoint[];
   units: Units;
   locale: string;
   t: ReturnType<typeof useTranslations>;
 }
 
-function CityMetricBento({ current, daily, units, locale, t }: CityMetricBentoProps) {
+function CityMetricBento({ current, daily, hourly, units, locale, t }: CityMetricBentoProps) {
+  const hasCloud = current.cloudCover != null;
+  const hasDew = current.dewPoint != null;
+  const windHint = (() => {
+    if (current.windGust != null && current.windSpeed != null && current.windGust > current.windSpeed * 1.15) {
+      return `${current.windDirection?.cardinal ?? ''} · G ${fmtWind(current.windGust, units, locale)}`.trim();
+    }
+    return current.windDirection?.cardinal;
+  })();
+  const trend = pressureTrend(current.pressure, hourly);
+
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <MetricCard
         label={t('weather.wind')}
         value={current.windSpeed != null ? fmtWind(current.windSpeed, units, locale) : '—'}
-        hint={current.windDirection ? current.windDirection.cardinal : undefined}
+        hint={windHint}
         icon={<Wind className="h-4 w-4" aria-hidden />}
         tone="info"
         delay={0.02}
@@ -223,8 +305,14 @@ function CityMetricBento({ current, daily, units, locale, t }: CityMetricBentoPr
       <MetricCard
         label={t('weather.pressure')}
         value={current.pressure != null ? `${Math.round(current.pressure)} hPa` : '—'}
-        icon={<Gauge className="h-4 w-4" aria-hidden />}
-        tone="neutral"
+        hint={trend ? trendLabel(trend, t) : undefined}
+        icon={
+          trend === 'rising'  ? <ArrowUp className="h-4 w-4" aria-hidden />
+            : trend === 'falling' ? <ArrowDown className="h-4 w-4" aria-hidden />
+            : trend === 'steady'  ? <Minus className="h-4 w-4" aria-hidden />
+            : <Gauge className="h-4 w-4" aria-hidden />
+        }
+        tone={trend === 'falling' ? 'warning' : trend === 'rising' ? 'success' : 'neutral'}
         delay={0.14}
       />
       <MetricCard
@@ -244,6 +332,25 @@ function CityMetricBento({ current, daily, units, locale, t }: CityMetricBentoPr
         tone="info"
         delay={0.22}
       />
+      {hasCloud && (
+        <MetricCard
+          label={t.has('weather.cloudCover') ? t('weather.cloudCover' as never) : 'Cloud cover'}
+          value={`${Math.round(current.cloudCover ?? 0)}%`}
+          icon={<Cloud className="h-4 w-4" aria-hidden />}
+          progress={(current.cloudCover ?? 0) / 100}
+          tone="neutral"
+          delay={0.26}
+        />
+      )}
+      {hasDew && (
+        <MetricCard
+          label={t.has('weather.dewPoint') ? t('weather.dewPoint' as never) : 'Dew point'}
+          value={`${Math.round(current.dewPoint ?? 0)}°`}
+          icon={<Droplet className="h-4 w-4" aria-hidden />}
+          tone="info"
+          delay={0.30}
+        />
+      )}
     </div>
   );
 }
@@ -274,6 +381,51 @@ function conditionPhrase(
   t: ReturnType<typeof useTranslations>,
 ): string {
   return t(`conditions.${code}`);
+}
+
+type PressureTrend = 'rising' | 'falling' | 'steady';
+
+function pressureTrend(current: number | null, hourly: HourlyPoint[] | undefined): PressureTrend | null {
+  if (current == null || !hourly || hourly.length < 4) return null;
+  const future = hourly[3]?.pressure;
+  if (future == null) return null;
+  const delta = future - current;
+  if (delta > 0.5) return 'rising';
+  if (delta < -0.5) return 'falling';
+  return 'steady';
+}
+
+function trendLabel(trend: PressureTrend, t: ReturnType<typeof useTranslations>): string {
+  const k = `weather.pressureTrend.${trend}`;
+  return t.has(k) ? t(k as never) : trend;
+}
+
+function formatLastUpdated(
+  observedAt: string,
+  locale: string,
+  t: ReturnType<typeof useTranslations>,
+): string {
+  const ageMs = Date.now() - new Date(observedAt).getTime();
+  const ageMin = Math.round(ageMs / 60_000);
+  if (ageMin < 1) {
+    return t.has('weather.justNow') ? t('weather.justNow' as never) : 'Updated just now';
+  }
+  let value: string;
+  try {
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    if (ageMin >= 60) {
+      const h = Math.round(ageMin / 60);
+      value = rtf.format(-h, 'hour').replace(/^[^0-9]*/, '').trim();
+    } else {
+      value = rtf.format(-ageMin, 'minute').replace(/^[^0-9]*/, '').trim();
+    }
+  } catch {
+    value = `${ageMin}m`;
+  }
+  if (t.has('weather.lastUpdated')) {
+    return t('weather.lastUpdated' as never, { value });
+  }
+  return `Updated ${value} ago`;
 }
 
 /** Map normalised moon phase (0..1) to a unicode glyph + label. */

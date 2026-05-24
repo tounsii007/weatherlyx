@@ -15,7 +15,8 @@
     "placeholder": "Search city, town, or postcode",
     "empty": "No places match — try another spelling.",
     "useLocation": "Use my location",
-    "recent": "Recent"
+    "recent": "Recent",
+    "clearRecent": "Clear"
   },
   "weather": {
     "feelsLike": "Feels like {value}",
@@ -28,12 +29,45 @@
     "precipitation": "Precipitation",
     "precipitationChance": "{value}% chance of rain",
     "dewpoint": "Dew point",
+    "dewPoint": "Dew point",
+    "dayLength": "Day length",
     "cloudCover": "Cloud cover",
     "sunrise": "Sunrise",
     "sunset": "Sunset",
     "airQuality": "Air quality",
     "pollen": "Pollen",
-    "moonPhase": "Moon phase"
+    "moonPhase": "Moon phase",
+    "lastUpdated": "Updated {value} ago",
+    "justNow": "Updated just now",
+    "pressureTrend": {
+      "rising": "Rising",
+      "falling": "Falling",
+      "steady": "Steady"
+    }
+  },
+  "airQuality": {
+    "eyebrow": "Air & pollen",
+    "title": "Air quality",
+    "category": {
+      "good": "Good",
+      "moderate": "Moderate",
+      "unhealthy-sg": "Unhealthy for sensitive groups",
+      "unhealthy": "Unhealthy",
+      "very-unhealthy": "Very unhealthy",
+      "hazardous": "Hazardous"
+    },
+    "pollen": {
+      "grass": "Grass",
+      "tree": "Tree",
+      "weed": "Weed",
+      "severity": {
+        "none": "None",
+        "low": "Low",
+        "moderate": "Moderate",
+        "high": "High",
+        "very-high": "Very high"
+      }
+    }
   },
   "forecast": {
     "hourly": "Next hours",
@@ -45,12 +79,22 @@
   "alerts": {
     "heading": "Active alerts",
     "none": "No active warnings",
+    "dismiss": "Dismiss alert",
     "severity": {
       "minor": "Minor",
       "moderate": "Moderate",
       "severe": "Severe",
       "extreme": "Extreme"
     }
+  },
+  "advisories": {
+    "heat": "Extreme heat",
+    "heat.hint": "Hydrate often, avoid direct sun.",
+    "cold": "Extreme cold",
+    "cold.hint": "Cover exposed skin — frostbite risk.",
+    "uv": "Very high UV",
+    "uv.hint": "wear SPF 30+ and shade up.",
+    "wind": "Strong wind"
   },
   "ai": {
     "summary": {
@@ -94,7 +138,8 @@
     "generic": "Something went wrong. Please try again.",
     "offline": "You're offline. Showing the last cached forecast.",
     "location": {
-      "denied": "Location permission denied — search for a place instead."
+      "denied": "Location permission denied — search for a place instead.",
+      "body": "Pick a city in the search to see its weather, or grant location access for an instant local forecast."
     },
     "tile": "Map tiles unavailable"
   },
