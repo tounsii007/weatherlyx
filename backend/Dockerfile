@@ -12,7 +12,7 @@
 # single line in the case statement instead of a new image.
 
 # --- build stage ---
-FROM node:20-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /repo
 
 RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
@@ -34,7 +34,7 @@ RUN pnpm --filter @weatherlyx/backend deploy --prod /pruned
 # Ensure built shared package is shipped (deploy copies dist via package.json files field)
 
 # --- runtime stage ---
-FROM node:20-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NODE_OPTIONS=--enable-source-maps
