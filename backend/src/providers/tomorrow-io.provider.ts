@@ -134,6 +134,7 @@ export class TomorrowIoProvider extends WeatherProvider {
         windGust: kmh(it.values.windGust),
         cloudCover: it.values.cloudCover ?? null,
         humidity: it.values.humidity ?? null,
+        pressure: it.values.pressureSeaLevel ?? null,
         uvIndex: it.values.uvIndex ?? null,
         condition: code,
         icon: conditionToIcon[code],

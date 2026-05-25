@@ -120,6 +120,7 @@ export class WeatherApiProvider extends WeatherProvider {
           windGust: h.gust_kph,
           cloudCover: h.cloud,
           humidity: h.humidity,
+          pressure: null,
           uvIndex: h.uv,
           condition: code,
           icon: conditionToIcon[code],

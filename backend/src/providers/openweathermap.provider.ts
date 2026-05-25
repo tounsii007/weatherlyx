@@ -74,6 +74,7 @@ export class OpenWeatherMapProvider extends WeatherProvider {
       windGust:  h.wind_gust ? h.wind_gust * 3.6 : null,
       cloudCover: h.clouds,
       humidity: h.humidity,
+      pressure: null,
       uvIndex: h.uvi,
       condition: mapOwmIcon(h.weather[0]?.icon ?? '01d'),
       icon: conditionToIcon[mapOwmIcon(h.weather[0]?.icon ?? '01d')],

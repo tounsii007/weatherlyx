@@ -141,6 +141,7 @@ export class MeteomaticsProvider extends WeatherProvider {
         windGust: sample('wind_gusts_10m_1h:kmh', i),
         cloudCover: sample('total_cloud_cover:p', i),
         humidity: sample('relative_humidity_2m:p', i),
+        pressure: sample('msl_pressure:hPa', i),
         uvIndex: sample('uv:idx', i),
         condition: code,
         icon: conditionToIcon[code],

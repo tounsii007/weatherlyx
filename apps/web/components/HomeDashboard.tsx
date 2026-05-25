@@ -404,7 +404,12 @@ function formatLastUpdated(
     value = `${ageMin}m`;
   }
   if (t.has('weather.lastUpdated')) {
-    return t('weather.lastUpdated' as never, { value });
+    // next-intl's typed `t` doesn't accept values for arbitrary keys reached via
+    // `t.has`; cast to the loose ICU signature for this fallback path.
+    return (t as unknown as (key: string, values: Record<string, unknown>) => string)(
+      'weather.lastUpdated',
+      { value },
+    );
   }
   return `Updated ${value} ago`;
 }

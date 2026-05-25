@@ -6,7 +6,19 @@ import {
   Logger,
   NestInterceptor,
 } from '@nestjs/common';
-import type { FastifyReply, FastifyRequest } from 'fastify';
+// Minimal inline Fastify types — avoids needing fastify as a direct devDependency
+// (it's available transitively via @nestjs/platform-fastify, but its types aren't
+// re-exported). Only the surface we actually touch is declared here.
+type FastifyRequest = {
+  headers: Record<string, string | string[] | undefined>;
+  method: string;
+  url: string;
+};
+type FastifyReply = {
+  header: (name: string, value: string) => FastifyReply;
+  code: (status: number) => FastifyReply;
+  send: (payload?: unknown) => FastifyReply;
+};
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
