@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { AirQualitySchema } from './airquality.js';
+import { WeatherAlertSchema } from './alerts.js';
 import { UnitsSchema } from './units.js';
 
 /**
@@ -71,6 +73,10 @@ export const HourlyPointSchema = z.object({
   windGust: z.number().nullable(),
   cloudCover: z.number().min(0).max(100).nullable(),
   humidity: z.number().min(0).max(100).nullable(),
+  /** Mean sea-level pressure (hPa). Drives the pressure-trend indicator on
+   *  the dashboards — comparing now vs. T+3h tells us if pressure is rising
+   *  (clearing) or falling (storm incoming). */
+  pressure: z.number().nullable().default(null),
   uvIndex: z.number().nullable(),
   condition: WeatherConditionCodeSchema,
   icon: z.string(),
@@ -116,6 +122,13 @@ export const WeatherResponseSchema = z.object({
   current: CurrentWeatherSchema,
   hourly: z.array(HourlyPointSchema),
   daily: z.array(DailyPointSchema),
+  /** Air quality + pollen — null when the provider can't deliver it for these
+   *  coords, the call timed out, or the user is on a tier that doesn't include it. */
+  airQuality: AirQualitySchema.nullable().default(null),
+  /** Active severe-weather alerts at this point. Empty array when none.
+   *  Populated from the alerts table (NOAA / Meteoalarm / etc. via worker).
+   *  Surfaced here so the UI can render a banner without a second fetch. */
+  alerts: z.array(WeatherAlertSchema).default([]),
   meta: SourceMetaSchema,
 });
 

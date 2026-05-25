@@ -81,6 +81,25 @@ services:
     healthcheck:
       disable: true
 
+  # ---------- one-shot places seeder ----------
+  # Downloads Geonames cities1000.zip on first start so place search hits a
+  # local PostGIS table instead of always falling through to the Open-Meteo
+  # geocoding API. Self-skipping: once `places` has > SEED_PLACES_MIN_ROWS
+  # rows, the container exits 0 immediately on subsequent runs.
+  places-seed:
+    <<: *backend-image
+    container_name: weatherlyx-places-seed
+    command: ["seed-places"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    # tmpfs override — the default 64m isn't enough for the ~35 MB needed
+    # during zip download + extract. Bump to 96m only on this service.
+    tmpfs:
+      - /tmp:size=96m
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   # ---------- API server ----------
   backend:
     <<: *backend-image
@@ -89,9 +108,10 @@ services:
     ports:
       - "4000:4000"
     depends_on:
-      postgres: { condition: service_healthy }
-      redis:    { condition: service_healthy }
-      migrate:  { condition: service_completed_successfully }
+      postgres:     { condition: service_healthy }
+      redis:        { condition: service_healthy }
+      migrate:      { condition: service_completed_successfully }
+      places-seed:  { condition: service_completed_successfully }
 
   # ---------- web (Next.js) ----------
   web:

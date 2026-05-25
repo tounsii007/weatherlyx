@@ -15,7 +15,8 @@
     "placeholder": "Buscar ciudad, pueblo o código postal",
     "empty": "Sin resultados — prueba otra ortografía.",
     "useLocation": "Usar mi ubicación",
-    "recent": "Recientes"
+    "recent": "Recientes",
+    "clearRecent": "Borrar"
   },
   "weather": {
     "feelsLike": "Sensación {value}",
@@ -28,12 +29,45 @@
     "precipitation": "Precipitación",
     "precipitationChance": "{value} % de probabilidad de lluvia",
     "dewpoint": "Punto de rocío",
+    "dewPoint": "Punto de rocío",
+    "dayLength": "Duración del día",
     "cloudCover": "Cobertura nubosa",
     "sunrise": "Amanecer",
     "sunset": "Atardecer",
     "airQuality": "Calidad del aire",
     "pollen": "Polen",
-    "moonPhase": "Fase lunar"
+    "moonPhase": "Fase lunar",
+    "lastUpdated": "Actualizado hace {value}",
+    "justNow": "Actualizado ahora",
+    "pressureTrend": {
+      "rising": "En aumento",
+      "falling": "En descenso",
+      "steady": "Estable"
+    }
+  },
+  "airQuality": {
+    "eyebrow": "Aire y polen",
+    "title": "Calidad del aire",
+    "category": {
+      "good": "Buena",
+      "moderate": "Moderada",
+      "unhealthy-sg": "Insalubre para grupos sensibles",
+      "unhealthy": "Insalubre",
+      "very-unhealthy": "Muy insalubre",
+      "hazardous": "Peligrosa"
+    },
+    "pollen": {
+      "grass": "Gramíneas",
+      "tree": "Árboles",
+      "weed": "Malezas",
+      "severity": {
+        "none": "Ninguno",
+        "low": "Bajo",
+        "moderate": "Moderado",
+        "high": "Alto",
+        "very-high": "Muy alto"
+      }
+    }
   },
   "forecast": {
     "hourly": "Próximas horas",
@@ -45,12 +79,22 @@
   "alerts": {
     "heading": "Alertas activas",
     "none": "Sin alertas",
+    "dismiss": "Descartar alerta",
     "severity": {
       "minor": "Menor",
       "moderate": "Moderada",
       "severe": "Grave",
       "extreme": "Extrema"
     }
+  },
+  "advisories": {
+    "heat": "Calor extremo",
+    "heat.hint": "Hidrátate y evita el sol directo.",
+    "cold": "Frío extremo",
+    "cold.hint": "Cubre la piel expuesta — riesgo de congelación.",
+    "uv": "UV muy alto",
+    "uv.hint": "Usa SPF 30+ y busca sombra.",
+    "wind": "Viento fuerte"
   },
   "ai": {
     "summary": {
@@ -94,7 +138,8 @@
     "generic": "Algo salió mal. Vuelve a intentarlo.",
     "offline": "Estás sin conexión. Mostrando última previsión.",
     "location": {
-      "denied": "Ubicación denegada — busca un lugar."
+      "denied": "Ubicación denegada — busca un lugar.",
+      "body": "Busca una ciudad o permite el acceso a la ubicación para un pronóstico instantáneo."
     },
     "tile": "Mosaicos no disponibles"
   },

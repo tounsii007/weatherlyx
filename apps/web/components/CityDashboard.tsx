@@ -12,6 +12,9 @@ import {
 } from '@weatherlyx/ui';
 import { useTranslations } from 'next-intl';
 
+import { ActiveAlertsBanner } from '@/components/ActiveAlertsBanner';
+import { AdvisoryChips } from '@/components/AdvisoryChips';
+import { AirQualityCard } from '@/components/AirQualityCard';
 import { AiSummaryCard } from '@/components/AiSummaryCard';
 import { CityMetricBento } from '@/components/city/CityMetricBento';
 import { CitySkeleton } from '@/components/city/CitySkeleton';
@@ -56,6 +59,8 @@ export function CityDashboard({ placeId }: { placeId: number }) {
         className="fixed inset-0 -z-10 opacity-90"
       />
 
+      <ActiveAlertsBanner alerts={wx.data.alerts} />
+
       <HeroWeather
         current={wx.data.current}
         placeName={placeName}
@@ -68,6 +73,8 @@ export function CityDashboard({ placeId }: { placeId: number }) {
           'Feels like'
         }
       />
+
+      <AdvisoryChips current={wx.data.current} units={units} />
 
       <CityMetricBento
         current={wx.data.current}
@@ -102,6 +109,8 @@ export function CityDashboard({ placeId }: { placeId: number }) {
           tomorrowLabel={t('forecast.tomorrow')}
         />
       </section>
+
+      <AirQualityCard data={wx.data.airQuality} />
 
       <AiSummaryCard placeId={Number(wx.data.place.id ?? placeId)} locale={wx.data.locale} />
     </div>

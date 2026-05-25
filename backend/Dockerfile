@@ -41,7 +41,12 @@ ENV NODE_OPTIONS=--enable-source-maps
 
 # tini gives us proper PID-1 signal handling so SIGTERM gracefully shuts the
 # Nest app, BullMQ workers and Postgres pool.
-RUN apt-get update && apt-get install -y --no-install-recommends tini \
+#
+# curl + unzip are needed by the one-shot `seed-places` mode that downloads
+# geonames cities1000.zip on first start. Adds ~5 MB to the final image —
+# the alternative (bundling a JS zip lib in node_modules) costs about the
+# same and is harder to debug.
+RUN apt-get update && apt-get install -y --no-install-recommends tini curl unzip \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd -g 10001 app && useradd -u 10001 -g 10001 -m -s /usr/sbin/nologin app
 

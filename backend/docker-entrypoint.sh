@@ -26,11 +26,44 @@ case "$mode" in
   worker-push|push)
     exec node dist/workers/push-fanout.worker.js
     ;;
+  seed-places)
+    # One-shot bootstrap: populate the `places` table from Geonames'
+    # cities1000.zip. Skipped when the table already has plenty of rows so
+    # a `docker compose up` after fresh checkout is fast, and re-running
+    # the service does nothing.
+    #
+    # SEED_PLACES_URL can override the source (e.g. for offline tests).
+    : "${SEED_PLACES_URL:=https://download.geonames.org/export/dump/cities1000.zip}"
+    : "${SEED_PLACES_MIN_ROWS:=5000}"
+
+    COUNT="$(node -e "
+      import('postgres').then(async ({default:postgres}) => {
+        const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+        const r = await sql\`SELECT COUNT(*)::int AS n FROM places\`;
+        console.log(r[0].n);
+        await sql.end();
+      }).catch(() => { console.log('0'); });
+    ")"
+    if [ "${COUNT:-0}" -ge "$SEED_PLACES_MIN_ROWS" ]; then
+      echo "places already seeded ($COUNT rows ≥ $SEED_PLACES_MIN_ROWS) — skipping"
+      exit 0
+    fi
+    echo "places table has $COUNT rows — seeding from $SEED_PLACES_URL"
+
+    cd /tmp
+    rm -f cities1000.zip cities1000.txt
+    curl -fsSL "$SEED_PLACES_URL" -o cities1000.zip
+    echo "extracting cities1000.txt …"
+    unzip -p cities1000.zip cities1000.txt > cities1000.txt
+    rm -f cities1000.zip
+
+    exec node /app/dist/locations/import-geonames.js /tmp/cities1000.txt
+    ;;
   shell)
     exec sh
     ;;
   *)
-    echo "unknown mode: $mode (expected: api | migrate | worker-{health,alerts,push} | shell)" >&2
+    echo "unknown mode: $mode (expected: api | migrate | seed-places | worker-{health,alerts,push} | shell)" >&2
     exit 64
     ;;
 esac
