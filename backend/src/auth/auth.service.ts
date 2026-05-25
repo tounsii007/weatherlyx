@@ -175,7 +175,10 @@ export class AuthService {
     const refreshSecret = process.env['JWT_REFRESH_SECRET'] ?? process.env['JWT_ACCESS_SECRET'] ?? 'dev-only-change-me';
     const refresh = await this.jwt.signAsync(
       { sub: userId, typ: 'refresh', jti: refreshJti, tier },
-      { secret: refreshSecret, expiresIn: process.env['JWT_REFRESH_TTL'] ?? '30d' },
+      {
+        secret: refreshSecret,
+        expiresIn: (process.env['JWT_REFRESH_TTL'] ?? '30d') as `${number}${'m' | 's' | 'h' | 'd'}`,
+      },
     );
     // Persist the refresh row so `refresh()` can validate it later. Best-effort:
     // if the table doesn't exist (e.g. in a unit test that never ran migrations)

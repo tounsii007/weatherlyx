@@ -13,7 +13,10 @@ import { JwtAuthGuard } from './jwt-auth.guard.js';
     DbModule,
     JwtModule.register({
       secret: process.env['JWT_ACCESS_SECRET'] ?? 'dev-only-change-me',
-      signOptions: { expiresIn: process.env['JWT_ACCESS_TTL'] ?? '15m' },
+      // expiresIn is typed as `string | number` (StringValue from `ms`) in
+      // newer @nestjs/jwt — env-var strings are valid at runtime but the
+      // literal-template type is stricter than `string`.
+      signOptions: { expiresIn: (process.env['JWT_ACCESS_TTL'] ?? '15m') as `${number}${'m' | 's' | 'h' | 'd'}` },
     }),
   ],
   controllers: [AuthController],
