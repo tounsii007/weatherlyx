@@ -1,4 +1,4 @@
-node_modules/
+﻿node_modules/
 dist/
 build/
 .next/
@@ -47,3 +47,6 @@ next-env.d.ts
 
 # Local-only Docker port remapping (host-specific)
 docker-compose.override.yml
+
+# Claude Code agent workspace (worktrees, MCP state, local settings)
+.claude/
