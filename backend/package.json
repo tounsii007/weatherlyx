@@ -59,7 +59,7 @@
     "@types/pg-copy-streams": "1.2.5",
     "@types/web-push": "3.6.4",
     "@weatherlyx/config": "workspace:*",
-    "tsx": "4.19.1",
+    "tsx": "4.22.3",
     "typescript": "5.5.4",
     "vitest": "2.1.9"
   }
