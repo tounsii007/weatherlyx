@@ -5,7 +5,7 @@
 # node_modules + .next and starts via `next start`.)
 
 # ---------- 1. install ----------
-FROM node:20-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 WORKDIR /repo
 RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
 
@@ -25,7 +25,7 @@ RUN pnpm --filter @weatherlyx/shared build \
  && pnpm --filter @weatherlyx/web build
 
 # ---------- 3. runtime ----------
-FROM node:20-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
