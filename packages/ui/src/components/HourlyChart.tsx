@@ -50,8 +50,13 @@ export function HourlyChart({ hours, units, locale, className, nowLabel = 'Now' 
   const weekdayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const dayBoundaries: Array<{ index: number; label: string }> = [];
   for (let i = 1; i < hours.length; i++) {
-    const prev = new Date(hours[i - 1]!.time);
-    const curr = new Date(hours[i]!.time);
+    // Loop bound (i >= 1, i < hours.length) guarantees both lookups are defined,
+    // but the TS type system doesn't track that through index expressions.
+    const prevHour = hours[i - 1];
+    const currHour = hours[i];
+    if (!prevHour || !currHour) continue;
+    const prev = new Date(prevHour.time);
+    const curr = new Date(currHour.time);
     if (prev.toDateString() !== curr.toDateString()) {
       dayBoundaries.push({ index: i, label: weekdayFmt.format(curr) });
     }

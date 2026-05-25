@@ -19,10 +19,10 @@ type FastifyReply = {
   code: (status: number) => FastifyReply;
   send: (payload?: unknown) => FastifyReply;
 };
+import { WeatherResponseSchema, type WeatherResponse } from '@weatherlyx/shared';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
-import { WeatherResponseSchema, type WeatherResponse } from '@weatherlyx/shared';
 
 /**
  * WeatherCacheInterceptor — single interceptor that handles three responsibilities

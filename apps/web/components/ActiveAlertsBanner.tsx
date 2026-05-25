@@ -69,7 +69,7 @@ export function ActiveAlertsBanner({ alerts }: ActiveAlertsBannerProps) {
               )}
               {(alerts ?? []).length > 1 && (
                 <div className="mt-1 text-[11px] opacity-70">
-                  +{(alerts!.length - 1)} more
+                  +{((alerts ?? []).length - 1)} more
                 </div>
               )}
             </div>

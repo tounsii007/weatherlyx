@@ -14,8 +14,8 @@ import { useTranslations } from 'next-intl';
 
 import { ActiveAlertsBanner } from '@/components/ActiveAlertsBanner';
 import { AdvisoryChips } from '@/components/AdvisoryChips';
-import { AirQualityCard } from '@/components/AirQualityCard';
 import { AiSummaryCard } from '@/components/AiSummaryCard';
+import { AirQualityCard } from '@/components/AirQualityCard';
 import { CityMetricBento } from '@/components/city/CityMetricBento';
 import { CitySkeleton } from '@/components/city/CitySkeleton';
 import { SunMoonSection } from '@/components/city/SunMoonSection';

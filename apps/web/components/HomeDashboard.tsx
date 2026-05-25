@@ -28,8 +28,8 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { ActiveAlertsBanner } from '@/components/ActiveAlertsBanner';
 import { AdvisoryChips } from '@/components/AdvisoryChips';
-import { AirQualityCard } from '@/components/AirQualityCard';
 import { AiSummaryCard } from '@/components/AiSummaryCard';
+import { AirQualityCard } from '@/components/AirQualityCard';
 import { CitySearchTrigger } from '@/components/CitySearchTrigger';
 import { UnitsToggle } from '@/components/UnitsToggle';
 import { useApi } from '@/lib/api-context';
