@@ -41,7 +41,7 @@ dependencies:
 
   # location + permissions
   geolocator: ^14.0.2
-  permission_handler: ^11.3.1
+  permission_handler: ^12.0.1
 
   # firebase + push + integrity
   firebase_core: ^3.6.0
