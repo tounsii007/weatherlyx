@@ -19,7 +19,7 @@
     "rotate:keys": "node --import tsx src/db/rotate-keys.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "0.32.0",
+    "@anthropic-ai/sdk": "0.99.0",
     "@fastify/static": "7.0.4",
     "@nestjs/common": "11.1.23",
     "@nestjs/config": "4.0.4",
