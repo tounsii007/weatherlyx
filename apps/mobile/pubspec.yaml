@@ -56,7 +56,7 @@ dependencies:
   # misc
   cupertino_icons: ^1.0.8
   package_info_plus: ^8.0.2
-  connectivity_plus: ^6.0.5
+  connectivity_plus: ^7.1.1
 
   # background work + native widgets + in-app purchases
   workmanager: ^0.5.2
