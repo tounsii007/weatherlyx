@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../core/intl/date_format_x.dart';
 import '../core/theme/tokens.dart';
 import '../core/theme/weather_palette.dart';
 import '../data/models/weather.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'ai_summary_card.dart';
+import 'air_quality_card.dart';
+import 'alerts_banner.dart';
 import 'animated_weather_background.dart';
 import 'daily_forecast.dart';
 import 'hero_weather.dart';
 import 'hourly_chart.dart';
+import 'minutely_nowcast_card.dart';
 import 'offline_banner.dart';
 import 'primitives/metric_card.dart';
 import 'primitives/section_header.dart';
@@ -21,19 +26,54 @@ import 'sun_arc.dart';
 /// composition only — no fetching, no state — so it can be reused for any
 /// scenario where we have a complete weather payload (favourites detail,
 /// compare drill-down, future "shared forecast" deep-link, etc.).
-class Dashboard extends StatelessWidget {
+class Dashboard extends StatefulWidget {
   const Dashboard({super.key, required this.data, this.onRefresh});
 
   final WeatherResponse data;
   final Future<void> Function()? onRefresh;
 
   @override
+  State<Dashboard> createState() => _DashboardState();
+}
+
+class _DashboardState extends State<Dashboard> {
+  /// Drives the hero scroll-parallax. Owned here so it survives rebuilds and
+  /// is disposed cleanly.
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final data = widget.data;
+    final onRefresh = widget.onRefresh;
     final l = AppL.of(context);
     final current = data.current;
     final accent = WeatherPalette.accent(current.condition);
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+    // Running stagger cursor — each major section reveals a beat after the
+    // previous one for a smooth top-down cascade on load. `move: false` still
+    // claims a beat (so later sections stay in rhythm) but skips the rise —
+    // used for the bento, whose cards already self-stagger.
+    var step = 0;
+    Widget enter(Widget child, {bool move = true}) {
+      final delay = (60 * step++).ms;
+      if (reduced || !move) return child;
+      return child.animate(delay: delay).fadeIn(duration: 420.ms).moveY(
+            begin: 16,
+            end: 0,
+            duration: 520.ms,
+            curve: WxTokens.curveSpring,
+          );
+    }
 
     final list = ListView(
+      controller: _scroll,
       padding: const EdgeInsets.fromLTRB(16, 90, 16, 28),
       children: [
         if (data.meta.stale) ...[
@@ -41,32 +81,64 @@ class Dashboard extends StatelessWidget {
           const SizedBox(height: WxTokens.space3),
         ],
 
-        HeroWeather(
-          current: current,
-          placeName: '${data.place.name}, ${data.place.country}',
-          subtitle: (data.place.admin1?.isNotEmpty ?? false)
-              ? '${data.place.admin1} · ${data.place.timezone}'
-              : data.place.timezone,
-          conditionLabel: _conditionLabel(current.condition, l),
-          feelsLikeLabel: l.weatherFeelsLike('{value}'),
+        // Severe-weather warning (NOAA / DWD / Meteoalarm) — top of the feed.
+        if (AlertsBanner.hasShowable(data.alerts)) AlertsBanner(alerts: data.alerts),
+
+        _HeroParallax(
+          controller: _scroll,
+          enabled: !reduced,
+          child: HeroWeather(
+            current: current,
+            placeName: '${data.place.name}, ${data.place.country}',
+            subtitle: (data.place.admin1?.isNotEmpty ?? false)
+                ? '${data.place.admin1} · ${data.place.timezone}'
+                : data.place.timezone,
+            conditionLabel: _conditionLabel(current.condition, l),
+            feelsLikeLabel: l.weatherFeelsLike('{value}'),
+          ),
+        ),
+
+        // Minute-scale "rain starting in X min" nowcast — only when there's signal.
+        if (MinutelyNowcastCard.shouldShow(data.minutely)) ...[
+          const SizedBox(height: WxTokens.space4),
+          MinutelyNowcastCard(minutely: data.minutely!),
+        ],
+
+        // AI plain-language summary — needs a real (non-synthetic) place id.
+        if ((data.place.id ?? 0) > 0) ...[
+          const SizedBox(height: WxTokens.space4),
+          AiSummaryCard(
+            placeId: data.place.id!,
+            locale: data.locale,
+            condition: current.condition,
+          ),
+        ],
+
+        const SizedBox(height: WxTokens.space5),
+
+        // The bento cards self-stagger internally, so we claim a beat but skip
+        // the wrapper rise (move: false) to avoid a double-animation.
+        enter(
+          _MetricBento(
+            current: current,
+            firstDay: data.daily.isNotEmpty ? data.daily.first : null,
+            hourly: data.hourly,
+            timezone: data.place.timezone,
+            accent: accent,
+            l: l,
+          ),
+          move: false,
         ),
 
         const SizedBox(height: WxTokens.space5),
 
-        _MetricBento(
-          current: current,
-          firstDay: data.daily.isNotEmpty ? data.daily.first : null,
-          accent: accent,
-          l: l,
-        ),
-
-        const SizedBox(height: WxTokens.space5),
-
-        SectionHeader(eyebrow: l.forecastNow, title: l.forecastHourly),
-        HourlyChart(
-          hours: data.hourly,
-          timezone: data.place.timezone,
-          currentCondition: current.condition,
+        enter(SectionHeader(eyebrow: l.forecastNow, title: l.forecastHourly)),
+        enter(
+          HourlyChart(
+            hours: data.hourly,
+            timezone: data.place.timezone,
+            currentCondition: current.condition,
+          ),
         ),
 
         const SizedBox(height: WxTokens.space5),
@@ -75,41 +147,56 @@ class Dashboard extends StatelessWidget {
         if (data.daily.isNotEmpty &&
             data.daily.first.sunrise != null &&
             data.daily.first.sunset != null) ...[
-          SectionHeader(
-            title: '${l.weatherSunrise} · ${l.weatherSunset}',
+          enter(
+            SectionHeader(
+              title: '${l.weatherSunrise} · ${l.weatherSunset}',
+              action: data.daily.first.moonPhase != null
+                  ? _MoonChip(phase: data.daily.first.moonPhase!)
+                  : null,
+            ),
           ),
-          SunArc(
-            sunrise: data.daily.first.sunrise!,
-            sunset: data.daily.first.sunset!,
-            sunriseLabel: l.weatherSunrise,
-            sunsetLabel: l.weatherSunset,
-            sunriseTime: _fmtClock(data.daily.first.sunrise!, locale: l),
-            sunsetTime: _fmtClock(data.daily.first.sunset!, locale: l),
-            currentCondition: current.condition,
+          enter(
+            SunArc(
+              sunrise: data.daily.first.sunrise!,
+              sunset: data.daily.first.sunset!,
+              sunriseLabel: l.weatherSunrise,
+              sunsetLabel: l.weatherSunset,
+              sunriseTime: _fmtClock(data.daily.first.sunrise!, locale: l),
+              sunsetTime: _fmtClock(data.daily.first.sunset!, locale: l),
+              currentCondition: current.condition,
+              moonPhase: data.daily.first.moonPhase,
+            ),
           ),
           const SizedBox(height: WxTokens.space5),
         ],
 
-        SectionHeader(
-          eyebrow: '${data.daily.length} days',
-          title: l.forecastDaily(data.daily.length),
+        enter(
+          _DailySection(
+            days: data.daily,
+            timezone: data.place.timezone,
+            currentCondition: current.condition,
+          ),
         ),
-        DailyForecast(
-          days: data.daily,
-          timezone: data.place.timezone,
-          currentCondition: current.condition,
-        ),
+
+        // Air quality + pollen — only when the provider delivered it.
+        if (data.airQuality != null) ...[
+          const SizedBox(height: WxTokens.space5),
+          enter(AirQualityCard(data: data.airQuality!)),
+        ],
       ],
     );
 
     return Stack(
       children: [
         Positioned.fill(
-          child: AnimatedWeatherBackground(condition: current.condition),
+          child: AnimatedWeatherBackground(
+            condition: current.condition,
+            temperatureC: current.temperature,
+          ),
         ),
         onRefresh != null
             ? RefreshIndicator(
-                onRefresh: onRefresh!,
+                onRefresh: onRefresh,
                 color: accent,
                 backgroundColor: Theme.of(context).cardColor,
                 child: list,
@@ -159,91 +246,286 @@ class Dashboard extends StatelessWidget {
   }
 }
 
+/// Gentle scroll parallax for the hero card.
+///
+/// As the feed scrolls up, the hero drifts down at a fraction of the scroll
+/// speed and eases back slightly in scale + opacity — a cheap "recede into
+/// the background" effect that adds depth without a heavy SliverAppBar. Driven
+/// by an [AnimatedBuilder] on the existing [ScrollController]; no extra ticker.
+class _HeroParallax extends StatelessWidget {
+  const _HeroParallax({
+    required this.controller,
+    required this.child,
+    required this.enabled,
+  });
+
+  final ScrollController controller;
+  final Widget child;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    return AnimatedBuilder(
+      animation: controller,
+      child: child,
+      builder: (context, child) {
+        // Guard: before first layout the controller has no attached position.
+        final offset = controller.hasClients ? controller.offset : 0.0;
+        // Only react while the hero is still near the top of the viewport.
+        final t = (offset / 240).clamp(0.0, 1.0);
+        final dy = offset * 0.18; // drifts at ~18% of scroll speed
+        final scale = 1 - 0.04 * t;
+        final opacity = 1 - 0.35 * t;
+        return Transform.translate(
+          offset: Offset(0, dy),
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.topCenter,
+            child: Opacity(opacity: opacity, child: child),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _MetricBento extends StatelessWidget {
   const _MetricBento({
     required this.current,
     required this.firstDay,
+    required this.hourly,
+    required this.timezone,
     required this.accent,
     required this.l,
   });
 
   final CurrentWeather current;
   final DailyPoint? firstDay;
+  final List<HourlyPoint> hourly;
+  final String timezone;
   final Color accent;
   final AppL l;
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final infoTint = _toneColor(context, MetricTone.info);
+    final uvPeak = _uvPeak();
+    final pressureInfo = _pressureInfo();
+    final precip = _precipToday();
+    final dayLength = _dayLength();
+
     final tiles = <Widget>[
+      // WIND — speed + gusts (secondary) + a needle pointing where it blows to.
       MetricCard(
         label: l.weatherWind,
         value: current.windSpeed != null
             ? '${current.windSpeed!.round()} km/h'
             : '—',
         hint: current.windDirection?.cardinal,
+        secondary: current.windGust != null
+            ? '${l.weatherGust} ${current.windGust!.round()} km/h'
+            : null,
         icon: Icons.air,
+        trailing: current.windDirection != null && (current.windSpeed ?? 0) > 0
+            ? WindArrow(
+                fromDegrees: current.windDirection!.degrees.toDouble(),
+                color: infoTint,
+              )
+            : null,
         tone: MetricTone.info,
         live: true,
         delay: 20.ms,
       ),
+      // HUMIDITY — % with dew point underneath.
       MetricCard(
         label: l.weatherHumidity,
         value: '${current.humidity.round()}%',
+        hint: current.dewPoint != null
+            ? '${l.weatherDewpoint} ${current.dewPoint!.round()}°'
+            : null,
         icon: Icons.water_drop_outlined,
         progress: current.humidity / 100,
         tone: MetricTone.weather,
         weatherAccent: accent,
         delay: 80.ms,
       ),
+      // UV — index + descriptor, plus today's peak hour derived from hourly.
+      // (No progress bar here: the two supporting lines already carry the read,
+      // and a bar on top would tip the tile from informative into cluttered.)
       MetricCard(
         label: l.weatherUv,
         value: current.uvIndex != null ? current.uvIndex!.round().toString() : '—',
         hint: _uvHint(current.uvIndex),
-        icon: Icons.wb_sunny_outlined,
-        progress: current.uvIndex != null
-            ? (current.uvIndex!.clamp(0, 11) / 11).toDouble()
+        secondary: uvPeak != null
+            ? 'Peak ${DateFormatX.hour(uvPeak, timezone, locale)}'
             : null,
+        icon: Icons.wb_sunny_outlined,
         tone: _uvTone(current.uvIndex),
         delay: 140.ms,
       ),
+      // PRESSURE — value + a plain barometric band (low / normal / high)
+      // relative to standard sea-level (1013 hPa).
       MetricCard(
         label: l.weatherPressure,
         value: current.pressure != null
             ? '${current.pressure!.round()} hPa'
             : '—',
-        icon: Icons.speed_outlined,
+        hint: pressureInfo?.label,
+        icon: pressureInfo?.icon ?? Icons.speed_outlined,
         tone: MetricTone.neutral,
         delay: 200.ms,
       ),
+      // VISIBILITY — km + a plain-language category.
       MetricCard(
         label: l.weatherVisibility,
         value: current.visibilityKm != null
             ? '${current.visibilityKm!.toStringAsFixed(0)} km'
             : '—',
+        hint: _visibilityWord(current.visibilityKm),
         icon: Icons.visibility_outlined,
         tone: MetricTone.neutral,
         delay: 260.ms,
       ),
+      // PRECIPITATION — today's total with the day's max chance.
+      MetricCard(
+        label: l.weatherPrecipitation,
+        value: precip.totalMm != null
+            ? '${_fmtMm(precip.totalMm!)} mm'
+            : '0 mm',
+        hint: precip.maxChance != null
+            ? l.weatherPrecipitationChance(precip.maxChance!)
+            : null,
+        icon: Icons.grain,
+        tone: (precip.maxChance ?? 0) >= 50 || (precip.totalMm ?? 0) > 0
+            ? MetricTone.info
+            : MetricTone.neutral,
+        delay: 320.ms,
+      ),
+      // FEELS LIKE — apparent temp with the delta from the dry-bulb reading.
+      MetricCard(
+        label: _feelsLabel(l),
+        value: '${current.feelsLike.round()}°',
+        hint: _feelsDelta(),
+        icon: Icons.thermostat_outlined,
+        tone: _feelsTone(),
+        delay: 380.ms,
+      ),
+      // SUNRISE / SUNSET — times plus the resulting day length.
       MetricCard(
         label: '${l.weatherSunrise} · ${l.weatherSunset}',
         value: firstDay?.sunrise != null && firstDay?.sunset != null
             ? '${_fmtTime(firstDay!.sunrise!)} · ${_fmtTime(firstDay!.sunset!)}'
             : '—',
+        hint: dayLength,
         icon: current.isDay ? Icons.wb_twilight : Icons.bedtime_outlined,
         tone: MetricTone.warning,
-        delay: 320.ms,
+        delay: 440.ms,
       ),
     ];
 
-    return GridView.count(
-      crossAxisCount: 2,
+    // Fixed tile height (not an aspect ratio): the enriched tiles carry up to
+    // two supporting lines plus a progress bar, whose height is independent of
+    // width — pinning the extent keeps them fitting on narrow phones where an
+    // aspect ratio would otherwise crush them and overflow.
+    return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: WxTokens.space3,
-      crossAxisSpacing: WxTokens.space3,
-      childAspectRatio: 1.65,
-      children: tiles,
+      itemCount: tiles.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: WxTokens.space3,
+        crossAxisSpacing: WxTokens.space3,
+        mainAxisExtent: 138,
+      ),
+      itemBuilder: (_, i) => tiles[i],
     );
+  }
+
+  // ---- derivations -------------------------------------------------------
+
+  /// Time of the hour with the highest UV across the next ~24h of forecast.
+  /// Returns null when no future hour carries a usable (>0) UV reading.
+  DateTime? _uvPeak() {
+    DateTime? at;
+    double best = 0;
+    final horizon = hourly.length < 24 ? hourly.length : 24;
+    for (var i = 0; i < horizon; i++) {
+      final uv = hourly[i].uvIndex;
+      if (uv != null && uv > best) {
+        best = uv;
+        at = hourly[i].time;
+      }
+    }
+    return best > 0 ? at : null;
+  }
+
+  /// Classifies the current pressure into a barometric band against standard
+  /// sea-level pressure (1013 hPa) — the conventional low/normal/high read a
+  /// barometer face gives. A ~±9 hPa dead-band keeps the centre reading
+  /// "normal" so ordinary fluctuation doesn't flip the label.
+  ({String label, IconData icon})? _pressureInfo() {
+    final p = current.pressure;
+    if (p == null) return null;
+    if (p >= 1022) return (label: 'High', icon: Icons.arrow_upward);
+    if (p <= 1005) return (label: 'Low', icon: Icons.arrow_downward);
+    return (label: 'Normal', icon: Icons.remove);
+  }
+
+  /// Today's accumulated precipitation + the peak hourly chance, from the
+  /// first daily point (falls back to current observation for the amount).
+  ({double? totalMm, int? maxChance}) _precipToday() {
+    final total = firstDay?.precipitationMm ?? current.precipitationMm;
+    final chance = firstDay?.precipitationProbability;
+    return (totalMm: total, maxChance: chance);
+  }
+
+  /// Daylight span as "Xh Ym", or null when sun times are missing.
+  String? _dayLength() {
+    final sr = firstDay?.sunrise;
+    final ss = firstDay?.sunset;
+    if (sr == null || ss == null) return null;
+    final mins = ss.difference(sr).inMinutes;
+    if (mins <= 0) return null;
+    final h = mins ~/ 60;
+    final m = mins % 60;
+    return '${h}h ${m.toString().padLeft(2, '0')}m daylight';
+  }
+
+  /// Signed difference between feels-like and the dry-bulb temperature.
+  String? _feelsDelta() {
+    final d = (current.feelsLike - current.temperature).round();
+    if (d == 0) return 'Same as actual';
+    final sign = d > 0 ? '+' : '−';
+    return '$sign${d.abs()}° vs ${current.temperature.round()}°';
+  }
+
+  /// Warm tone when it feels hotter than it is, cool/info when colder.
+  MetricTone _feelsTone() {
+    final d = current.feelsLike - current.temperature;
+    if (d >= 2) return MetricTone.warning;
+    if (d <= -2) return MetricTone.info;
+    return MetricTone.neutral;
+  }
+
+  String _feelsLabel(AppL l) {
+    // The localised string is a template ("Feels like {value}"); strip the
+    // placeholder so the tile label reads cleanly without a trailing value.
+    final raw = l.weatherFeelsLike('').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return raw.isEmpty ? 'Feels like' : raw;
+  }
+
+  Color _toneColor(BuildContext context, MetricTone tone) {
+    final scheme = Theme.of(context).colorScheme;
+    switch (tone) {
+      case MetricTone.weather: return accent;
+      case MetricTone.success: return const Color(0xFF22C55E);
+      case MetricTone.warning: return const Color(0xFFF59E0B);
+      case MetricTone.danger:  return const Color(0xFFEF4444);
+      case MetricTone.info:    return const Color(0xFF38BDF8);
+      case MetricTone.neutral: return scheme.onSurface.withValues(alpha: 0.7);
+    }
   }
 
   static String _fmtTime(DateTime t) {
@@ -251,6 +533,9 @@ class _MetricBento extends StatelessWidget {
     final mm = t.minute.toString().padLeft(2, '0');
     return '$hh:$mm';
   }
+
+  static String _fmtMm(double mm) =>
+      mm >= 10 ? mm.round().toString() : mm.toStringAsFixed(1);
 
   static String? _uvHint(double? uv) {
     if (uv == null) return null;
@@ -261,10 +546,187 @@ class _MetricBento extends StatelessWidget {
     return 'Low';
   }
 
+  static String? _visibilityWord(double? km) {
+    if (km == null) return null;
+    if (km >= 20) return 'Crystal clear';
+    if (km >= 10) return 'Clear';
+    if (km >= 4)  return 'Moderate';
+    if (km >= 1)  return 'Hazy';
+    return 'Poor';
+  }
+
   static MetricTone _uvTone(double? uv) {
     if (uv == null) return MetricTone.neutral;
     if (uv >= 8) return MetricTone.danger;
     if (uv >= 3) return MetricTone.warning;
     return MetricTone.success;
+  }
+}
+
+/// Moon-phase chip shown beside the sunrise/sunset header. Reads the
+/// previously-unrendered `daily.moonPhase` (0 = new … 0.5 = full … 1 = new).
+class _MoonChip extends StatelessWidget {
+  const _MoonChip({required this.phase});
+  final double phase;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tint = scheme.onSurface;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(WxTokens.radiusPill),
+        border: Border.all(color: tint.withValues(alpha: 0.12)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(_glyph(phase), style: const TextStyle(fontSize: 14)),
+          const SizedBox(width: 6),
+          Text(
+            _label(phase),
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _glyph(double p) {
+    if (p < 0.0625 || p >= 0.9375) return '🌑';
+    if (p < 0.1875) return '🌒';
+    if (p < 0.3125) return '🌓';
+    if (p < 0.4375) return '🌔';
+    if (p < 0.5625) return '🌕';
+    if (p < 0.6875) return '🌖';
+    if (p < 0.8125) return '🌗';
+    return '🌘';
+  }
+
+  static String _label(double p) {
+    if (p < 0.0625 || p >= 0.9375) return 'New';
+    if (p < 0.1875) return 'Waxing crescent';
+    if (p < 0.3125) return 'First quarter';
+    if (p < 0.4375) return 'Waxing gibbous';
+    if (p < 0.5625) return 'Full';
+    if (p < 0.6875) return 'Waning gibbous';
+    if (p < 0.8125) return 'Last quarter';
+    return 'Waning crescent';
+  }
+}
+
+/// Daily forecast with a 7 ⇄ 14 day expand toggle. The backend always ships 14
+/// days, so revealing the rest is a pure client-side reveal — no refetch.
+class _DailySection extends StatefulWidget {
+  const _DailySection({
+    required this.days,
+    required this.timezone,
+    required this.currentCondition,
+  });
+
+  final List<DailyPoint> days;
+  final String timezone;
+  final String currentCondition;
+
+  @override
+  State<_DailySection> createState() => _DailySectionState();
+}
+
+class _DailySectionState extends State<_DailySection> {
+  static const _collapsed = 7;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL.of(context);
+    final canExpand = widget.days.length > _collapsed;
+    final shown = (_expanded || !canExpand)
+        ? widget.days
+        : widget.days.take(_collapsed).toList(growable: false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          eyebrow: '${shown.length} days',
+          title: l.forecastDaily(shown.length),
+          action: canExpand
+              ? _ExpandToggle(
+                  expanded: _expanded,
+                  fullCount: widget.days.length,
+                  onTap: () => setState(() => _expanded = !_expanded),
+                )
+              : null,
+        ),
+        AnimatedSize(
+          duration: WxTokens.durationFlow,
+          curve: WxTokens.curveStandard,
+          alignment: Alignment.topCenter,
+          child: DailyForecast(
+            key: ValueKey(shown.length),
+            days: shown,
+            timezone: widget.timezone,
+            currentCondition: widget.currentCondition,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pill toggle that flips the daily list between its collapsed (7) and full
+/// length. Theme-tinted so it reads on both the dark glass and the light card.
+class _ExpandToggle extends StatelessWidget {
+  const _ExpandToggle({
+    required this.expanded,
+    required this.fullCount,
+    required this.onTap,
+  });
+
+  final bool expanded;
+  final int fullCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tint = scheme.onSurface;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(WxTokens.radiusPill),
+          border: Border.all(color: tint.withValues(alpha: 0.12)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              expanded ? '7 days' : '$fullCount days',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              expanded ? Icons.expand_less : Icons.expand_more,
+              size: 16,
+              color: scheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

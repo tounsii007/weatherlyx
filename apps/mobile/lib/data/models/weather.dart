@@ -318,6 +318,203 @@ class SourceMeta {
       );
 }
 
+/// One step of the minute-scale precipitation nowcast. `precipitationMm` is a
+/// rate in mm/h (already normalized backend-side from the provider's native
+/// 1-min or 15-min cadence), so a 1-min and a 15-min step share one axis.
+@immutable
+class MinutelyPoint {
+  final DateTime time;
+  final double precipitationMm;
+  final int? precipitationProbability;
+
+  const MinutelyPoint({
+    required this.time,
+    required this.precipitationMm,
+    required this.precipitationProbability,
+  });
+
+  factory MinutelyPoint.fromJson(Map<String, dynamic> j) => MinutelyPoint(
+        time: DateTime.parse(j['time'] as String).toUtc(),
+        precipitationMm: (j['precipitationMm'] as num?)?.toDouble() ?? 0,
+        precipitationProbability: (j['precipitationProbability'] as num?)?.toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'time': time.toIso8601String(),
+        'precipitationMm': precipitationMm,
+        'precipitationProbability': precipitationProbability,
+      };
+}
+
+/// Single hour of the air-quality trend (drives the AQI sparkline).
+@immutable
+class AirQualityHour {
+  final DateTime time;
+  final double? aqi;
+  final double? pm25;
+  final double? pm10;
+
+  const AirQualityHour({
+    required this.time,
+    required this.aqi,
+    required this.pm25,
+    required this.pm10,
+  });
+
+  factory AirQualityHour.fromJson(Map<String, dynamic> j) => AirQualityHour(
+        time: DateTime.parse(j['time'] as String).toUtc(),
+        aqi: _d(j['aqi']),
+        pm25: _d(j['pm25']),
+        pm10: _d(j['pm10']),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'time': time.toIso8601String(),
+        'aqi': aqi,
+        'pm25': pm25,
+        'pm10': pm10,
+      };
+}
+
+@immutable
+class Pollen {
+  final double? grass;
+  final double? tree;
+  final double? weed;
+  const Pollen({required this.grass, required this.tree, required this.weed});
+
+  factory Pollen.fromJson(Map<String, dynamic> j) =>
+      Pollen(grass: _d(j['grass']), tree: _d(j['tree']), weed: _d(j['weed']));
+
+  Map<String, dynamic> toJson() => {'grass': grass, 'tree': tree, 'weed': weed};
+
+  bool get hasAny => grass != null || tree != null || weed != null;
+}
+
+/// Air quality + pollen. Mirrors the backend `AirQuality` schema 1:1.
+@immutable
+class AirQuality {
+  final DateTime observedAt;
+  final double aqi;
+  final String aqiScale; // 'us-epa' | 'eu-eaqi'
+  final String category; // good | moderate | unhealthy-sg | unhealthy | very-unhealthy | hazardous
+  final double? pm25;
+  final double? pm10;
+  final double? o3;
+  final double? no2;
+  final double? so2;
+  final double? co;
+  final Pollen? pollen;
+  final List<AirQualityHour>? hourly;
+
+  const AirQuality({
+    required this.observedAt,
+    required this.aqi,
+    required this.aqiScale,
+    required this.category,
+    required this.pm25,
+    required this.pm10,
+    required this.o3,
+    required this.no2,
+    required this.so2,
+    required this.co,
+    required this.pollen,
+    required this.hourly,
+  });
+
+  factory AirQuality.fromJson(Map<String, dynamic> j) => AirQuality(
+        observedAt: DateTime.parse(j['observedAt'] as String).toUtc(),
+        aqi: (j['aqi'] as num).toDouble(),
+        aqiScale: j['aqiScale'] as String? ?? 'eu-eaqi',
+        category: j['category'] as String? ?? 'good',
+        pm25: _d(j['pm25']),
+        pm10: _d(j['pm10']),
+        o3: _d(j['o3']),
+        no2: _d(j['no2']),
+        so2: _d(j['so2']),
+        co: _d(j['co']),
+        pollen: j['pollen'] is Map<String, dynamic>
+            ? Pollen.fromJson(j['pollen'] as Map<String, dynamic>)
+            : null,
+        hourly: j['hourly'] is List
+            ? (j['hourly'] as List<dynamic>)
+                .map((h) => AirQualityHour.fromJson(h as Map<String, dynamic>))
+                .toList(growable: false)
+            : null,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'observedAt': observedAt.toIso8601String(),
+        'aqi': aqi,
+        'aqiScale': aqiScale,
+        'category': category,
+        'pm25': pm25,
+        'pm10': pm10,
+        'o3': o3,
+        'no2': no2,
+        'so2': so2,
+        'co': co,
+        'pollen': pollen?.toJson(),
+        'hourly': hourly?.map((h) => h.toJson()).toList(),
+      };
+}
+
+/// Active severe-weather alert. Mirrors the backend `WeatherAlert` schema.
+@immutable
+class WeatherAlert {
+  final String id;
+  final String source;
+  final String severity; // minor | moderate | severe | extreme | unknown
+  final String category;
+  final String certainty;
+  final DateTime startsAt;
+  final DateTime? endsAt;
+  final String headline;
+  final String body;
+  final List<String> areas;
+
+  const WeatherAlert({
+    required this.id,
+    required this.source,
+    required this.severity,
+    required this.category,
+    required this.certainty,
+    required this.startsAt,
+    required this.endsAt,
+    required this.headline,
+    required this.body,
+    required this.areas,
+  });
+
+  factory WeatherAlert.fromJson(Map<String, dynamic> j) => WeatherAlert(
+        id: j['id'] as String,
+        source: j['source'] as String? ?? '',
+        severity: j['severity'] as String? ?? 'unknown',
+        category: j['category'] as String? ?? 'other',
+        certainty: j['certainty'] as String? ?? 'unknown',
+        startsAt: DateTime.parse(j['startsAt'] as String).toUtc(),
+        endsAt: j['endsAt'] is String ? DateTime.parse(j['endsAt'] as String).toUtc() : null,
+        headline: j['headline'] as String? ?? '',
+        body: j['body'] as String? ?? '',
+        areas: ((j['areas'] as List<dynamic>?) ?? const <dynamic>[])
+            .cast<String>()
+            .toList(growable: false),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'source': source,
+        'severity': severity,
+        'category': category,
+        'certainty': certainty,
+        'startsAt': startsAt.toIso8601String(),
+        'endsAt': endsAt?.toIso8601String(),
+        'headline': headline,
+        'body': body,
+        'areas': areas,
+      };
+}
+
 @immutable
 class WeatherResponse {
   final String locale;
@@ -325,6 +522,9 @@ class WeatherResponse {
   final CurrentWeather current;
   final List<HourlyPoint> hourly;
   final List<DailyPoint> daily;
+  final List<MinutelyPoint>? minutely;
+  final AirQuality? airQuality;
+  final List<WeatherAlert> alerts;
   final SourceMeta meta;
 
   const WeatherResponse({
@@ -333,6 +533,9 @@ class WeatherResponse {
     required this.current,
     required this.hourly,
     required this.daily,
+    required this.minutely,
+    required this.airQuality,
+    required this.alerts,
     required this.meta,
   });
 
@@ -346,6 +549,18 @@ class WeatherResponse {
         daily: (j['daily'] as List<dynamic>)
             .map((d) => DailyPoint.fromJson(d as Map<String, dynamic>))
             .toList(growable: false),
+        minutely: j['minutely'] is List
+            ? (j['minutely'] as List<dynamic>)
+                .map((m) => MinutelyPoint.fromJson(m as Map<String, dynamic>))
+                .toList(growable: false)
+            : null,
+        airQuality: j['airQuality'] is Map<String, dynamic>
+            ? AirQuality.fromJson(j['airQuality'] as Map<String, dynamic>)
+            : null,
+        alerts: ((j['alerts'] as List<dynamic>?) ?? const <dynamic>[])
+            .cast<Map<String, dynamic>>()
+            .map(WeatherAlert.fromJson)
+            .toList(growable: false),
         meta: SourceMeta.fromJson(j['meta'] as Map<String, dynamic>),
       );
 
@@ -355,6 +570,9 @@ class WeatherResponse {
         'current': current.toJson(),
         'hourly': hourly.map((h) => h.toJson()).toList(),
         'daily': daily.map((d) => d.toJson()).toList(),
+        'minutely': minutely?.map((m) => m.toJson()).toList(),
+        'airQuality': airQuality?.toJson(),
+        'alerts': alerts.map((a) => a.toJson()).toList(),
         'meta': meta.toJson(),
       };
 
@@ -364,6 +582,9 @@ class WeatherResponse {
         current: current,
         hourly: hourly,
         daily: daily,
+        minutely: minutely,
+        airQuality: airQuality,
+        alerts: alerts,
         meta: meta ?? this.meta,
       );
 }

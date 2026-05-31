@@ -12,8 +12,11 @@ enum MetricTone { neutral, weather, success, warning, danger, info }
 ///   - tiny uppercase tracked label
 ///   - large tabular value (Manrope display)
 ///   - optional tone-tinted icon ring (top-right)
+///   - optional inline [trailing] glyph beside the value (e.g. a wind arrow)
 ///   - optional progress bar pinned to the bottom (e.g. UV 0..11)
-///   - optional hint line for context
+///   - optional [hint] line for primary context
+///   - optional [secondary] line for a second, fainter detail (progressive
+///     disclosure — sits under the hint, one notch smaller + dimmer)
 ///   - optional live-pulse dot for streaming values (wind gust)
 ///
 /// Reveals with a staggered fade+rise — pass `delay` to choreograph the
@@ -24,7 +27,9 @@ class MetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.hint,
+    this.secondary,
     this.icon,
+    this.trailing,
     this.progress,
     this.tone = MetricTone.neutral,
     this.weatherAccent,
@@ -35,7 +40,16 @@ class MetricCard extends StatelessWidget {
   final String label;
   final String value;
   final String? hint;
+
+  /// A second, fainter context line rendered below [hint]. Use for tertiary
+  /// detail (peak hour, delta, day length) that should read as supporting
+  /// metadata rather than compete with the headline value.
+  final String? secondary;
   final IconData? icon;
+
+  /// Optional glyph shown inline immediately after [value] — e.g. a wind
+  /// direction arrow. Kept compact so it rides the baseline of the number.
+  final Widget? trailing;
   final double? progress; // 0..1
   final MetricTone tone;
   final Color? weatherAccent;
@@ -45,6 +59,9 @@ class MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = _toneColor(context);
+    // Muted slate derived from the theme so secondary text reads correctly on
+    // both the dark glass and the light card (onSurfaceVariant == --muted-fg).
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final card = Surface(
       tier: SurfaceTier.t2,
       radius: WxTokens.radiusXl,
@@ -60,11 +77,11 @@ class MetricCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       label.toUpperCase(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.6,
-                        color: Color(0xFF94A3B8),
+                        color: muted,
                       ),
                     ),
                   ),
@@ -81,24 +98,49 @@ class MetricCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: WxTokens.space2),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 22,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: -0.4,
-                  height: 1.1,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Manrope',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.4,
+                        height: 1.1,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 6),
+                    trailing!,
+                  ],
+                ],
               ),
               if (hint != null) ...[
                 const SizedBox(height: 2),
                 Text(
                   hint!,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF94A3B8),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: muted),
+                ),
+              ],
+              if (secondary != null) ...[
+                const SizedBox(height: 1),
+                Text(
+                  secondary!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: muted.withValues(alpha: 0.72),
                   ),
                 ),
               ],
@@ -155,11 +197,17 @@ class MetricCard extends StatelessWidget {
       ),
     );
 
+    // Reduced-motion: render the resting card with no entrance choreography.
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduced) return card;
+
+    // Staggered reveal — springier rise via curveSpring so the bento grid
+    // settles with a tasteful overshoot rather than a flat decelerate.
     return card.animate(delay: delay).fadeIn(duration: 420.ms).moveY(
-          begin: 12,
+          begin: 14,
           end: 0,
-          duration: 420.ms,
-          curve: WxTokens.curveStandard,
+          duration: 520.ms,
+          curve: WxTokens.curveSpring,
         );
   }
 
@@ -173,5 +221,32 @@ class MetricCard extends StatelessWidget {
       case MetricTone.info:    return const Color(0xFF38BDF8);
       case MetricTone.neutral: return scheme.onSurface.withValues(alpha: 0.7);
     }
+  }
+}
+
+/// A small compass arrow that points in the direction the wind is blowing
+/// *towards*, given the meteorological "from" bearing in degrees. Tinted to
+/// match its host tile. Rotation is animated on first paint (gated on
+/// reduced-motion) so the needle swings to true rather than snapping.
+class WindArrow extends StatelessWidget {
+  const WindArrow({super.key, required this.fromDegrees, required this.color});
+
+  /// Meteorological bearing the wind blows *from* (0 = N, 90 = E).
+  final double fromDegrees;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    // Arrow glyph points up (north / "to") by default; +180° flips the "from"
+    // bearing into the "towards" heading the air is actually travelling.
+    final radians = (fromDegrees + 180) * 3.1415926535 / 180.0;
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final arrow = Icon(Icons.navigation, size: 13, color: color);
+    final rotated = Transform.rotate(angle: radians, child: arrow);
+    if (reduced) return rotated;
+    return rotated
+        .animate()
+        .fadeIn(duration: 300.ms)
+        .rotate(begin: -0.12, end: 0, duration: 520.ms, curve: WxTokens.curveSpring);
   }
 }

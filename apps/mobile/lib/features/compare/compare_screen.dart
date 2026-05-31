@@ -14,11 +14,15 @@ import '../../widgets/primitives/surface.dart';
 /// CompareScreen — side-by-side weather for saved favourites.
 ///
 /// Visual updates:
-///   - Empty state in a Surface card with primary tinted compass icon
+///   - Empty state in a Surface card that springs in, with a popping compass
+///     icon and primary tint
 ///   - Tiles use the new Surface tier-2 with a per-tile weather-glow halo
 ///   - Animated condition icon with weather-tinted drop shadow
-///   - Staggered tile reveal (60ms per index)
-///   - Dismissible swipe-to-remove kept; background uses palette danger tone
+///   - Springy staggered tile reveal (capped 60ms cascade); each tile is
+///     keyed on its place id so add/remove diffs cleanly
+///   - Dismissible swipe-to-remove with a smooth token-timed collapse
+///
+/// All motion is gated on [MediaQuery.disableAnimations].
 class CompareScreen extends ConsumerWidget {
   const CompareScreen({super.key});
 
@@ -57,47 +61,65 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+    Widget badge = Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(Icons.compare_arrows, size: 30, color: scheme.primary),
+    );
+    if (!reduced) {
+      // Compass icon pops in with a spring overshoot just after the card.
+      badge = badge.animate(delay: 120.ms).fadeIn(duration: 320.ms).scale(
+            begin: const Offset(0.7, 0.7),
+            end: const Offset(1, 1),
+            duration: 440.ms,
+            curve: WxTokens.curveSpring,
+          );
+    }
+
+    final card = Surface(
+      tier: SurfaceTier.t2,
+      radius: WxTokens.radiusLg,
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          badge,
+          const SizedBox(height: WxTokens.space4),
+          Text(
+            l.compareEmpty,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: scheme.onSurface.withValues(alpha: 0.75),
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: WxTokens.space5),
+          FilledButton.icon(
+            onPressed: () => GoRouter.of(context).push('/search'),
+            icon: const Icon(Icons.add),
+            label: Text(l.compareAddCity),
+          ),
+        ],
+      ),
+    );
+
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Center(
-        child: Surface(
-          tier: SurfaceTier.t2,
-          radius: WxTokens.radiusLg,
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+        child: reduced
+            ? card
+            : card.animate().fadeIn(duration: 380.ms).moveY(
+                  begin: 14,
+                  end: 0,
+                  duration: 480.ms,
+                  curve: WxTokens.curveSpring,
                 ),
-                child: Icon(
-                  Icons.compare_arrows,
-                  size: 30,
-                  color: scheme.primary,
-                ),
-              ),
-              const SizedBox(height: WxTokens.space4),
-              Text(
-                l.compareEmpty,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: scheme.onSurface.withValues(alpha: 0.75),
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: WxTokens.space5),
-              FilledButton.icon(
-                onPressed: () => GoRouter.of(context).push('/search'),
-                icon: const Icon(Icons.add),
-                label: Text(l.compareAddCity),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -109,6 +131,7 @@ class _CompareGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return LayoutBuilder(
       builder: (ctx, c) {
         final cols = c.maxWidth > 600 ? 3 : 2;
@@ -123,14 +146,22 @@ class _CompareGrid extends StatelessWidget {
           ),
           itemBuilder: (ctx, i) {
             final p = places[i];
-            return _CompareTile(place: p, index: i)
-                .animate(delay: (60 * i).ms)
-                .fadeIn(duration: 320.ms)
-                .scale(
-                  begin: const Offset(0.96, 0.96),
+            // Stable identity keyed on the place id so the grid diffs cleanly
+            // when a favourite is added or removed — the springy entrance then
+            // plays for the genuinely-new tile rather than the whole grid.
+            final tile = _CompareTile(
+              key: ValueKey('cmp-grid-${p.id}'),
+              place: p,
+              index: i,
+            );
+            if (reduced) return tile;
+            // Cap the cascade so large favourite sets still settle quickly.
+            final delay = (60 * (i.clamp(0, 10))).ms;
+            return tile.animate(delay: delay).fadeIn(duration: 320.ms).scale(
+                  begin: const Offset(0.9, 0.9),
                   end: const Offset(1, 1),
-                  duration: 320.ms,
-                  curve: WxTokens.curveStandard,
+                  duration: 380.ms,
+                  curve: WxTokens.curveSpring,
                 );
           },
         );
@@ -140,7 +171,7 @@ class _CompareGrid extends StatelessWidget {
 }
 
 class _CompareTile extends ConsumerWidget {
-  const _CompareTile({required this.place, required this.index});
+  const _CompareTile({super.key, required this.place, required this.index});
   final PlaceSuggestion place;
   final int index;
 
@@ -153,6 +184,9 @@ class _CompareTile extends ConsumerWidget {
       data: (data) => Dismissible(
         key: ValueKey('cmp-${place.id}'),
         direction: DismissDirection.endToStart,
+        // Smooth, on-brand collapse after the swipe completes.
+        resizeDuration: WxTokens.durationFlow,
+        movementDuration: WxTokens.durationFlow,
         background: Container(
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 16),
@@ -300,23 +334,33 @@ class _LoadedTile extends StatelessWidget {
 
   IconData _iconFor(String c) {
     switch (c) {
-      case 'clear-day':           return Icons.wb_sunny_outlined;
-      case 'clear-night':         return Icons.nightlight_outlined;
+      case 'clear-day':
+        return Icons.wb_sunny_outlined;
+      case 'clear-night':
+        return Icons.nightlight_outlined;
       case 'partly-cloudy-day':
-      case 'partly-cloudy-night': return Icons.wb_cloudy_outlined;
+      case 'partly-cloudy-night':
+        return Icons.wb_cloudy_outlined;
       case 'cloudy':
-      case 'overcast':            return Icons.cloud_outlined;
+      case 'overcast':
+        return Icons.cloud_outlined;
       case 'fog':
-      case 'haze':                return Icons.foggy;
+      case 'haze':
+        return Icons.foggy;
       case 'drizzle':
-      case 'rain':                return Icons.water_drop_outlined;
-      case 'heavy-rain':          return Icons.thunderstorm_outlined;
+      case 'rain':
+        return Icons.water_drop_outlined;
+      case 'heavy-rain':
+        return Icons.thunderstorm_outlined;
       case 'snow':
       case 'heavy-snow':
-      case 'sleet':               return Icons.ac_unit;
+      case 'sleet':
+        return Icons.ac_unit;
       case 'thunderstorm':
-      case 'thunderstorm-rain':   return Icons.bolt_outlined;
-      default:                    return Icons.help_outline;
+      case 'thunderstorm-rain':
+        return Icons.bolt_outlined;
+      default:
+        return Icons.help_outline;
     }
   }
 }

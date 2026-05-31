@@ -66,14 +66,19 @@ class Surface extends StatelessWidget {
     );
 
     if (onTap == null) return container;
-    // Wrap in Material+InkWell for ripple feedback when interactive.
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(radius),
-      child: InkWell(
-        onTap: onTap,
+    // Wrap in Material+InkWell for ripple feedback when interactive, plus a
+    // spring press-scale so taps feel physical (Apple Weather / Linear style).
+    return _PressScale(
+      onTap: onTap!,
+      radius: radius,
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(radius),
-        child: container,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(radius),
+          child: container,
+        ),
       ),
     );
   }
@@ -86,5 +91,72 @@ class Surface extends StatelessWidget {
       case SurfaceTier.t3:   return WxTokens.surface3Alpha;
       case SurfaceTier.t4:   return WxTokens.surface4Alpha;
     }
+  }
+}
+
+/// Subtle press-scale wrapper for interactive [Surface]s.
+///
+/// On press-down the child settles to ~0.97 with a quick decelerate; on
+/// release it springs back through [WxTokens.curveSpring] for a tasteful
+/// overshoot. The InkWell underneath still owns the tap + ripple — this only
+/// drives the transform. Honours reduced-motion by passing the child through
+/// untouched.
+class _PressScale extends StatefulWidget {
+  const _PressScale({
+    required this.child,
+    required this.onTap,
+    required this.radius,
+  });
+
+  final Widget child;
+  final VoidCallback onTap;
+  final double radius;
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: WxTokens.durationSwift,
+    value: 1,
+    lowerBound: 0.97,
+    upperBound: 1,
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _down() => _c.animateTo(
+        0.97,
+        duration: WxTokens.durationSwift,
+        curve: WxTokens.curveDecelerate,
+      );
+
+  void _up() => _c.animateTo(
+        1,
+        duration: WxTokens.durationFlow,
+        curve: WxTokens.curveSpring,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduced) return widget.child;
+
+    return Listener(
+      onPointerDown: (_) => _down(),
+      onPointerUp: (_) => _up(),
+      onPointerCancel: (_) => _up(),
+      child: ScaleTransition(
+        scale: _c,
+        child: widget.child,
+      ),
+    );
   }
 }

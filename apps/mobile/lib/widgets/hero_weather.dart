@@ -36,8 +36,9 @@ class HeroWeather extends StatelessWidget {
     final palette = WeatherPalette.pair(current.condition);
     final temp = current.temperature.round();
     final feels = current.feelsLike.round();
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
-    return GlassCard(
+    final card = GlassCard(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       child: Stack(
         clipBehavior: Clip.none,
@@ -215,6 +216,19 @@ class HeroWeather extends StatelessWidget {
         ],
       ),
     );
+
+    if (reduced) return card;
+
+    // Whole-card entrance: a soft fade with a gentle scale-settle (springy)
+    // so the hero "lands" rather than snapping in. Pairs with the dashboard's
+    // scroll parallax for a layered feel.
+    return card.animate().fadeIn(duration: 480.ms).scaleXY(
+          begin: 0.97,
+          end: 1,
+          duration: 560.ms,
+          curve: WxTokens.curveSpring,
+          alignment: Alignment.topCenter,
+        );
   }
 
   IconData _iconFor(String c) {

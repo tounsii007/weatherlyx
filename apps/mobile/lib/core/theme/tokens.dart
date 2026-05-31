@@ -44,10 +44,16 @@ class WxTokens {
   // Translucent surface colours composed atop the scaffold bg.  Pair the
   // alpha with `Colors.white` (dark) or `Colors.black` (light) — see
   // `Surface.tierColor` in widgets/primitives/surface.dart.
-  static const double surface1Alpha = 0.04;
-  static const double surface2Alpha = 0.07;
-  static const double surface3Alpha = 0.11;
-  static const double surface4Alpha = 0.16;
+  //
+  // Nudged up to match the web's "Aurora Deep" glass depth: the new `--bg`
+  // (224 52% 5%) is darker, so surfaces need a touch more lift to separate
+  // from the moving sky.  These approximate the effective white-over-bg alpha
+  // that reproduces web `--surface-1..4`, held back slightly so panels stay
+  // glassy rather than milky over the animated background.
+  static const double surface1Alpha = 0.06;
+  static const double surface2Alpha = 0.10;
+  static const double surface3Alpha = 0.15;
+  static const double surface4Alpha = 0.21;
 
   // ------------------------------------------------------------- borders
   static const double borderAlphaSubtle = 0.06;

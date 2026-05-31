@@ -11,6 +11,11 @@ WeatherResponse fixtureWeather({
   /// Optional override. Defaults to "today at 16:30 UTC" so the daily series
   /// always renders a "Today"/"Heute" label and tests don't drift over time.
   DateTime? referenceTime,
+  /// Bonus payloads — null/empty by default so existing snapshot tests are
+  /// unaffected; opt in to exercise the nowcast / AQ / alerts cards.
+  List<MinutelyPoint>? minutely,
+  AirQuality? airQuality,
+  List<WeatherAlert> alerts = const [],
 }) {
   final t = DateTime.now().toUtc();
   final now = referenceTime ?? DateTime.utc(t.year, t.month, t.day, 16, 30);
@@ -83,6 +88,9 @@ WeatherResponse fixtureWeather({
           summary: null,
         ),
     ],
+    minutely: minutely,
+    airQuality: airQuality,
+    alerts: alerts,
     meta: SourceMeta(
       source: 'open-meteo',
       ageSeconds: ageSeconds,
