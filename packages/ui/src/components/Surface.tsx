@@ -43,8 +43,18 @@ const surface = cva(
         true: 'cursor-pointer hover:bg-surface-3/75 hover:border-white/20 hover:shadow-glass',
         false: '',
       },
+      /**
+       * Weather-reactive edge-light. Opt-in (default off, so every existing
+       * Surface renders unchanged). When on, a token-driven inset ring tints the
+       * card's rim with the live weather accent for ambient depth — subtle, and
+       * correct in both themes since it composes `--weather-accent` with alpha.
+       */
+      glow: {
+        true: 'shadow-[inset_0_0_0_1px_hsl(var(--weather-accent)/0.12),inset_0_1px_0_0_hsl(0_0%_100%/0.08),0_18px_40px_-24px_hsl(var(--weather-glow)/0.35)]',
+        false: '',
+      },
     },
-    defaultVariants: { tier: '2', radius: 'lg', interactive: false },
+    defaultVariants: { tier: '2', radius: 'lg', interactive: false, glow: false },
   },
 );
 
@@ -53,8 +63,14 @@ export interface SurfaceProps
     VariantProps<typeof surface> {}
 
 export const Surface = forwardRef<HTMLDivElement, SurfaceProps>(function Surface(
-  { className, tier, radius, interactive, ...rest },
+  { className, tier, radius, interactive, glow, ...rest },
   ref,
 ) {
-  return <div ref={ref} className={cn(surface({ tier, radius, interactive }), className)} {...rest} />;
+  return (
+    <div
+      ref={ref}
+      className={cn(surface({ tier, radius, interactive, glow }), className)}
+      {...rest}
+    />
+  );
 });

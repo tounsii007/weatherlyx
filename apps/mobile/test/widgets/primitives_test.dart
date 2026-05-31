@@ -137,6 +137,35 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(AnimatedFractionallySizedBox), findsOneWidget);
     });
+
+    testWidgets('featured variant still renders label/value/hint', (t) async {
+      // The featured (larger) form is additive — content must read the same.
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              height: 150,
+              child: MetricCard(
+                label: 'Wind',
+                value: '118 km/h',
+                hint: 'NNW',
+                secondary: 'Gust 142 km/h',
+                tone: MetricTone.info,
+                featured: true,
+                weatherAccent: Color(0xFFFAB742),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('WIND'), findsOneWidget);
+      expect(find.text('118 km/h'), findsOneWidget);
+      expect(find.text('NNW'), findsOneWidget);
+      expect(find.text('Gust 142 km/h'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
   });
 
   group('SectionHeader', () {
@@ -155,6 +184,26 @@ void main() {
       expect(find.text('Hourly Forecast'), findsOneWidget);
       expect(find.text('NOW'), findsOneWidget); // uppercased
       expect(find.byKey(const ValueKey('refresh')), findsOneWidget);
+    });
+
+    testWidgets('accent adds a section marker without dropping content',
+        (t) async {
+      // The weather accent (dot + rule) is additive — title/eyebrow stay put.
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SectionHeader(
+              title: 'Daily',
+              eyebrow: '7 days',
+              accent: Color(0xFFFAB742),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Daily'), findsOneWidget);
+      expect(find.text('7 DAYS'), findsOneWidget);
+      expect(t.takeException(), isNull);
     });
   });
 

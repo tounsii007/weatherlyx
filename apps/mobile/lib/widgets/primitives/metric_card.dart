@@ -21,6 +21,12 @@ enum MetricTone { neutral, weather, success, warning, danger, info }
 ///
 /// Reveals with a staggered fade+rise — pass `delay` to choreograph the
 /// bento grid (delay = index * 60ms tends to feel right).
+///
+/// Set [featured] for a hero tile in an asymmetric bento: it reads bigger
+/// (larger value, airier padding, a bigger icon ring) and — when a
+/// [weatherAccent] is supplied — picks up a subtle weather-reactive edge-light
+/// from its [Surface]. Fully backward-compatible; the default is the original
+/// compact tile.
 class MetricCard extends StatelessWidget {
   const MetricCard({
     super.key,
@@ -35,6 +41,7 @@ class MetricCard extends StatelessWidget {
     this.weatherAccent,
     this.live = false,
     this.delay = Duration.zero,
+    this.featured = false,
   });
 
   final String label;
@@ -56,16 +63,43 @@ class MetricCard extends StatelessWidget {
   final bool live;
   final Duration delay;
 
+  /// Renders the tile in its larger "featured" form for asymmetric bentos:
+  /// bigger value type, a larger icon ring, airier padding, and a
+  /// weather-reactive edge-light when [weatherAccent] is set. Additive — the
+  /// default compact tile is unchanged.
+  final bool featured;
+
   @override
   Widget build(BuildContext context) {
     final tint = _toneColor(context);
     // Muted slate derived from the theme so secondary text reads correctly on
     // both the dark glass and the light card (onSurfaceVariant == --muted-fg).
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+
+    // Featured tiles read bigger and breathe more; the compact form keeps the
+    // original metrics exactly so existing call sites are pixel-stable. The
+    // featured value is sized + padded to sit comfortably inside the bento's
+    // 150 dp featured band (worst case: wind = value + hint + secondary) on a
+    // 320 dp phone, so it can't overflow vertically.
+    final padH = featured ? WxTokens.space5 : WxTokens.space4;
+    final padV = featured ? WxTokens.space4 : WxTokens.space4;
+    final labelSize = featured ? 11.0 : 10.5;
+    final valueSize = featured ? 28.0 : 22.0;
+    final iconBox = featured ? 36.0 : 32.0;
+    final iconSize = featured ? 19.0 : 16.0;
+    final hintSize = featured ? 12.5 : 11.0;
+    final secondarySize = featured ? 11.5 : 10.5;
+
+    // Only featured tiles carry the weather edge-light, and only when an
+    // accent is available — keeps neutral/compact tiles flat as before.
+    final surfaceGlow = featured ? weatherAccent : null;
+
     final card = Surface(
       tier: SurfaceTier.t2,
       radius: WxTokens.radiusXl,
-      padding: const EdgeInsets.all(WxTokens.space4),
+      padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
+      glow: surfaceGlow,
+      featured: featured,
       child: Stack(
         children: [
           Column(
@@ -78,7 +112,7 @@ class MetricCard extends StatelessWidget {
                     child: Text(
                       label.toUpperCase(),
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: labelSize,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.6,
                         color: muted,
@@ -87,13 +121,13 @@ class MetricCard extends StatelessWidget {
                   ),
                   if (icon != null)
                     Container(
-                      width: 32,
-                      height: 32,
+                      width: iconBox,
+                      height: iconBox,
                       decoration: BoxDecoration(
                         color: tint.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(icon, size: 16, color: tint),
+                      child: Icon(icon, size: iconSize, color: tint),
                     ),
                 ],
               ),
@@ -107,13 +141,13 @@ class MetricCard extends StatelessWidget {
                       value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Manrope',
-                        fontSize: 22,
+                        fontSize: valueSize,
                         fontWeight: FontWeight.w500,
                         letterSpacing: -0.4,
                         height: 1.1,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -129,7 +163,7 @@ class MetricCard extends StatelessWidget {
                   hint!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: muted),
+                  style: TextStyle(fontSize: hintSize, color: muted),
                 ),
               ],
               if (secondary != null) ...[
@@ -139,7 +173,7 @@ class MetricCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: secondarySize,
                     color: muted.withValues(alpha: 0.72),
                   ),
                 ),

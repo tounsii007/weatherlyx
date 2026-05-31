@@ -40,6 +40,12 @@ export interface HeroWeatherProps {
   units: Units;
   locale: string;
   feelsLikeLabel: string;
+  /** Pre-formatted day high/low (e.g. "24°"), surfaced in the compact summary
+   *  line beside feels-like. Optional + additive: when omitted the summary line
+   *  simply shows feels-like, so existing call-sites are unaffected. Explicit
+   *  `undefined` allowed under exactOptionalPropertyTypes. */
+  highLabel?: string | undefined;
+  lowLabel?: string | undefined;
   className?: string;
 }
 
@@ -65,6 +71,8 @@ export function HeroWeather({
   units,
   locale,
   feelsLikeLabel,
+  highLabel,
+  lowLabel,
   className,
 }: HeroWeatherProps) {
   const reduce = useReducedMotion() ?? false;
@@ -114,6 +122,14 @@ export function HeroWeather({
         aria-hidden
         className="pointer-events-none absolute -bottom-32 -left-16 h-72 w-72 rounded-full bg-weather opacity-15 blur-3xl"
       />
+      {/* Interior weather glow — a broad, soft radial seated behind the headline
+          temperature so the number reads as lit from within. Token-driven
+          (hsl(var(--weather-glow))), tuned low so it adds depth without haze and
+          stays correct in both themes. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 [background:radial-gradient(60%_75%_at_22%_42%,hsl(var(--weather-glow)/0.16),transparent_70%)]"
+      />
       {/* Gradient-accent top rim — a luminous weather-tinted hairline that
           catches light along the hero's upper edge (token-driven, no hex). */}
       <div
@@ -131,17 +147,34 @@ export function HeroWeather({
             <div className="mt-2 text-fluid-sm text-muted-fg">{subtitle}</div>
           )}
 
-          <div className="mt-4">
+          <div className="mt-5">
             <TempDisplay
               value={temp}
               unit={unitSuffix || '°'}
               size="hero"
-              feelsLike={feels}
-              feelsLikeLabel={feelsLikeLabel}
             />
           </div>
 
-          <div className="mt-4 inline-flex items-center gap-2 rounded-pill bg-weather/15 px-3 py-1.5 text-fluid-sm font-medium text-weather">
+          {/* Compact summary line — a single confident row carrying the day's
+              high/low (when supplied) and the feels-like reading. Folds the
+              feels-like out of TempDisplay so it isn't shown twice, and keeps
+              the headline number dominant. */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-fluid-sm text-muted-fg">
+            {highLabel && lowLabel && (
+              <span className="font-medium tabular-nums text-fg/90">
+                <span className="text-fg/55">H:</span>{highLabel}
+                <span className="ml-2 text-fg/55">L:</span>{lowLabel}
+              </span>
+            )}
+            {highLabel && lowLabel && (
+              <span aria-hidden className="text-fg/30">·</span>
+            )}
+            <span className="tabular-nums">
+              {feelsLikeLabel} <span className="font-medium text-fg/90">{feels}{unitSuffix || '°'}</span>
+            </span>
+          </div>
+
+          <div className="mt-5 inline-flex items-center gap-2 rounded-pill bg-weather/15 px-3 py-1.5 text-fluid-sm font-medium text-weather">
             <span className="h-1.5 w-1.5 rounded-full bg-weather animate-pulse" />
             {conditionLabel}
           </div>

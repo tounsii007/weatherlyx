@@ -95,6 +95,9 @@ class _DashboardState extends State<Dashboard> {
                 : data.place.timezone,
             conditionLabel: _conditionLabel(current.condition, l),
             feelsLikeLabel: l.weatherFeelsLike('{value}'),
+            // Today's forecast high/low feeds the hero's summary line.
+            highC: data.daily.isNotEmpty ? data.daily.first.temperatureMax : null,
+            lowC: data.daily.isNotEmpty ? data.daily.first.temperatureMin : null,
           ),
         ),
 
@@ -114,7 +117,10 @@ class _DashboardState extends State<Dashboard> {
           ),
         ],
 
-        const SizedBox(height: WxTokens.space5),
+        // Larger break before the first major content group — the bento opens
+        // the "details" tier below the hero/nowcast cluster, so it gets more
+        // air than the tight gaps that bind those top cards together.
+        const SizedBox(height: WxTokens.space6),
 
         // The bento cards self-stagger internally, so we claim a beat but skip
         // the wrapper rise (move: false) to avoid a double-animation.
@@ -130,9 +136,15 @@ class _DashboardState extends State<Dashboard> {
           move: false,
         ),
 
-        const SizedBox(height: WxTokens.space5),
+        const SizedBox(height: WxTokens.space6),
 
-        enter(SectionHeader(eyebrow: l.forecastNow, title: l.forecastHourly)),
+        enter(
+          SectionHeader(
+            eyebrow: l.forecastNow,
+            title: l.forecastHourly,
+            accent: accent,
+          ),
+        ),
         enter(
           HourlyChart(
             hours: data.hourly,
@@ -141,7 +153,7 @@ class _DashboardState extends State<Dashboard> {
           ),
         ),
 
-        const SizedBox(height: WxTokens.space5),
+        const SizedBox(height: WxTokens.space6),
 
         // Sun arc — only render when both sunrise and sunset are present.
         if (data.daily.isNotEmpty &&
@@ -150,6 +162,7 @@ class _DashboardState extends State<Dashboard> {
           enter(
             SectionHeader(
               title: '${l.weatherSunrise} · ${l.weatherSunset}',
+              accent: accent,
               action: data.daily.first.moonPhase != null
                   ? _MoonChip(phase: data.daily.first.moonPhase!)
                   : null,
@@ -167,7 +180,7 @@ class _DashboardState extends State<Dashboard> {
               moonPhase: data.daily.first.moonPhase,
             ),
           ),
-          const SizedBox(height: WxTokens.space5),
+          const SizedBox(height: WxTokens.space6),
         ],
 
         enter(
@@ -175,12 +188,13 @@ class _DashboardState extends State<Dashboard> {
             days: data.daily,
             timezone: data.place.timezone,
             currentCondition: current.condition,
+            accent: accent,
           ),
         ),
 
         // Air quality + pollen — only when the provider delivered it.
         if (data.airQuality != null) ...[
-          const SizedBox(height: WxTokens.space5),
+          const SizedBox(height: WxTokens.space6),
           enter(AirQualityCard(data: data.airQuality!)),
         ],
       ],
@@ -316,130 +330,188 @@ class _MetricBento extends StatelessWidget {
     final precip = _precipToday();
     final dayLength = _dayLength();
 
-    final tiles = <Widget>[
-      // WIND — speed + gusts (secondary) + a needle pointing where it blows to.
-      MetricCard(
-        label: l.weatherWind,
-        value: current.windSpeed != null
-            ? '${current.windSpeed!.round()} km/h'
-            : '—',
-        hint: current.windDirection?.cardinal,
-        secondary: current.windGust != null
-            ? '${l.weatherGust} ${current.windGust!.round()} km/h'
-            : null,
-        icon: Icons.air,
-        trailing: current.windDirection != null && (current.windSpeed ?? 0) > 0
-            ? WindArrow(
-                fromDegrees: current.windDirection!.degrees.toDouble(),
-                color: infoTint,
-              )
-            : null,
-        tone: MetricTone.info,
-        live: true,
-        delay: 20.ms,
-      ),
-      // HUMIDITY — % with dew point underneath.
-      MetricCard(
-        label: l.weatherHumidity,
-        value: '${current.humidity.round()}%',
-        hint: current.dewPoint != null
-            ? '${l.weatherDewpoint} ${current.dewPoint!.round()}°'
-            : null,
-        icon: Icons.water_drop_outlined,
-        progress: current.humidity / 100,
-        tone: MetricTone.weather,
-        weatherAccent: accent,
-        delay: 80.ms,
-      ),
-      // UV — index + descriptor, plus today's peak hour derived from hourly.
-      // (No progress bar here: the two supporting lines already carry the read,
-      // and a bar on top would tip the tile from informative into cluttered.)
-      MetricCard(
-        label: l.weatherUv,
-        value: current.uvIndex != null ? current.uvIndex!.round().toString() : '—',
-        hint: _uvHint(current.uvIndex),
-        secondary: uvPeak != null
-            ? 'Peak ${DateFormatX.hour(uvPeak, timezone, locale)}'
-            : null,
-        icon: Icons.wb_sunny_outlined,
-        tone: _uvTone(current.uvIndex),
-        delay: 140.ms,
-      ),
-      // PRESSURE — value + a plain barometric band (low / normal / high)
-      // relative to standard sea-level (1013 hPa).
-      MetricCard(
-        label: l.weatherPressure,
-        value: current.pressure != null
-            ? '${current.pressure!.round()} hPa'
-            : '—',
-        hint: pressureInfo?.label,
-        icon: pressureInfo?.icon ?? Icons.speed_outlined,
-        tone: MetricTone.neutral,
-        delay: 200.ms,
-      ),
-      // VISIBILITY — km + a plain-language category.
-      MetricCard(
-        label: l.weatherVisibility,
-        value: current.visibilityKm != null
-            ? '${current.visibilityKm!.toStringAsFixed(0)} km'
-            : '—',
-        hint: _visibilityWord(current.visibilityKm),
-        icon: Icons.visibility_outlined,
-        tone: MetricTone.neutral,
-        delay: 260.ms,
-      ),
-      // PRECIPITATION — today's total with the day's max chance.
-      MetricCard(
-        label: l.weatherPrecipitation,
-        value: precip.totalMm != null
-            ? '${_fmtMm(precip.totalMm!)} mm'
-            : '0 mm',
-        hint: precip.maxChance != null
-            ? l.weatherPrecipitationChance(precip.maxChance!)
-            : null,
-        icon: Icons.grain,
-        tone: (precip.maxChance ?? 0) >= 50 || (precip.totalMm ?? 0) > 0
-            ? MetricTone.info
-            : MetricTone.neutral,
-        delay: 320.ms,
-      ),
-      // FEELS LIKE — apparent temp with the delta from the dry-bulb reading.
-      MetricCard(
-        label: _feelsLabel(l),
-        value: '${current.feelsLike.round()}°',
-        hint: _feelsDelta(),
-        icon: Icons.thermostat_outlined,
-        tone: _feelsTone(),
-        delay: 380.ms,
-      ),
-      // SUNRISE / SUNSET — times plus the resulting day length.
-      MetricCard(
-        label: '${l.weatherSunrise} · ${l.weatherSunset}',
-        value: firstDay?.sunrise != null && firstDay?.sunset != null
-            ? '${_fmtTime(firstDay!.sunrise!)} · ${_fmtTime(firstDay!.sunset!)}'
-            : '—',
-        hint: dayLength,
-        icon: current.isDay ? Icons.wb_twilight : Icons.bedtime_outlined,
-        tone: MetricTone.warning,
-        delay: 440.ms,
-      ),
-    ];
+    // WIND — speed + gusts (secondary) + a needle pointing where it blows to.
+    // The richest tile, so it leads the bento as a full-width featured hero.
+    final wind = MetricCard(
+      label: l.weatherWind,
+      value: current.windSpeed != null
+          ? '${current.windSpeed!.round()} km/h'
+          : '—',
+      hint: current.windDirection?.cardinal,
+      secondary: current.windGust != null
+          ? '${l.weatherGust} ${current.windGust!.round()} km/h'
+          : null,
+      icon: Icons.air,
+      trailing: current.windDirection != null && (current.windSpeed ?? 0) > 0
+          ? WindArrow(
+              fromDegrees: current.windDirection!.degrees.toDouble(),
+              color: infoTint,
+            )
+          : null,
+      tone: MetricTone.info,
+      live: true,
+      featured: true,
+      weatherAccent: accent,
+      delay: 20.ms,
+    );
+    // HUMIDITY — % with dew point underneath.
+    final humidity = MetricCard(
+      label: l.weatherHumidity,
+      value: '${current.humidity.round()}%',
+      hint: current.dewPoint != null
+          ? '${l.weatherDewpoint} ${current.dewPoint!.round()}°'
+          : null,
+      icon: Icons.water_drop_outlined,
+      progress: current.humidity / 100,
+      tone: MetricTone.weather,
+      weatherAccent: accent,
+      delay: 80.ms,
+    );
+    // UV — index + descriptor, plus today's peak hour derived from hourly.
+    // (No progress bar here: the two supporting lines already carry the read,
+    // and a bar on top would tip the tile from informative into cluttered.)
+    final uv = MetricCard(
+      label: l.weatherUv,
+      value: current.uvIndex != null ? current.uvIndex!.round().toString() : '—',
+      hint: _uvHint(current.uvIndex),
+      secondary: uvPeak != null
+          ? 'Peak ${DateFormatX.hour(uvPeak, timezone, locale)}'
+          : null,
+      icon: Icons.wb_sunny_outlined,
+      tone: _uvTone(current.uvIndex),
+      delay: 140.ms,
+    );
+    // PRESSURE — value + a plain barometric band (low / normal / high)
+    // relative to standard sea-level (1013 hPa).
+    final pressure = MetricCard(
+      label: l.weatherPressure,
+      value: current.pressure != null
+          ? '${current.pressure!.round()} hPa'
+          : '—',
+      hint: pressureInfo?.label,
+      icon: pressureInfo?.icon ?? Icons.speed_outlined,
+      tone: MetricTone.neutral,
+      delay: 200.ms,
+    );
+    // VISIBILITY — km + a plain-language category.
+    final visibility = MetricCard(
+      label: l.weatherVisibility,
+      value: current.visibilityKm != null
+          ? '${current.visibilityKm!.toStringAsFixed(0)} km'
+          : '—',
+      hint: _visibilityWord(current.visibilityKm),
+      icon: Icons.visibility_outlined,
+      tone: MetricTone.neutral,
+      delay: 260.ms,
+    );
+    // PRECIPITATION — today's total with the day's max chance.
+    final precipitation = MetricCard(
+      label: l.weatherPrecipitation,
+      value: precip.totalMm != null
+          ? '${_fmtMm(precip.totalMm!)} mm'
+          : '0 mm',
+      hint: precip.maxChance != null
+          ? l.weatherPrecipitationChance(precip.maxChance!)
+          : null,
+      icon: Icons.grain,
+      tone: (precip.maxChance ?? 0) >= 50 || (precip.totalMm ?? 0) > 0
+          ? MetricTone.info
+          : MetricTone.neutral,
+      delay: 320.ms,
+    );
+    // FEELS LIKE — apparent temp with the delta from the dry-bulb reading.
+    // The second featured tile: it anchors the wide cell of the mixed row.
+    final feelsLike = MetricCard(
+      label: _feelsLabel(l),
+      value: '${current.feelsLike.round()}°',
+      hint: _feelsDelta(),
+      icon: Icons.thermostat_outlined,
+      tone: _feelsTone(),
+      featured: true,
+      weatherAccent: accent,
+      delay: 380.ms,
+    );
+    // SUNRISE / SUNSET — times plus the resulting day length. Reads naturally
+    // wide (two clock times side by side), so it closes the bento full-width.
+    final sun = MetricCard(
+      label: '${l.weatherSunrise} · ${l.weatherSunset}',
+      value: firstDay?.sunrise != null && firstDay?.sunset != null
+          ? '${_fmtTime(firstDay!.sunrise!)} · ${_fmtTime(firstDay!.sunset!)}'
+          : '—',
+      hint: dayLength,
+      icon: current.isDay ? Icons.wb_twilight : Icons.bedtime_outlined,
+      tone: MetricTone.warning,
+      delay: 440.ms,
+    );
 
-    // Fixed tile height (not an aspect ratio): the enriched tiles carry up to
-    // two supporting lines plus a progress bar, whose height is independent of
-    // width — pinning the extent keeps them fitting on narrow phones where an
-    // aspect ratio would otherwise crush them and overflow.
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: tiles.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: WxTokens.space3,
-        crossAxisSpacing: WxTokens.space3,
-        mainAxisExtent: 138,
-      ),
-      itemBuilder: (_, i) => tiles[i],
+    // Asymmetric bento — the "modern weather app" signature. Instead of a
+    // uniform 2-col grid, tiles flow through four distinct rhythms:
+    //   • a full-width WIND hero (featured)
+    //   • a mixed row: wide FEELS-LIKE (featured) + narrower HUMIDITY
+    //   • two even pairs (UV/Pressure, Visibility/Precip)
+    //   • a full-width SUNRISE·SUNSET footer band
+    //
+    // Heights are pinned per band (not aspect ratios): the enriched tiles carry
+    // up to two supporting lines + a progress bar whose height is independent of
+    // width, so fixed extents keep everything fitting on 320–390 dp phones where
+    // an aspect ratio would crush and overflow them. Widths are bounded by
+    // Expanded, so the layout is fully deterministic and can't overflow
+    // horizontally either.
+    const gap = WxTokens.space3;
+    const featuredH = 150.0; // hero / wide featured tiles (bigger value type)
+    const standardH = 138.0; // the original compact tile extent
+    // Closing band is shorter than a standard tile (its value is single-line)
+    // but must still clear the 32 dp icon ring in the header row + the hint
+    // line — 120 leaves headroom on a 320 dp phone.
+    const sunH = 120.0;
+
+    return Column(
+      children: [
+        // Band 1 — WIND hero, full width.
+        SizedBox(height: featuredH, width: double.infinity, child: wind),
+        const SizedBox(height: gap),
+        // Band 2 — mixed widths: wide featured feels-like + narrower humidity.
+        SizedBox(
+          height: featuredH,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 11, child: feelsLike),
+              const SizedBox(width: gap),
+              Expanded(flex: 9, child: humidity),
+            ],
+          ),
+        ),
+        const SizedBox(height: gap),
+        // Band 3 — even pair.
+        SizedBox(
+          height: standardH,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: uv),
+              const SizedBox(width: gap),
+              Expanded(child: pressure),
+            ],
+          ),
+        ),
+        const SizedBox(height: gap),
+        // Band 4 — even pair.
+        SizedBox(
+          height: standardH,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: visibility),
+              const SizedBox(width: gap),
+              Expanded(child: precipitation),
+            ],
+          ),
+        ),
+        const SizedBox(height: gap),
+        // Band 5 — SUNRISE·SUNSET footer, full width.
+        SizedBox(height: sunH, width: double.infinity, child: sun),
+      ],
     );
   }
 
@@ -628,11 +700,13 @@ class _DailySection extends StatefulWidget {
     required this.days,
     required this.timezone,
     required this.currentCondition,
+    this.accent,
   });
 
   final List<DailyPoint> days;
   final String timezone;
   final String currentCondition;
+  final Color? accent;
 
   @override
   State<_DailySection> createState() => _DailySectionState();
@@ -656,6 +730,7 @@ class _DailySectionState extends State<_DailySection> {
         SectionHeader(
           eyebrow: '${shown.length} days',
           title: l.forecastDaily(shown.length),
+          accent: widget.accent,
           action: canExpand
               ? _ExpandToggle(
                   expanded: _expanded,

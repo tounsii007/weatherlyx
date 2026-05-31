@@ -1,6 +1,7 @@
 'use client';
 
 import { useWeather } from '@weatherlyx/api';
+import { fmtTemp } from '@weatherlyx/shared';
 import {
   AnimatedBackground,
   HeroWeather,
@@ -55,7 +56,7 @@ export function CityDashboard({ placeId }: { placeId: number }) {
     : wx.data.place.timezone;
 
   return (
-    <div className="relative space-y-6">
+    <div className="relative space-y-6 sm:space-y-8">
       <AnimatedBackground
         condition={wx.data.current.condition}
         hot={wx.data.current.temperature >= 30}
@@ -75,6 +76,8 @@ export function CityDashboard({ placeId }: { placeId: number }) {
           t('weather.feelsLike', { value: '' }).replace(/\s*{?value}?\s*/, '').trim() ||
           'Feels like'
         }
+        highLabel={wx.data.daily[0] ? fmtTemp(wx.data.daily[0].temperatureMax, units, wx.data.locale) : undefined}
+        lowLabel={wx.data.daily[0] ? fmtTemp(wx.data.daily[0].temperatureMin, units, wx.data.locale) : undefined}
       />
 
       <AdvisoryChips current={wx.data.current} units={units} />

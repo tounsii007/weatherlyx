@@ -28,6 +28,8 @@ class Surface extends StatelessWidget {
     this.padding = const EdgeInsets.all(WxTokens.space4),
     this.border = true,
     this.onTap,
+    this.glow,
+    this.featured = false,
   });
 
   final Widget child;
@@ -37,14 +39,68 @@ class Surface extends StatelessWidget {
   final bool border;
   final VoidCallback? onTap;
 
+  /// Optional weather-reactive edge-light. When supplied, the surface gains a
+  /// faint top-leading highlight (a directional sheen, as if lit from above)
+  /// and — for [featured] surfaces — a soft outer glow. Tasteful by design:
+  /// alphas are deliberately low so panels stay glassy in both themes. Pass
+  /// the condition accent (e.g. `WeatherPalette.accent(code)`); null keeps the
+  /// original neutral surface untouched (backward-compatible).
+  final Color? glow;
+
+  /// Marks a hero/featured surface — slightly lifts the edge-light and adds a
+  /// soft outer glow halo (only when [glow] is also set). Additive: defaults
+  /// to the original flat treatment.
+  final bool featured;
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tint = isDark ? Colors.white : Colors.black;
     final fill = tint.withValues(alpha: _alpha(tier));
-    final borderColor = tint.withValues(alpha: WxTokens.borderAlphaMd);
 
-    final container = ClipRRect(
+    // Edge-light: when a weather [glow] is supplied, warm the top-leading
+    // border toward the accent so the surface reads as lit from the sky above.
+    // Kept subtle (and a touch stronger in dark, where glass needs more lift).
+    final hasGlow = glow != null && tier != SurfaceTier.flat;
+    final edgeAlpha = featured
+        ? (isDark ? 0.30 : 0.22)
+        : (isDark ? 0.18 : 0.14);
+    final borderColor = hasGlow
+        ? Color.alphaBlend(
+            glow!.withValues(alpha: edgeAlpha),
+            tint.withValues(alpha: WxTokens.borderAlphaMd),
+          )
+        : tint.withValues(alpha: WxTokens.borderAlphaMd);
+
+    // Featured surfaces lit by the weather palette get a soft outer halo so
+    // they sit a hair proud of their neighbours — the bento's hierarchy cue.
+    final boxShadow = hasGlow && featured
+        ? [
+            BoxShadow(
+              color: glow!.withValues(alpha: isDark ? 0.16 : 0.12),
+              blurRadius: 28,
+              spreadRadius: -6,
+              offset: const Offset(0, 6),
+            ),
+          ]
+        : null;
+
+    // A faint diagonal sheen pulled toward the accent in the top-leading
+    // corner — only painted when a weather [glow] is present so neutral
+    // surfaces stay perfectly flat.
+    final sheen = hasGlow
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              glow!.withValues(alpha: featured ? 0.10 : 0.06),
+              glow!.withValues(alpha: 0.0),
+            ],
+            stops: const [0.0, 0.55],
+          )
+        : null;
+
+    final clipped = ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
         filter: ImageFilter.blur(
@@ -55,15 +111,28 @@ class Surface extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             color: tier == SurfaceTier.flat ? null : fill,
+            gradient: tier == SurfaceTier.flat ? null : sheen,
             borderRadius: BorderRadius.circular(radius),
             border: border && tier != SurfaceTier.flat
-                ? Border.all(color: borderColor, width: 0.6)
+                ? Border.all(color: borderColor, width: featured ? 0.8 : 0.6)
                 : null,
           ),
           child: child,
         ),
       ),
     );
+
+    // The outer glow must live *outside* the clip (a BoxShadow is drawn beyond
+    // the box bounds), so wrap with a shadow-only container when needed.
+    final container = boxShadow == null
+        ? clipped
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(radius),
+              boxShadow: boxShadow,
+            ),
+            child: clipped,
+          );
 
     if (onTap == null) return container;
     // Wrap in Material+InkWell for ripple feedback when interactive, plus a

@@ -23,6 +23,8 @@ class HeroWeather extends StatelessWidget {
     required this.conditionLabel,
     required this.feelsLikeLabel,
     this.subtitle,
+    this.highC,
+    this.lowC,
   });
 
   final CurrentWeather current;
@@ -31,12 +33,19 @@ class HeroWeather extends StatelessWidget {
   final String feelsLikeLabel;
   final String? subtitle;
 
+  /// Today's forecast high / low (°C). When both are supplied the hero shows a
+  /// compact "↑high ↓low · Feels like X" summary line under the temperature —
+  /// the Apple-Weather-style read. Optional + additive: omit for just feels.
+  final double? highC;
+  final double? lowC;
+
   @override
   Widget build(BuildContext context) {
     final palette = WeatherPalette.pair(current.condition);
     final temp = current.temperature.round();
     final feels = current.feelsLike.round();
     final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final feelsText = feelsLikeLabel.replaceFirst('{value}', '$feels°');
 
     final card = GlassCard(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -67,6 +76,30 @@ class HeroWeather extends StatelessWidget {
                   duration: 2400.ms,
                   curve: Curves.easeInOut,
                 ),
+          ),
+          // Inner weather-reactive glow — a soft pool of condition light low on
+          // the leading edge, behind the temperature, so the big number feels
+          // lit from within rather than floating on flat glass. Distinct from
+          // the top-right halo above; deliberately faint so it reads in both
+          // themes. Static (no ticker) to keep the hero calm.
+          Positioned(
+            left: -48,
+            bottom: -32,
+            child: IgnorePointer(
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      palette.glow.withValues(alpha: 0.22),
+                      palette.glow.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,51 +147,60 @@ class HeroWeather extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
-              // Temperature + icon row
+              // Temperature + icon row. The number is the loudest thing on the
+              // screen, so it's set large and confident — but wrapped in a
+              // left-aligned scale-down FittedBox so a 3-digit reading on a
+              // 320 dp phone shrinks to fit rather than overflowing the row.
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '$temp',
-                          style: const TextStyle(
-                            fontFamily: 'Manrope',
-                            fontSize: 96,
-                            fontWeight: FontWeight.w200,
-                            height: 0.95,
-                            letterSpacing: -4,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ).animate().fadeIn(duration: 420.ms).slideY(
-                              begin: 0.08, end: 0,
-                              duration: 420.ms,
-                              curve: WxTokens.curveStandard,
-                            ),
-                        const SizedBox(width: 4),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 18),
-                          child: Text(
-                            '°',
-                            style: TextStyle(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$temp',
+                            style: const TextStyle(
                               fontFamily: 'Manrope',
-                              fontSize: 40,
-                              fontWeight: FontWeight.w300,
-                              color: Colors.white.withValues(alpha: 0.6),
+                              fontSize: 104,
+                              fontWeight: FontWeight.w200,
+                              height: 0.92,
+                              letterSpacing: -4.5,
+                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
-                          ).animate(delay: 80.ms).fadeIn(duration: 380.ms).slideY(
-                                begin: 0.12,
-                                end: 0,
-                                duration: 380.ms,
+                          ).animate().fadeIn(duration: 420.ms).slideY(
+                                begin: 0.08, end: 0,
+                                duration: 420.ms,
+                                curve: WxTokens.curveStandard,
                               ),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 20),
+                            child: Text(
+                              '°',
+                              style: TextStyle(
+                                fontFamily: 'Manrope',
+                                fontSize: 44,
+                                fontWeight: FontWeight.w300,
+                                color: Colors.white.withValues(alpha: 0.55),
+                              ),
+                            ).animate(delay: 80.ms).fadeIn(duration: 380.ms).slideY(
+                                  begin: 0.12,
+                                  end: 0,
+                                  duration: 380.ms,
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   // Weather icon with halo
                   Stack(
                     alignment: Alignment.center,
@@ -188,15 +230,21 @@ class HeroWeather extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                feelsLikeLabel.replaceFirst('{value}', '$feels°'),
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.white.withValues(alpha: 0.65),
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              const SizedBox(height: 10),
+              // Compact summary line — today's high/low (when known) and the
+              // apparent temperature, the Apple-Weather one-glance read. The
+              // ↑/↓ glyphs stand in for High/Low without needing a localised
+              // string (none ships), and the whole line scales down on narrow
+              // phones so it never wraps awkwardly.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: _SummaryLine(
+                  highC: highC,
+                  lowC: lowC,
+                  feelsText: feelsText,
                 ),
-              ),
+              ).animate(delay: 140.ms).fadeIn(duration: 380.ms).moveX(begin: -6, end: 0),
               const SizedBox(height: 14),
               // Condition pill
               Pill(
@@ -252,5 +300,56 @@ class HeroWeather extends StatelessWidget {
       case 'wind':                 return Icons.air;
       default:                     return Icons.help_outline;
     }
+  }
+}
+
+/// The hero's one-glance summary line: today's high/low (when supplied) plus
+/// the apparent temperature. High/low lead with ↑/↓ glyphs (no localised
+/// "High"/"Low" string ships, and the arrows read universally); the feels-like
+/// clause is dimmed so the H/L stays primary. Falls back to just the feels-like
+/// text when no daily high/low is available.
+class _SummaryLine extends StatelessWidget {
+  const _SummaryLine({
+    required this.highC,
+    required this.lowC,
+    required this.feelsText,
+  });
+
+  final double? highC;
+  final double? lowC;
+  final String feelsText;
+
+  @override
+  Widget build(BuildContext context) {
+    final strong = Colors.white.withValues(alpha: 0.85);
+    final dim = Colors.white.withValues(alpha: 0.6);
+    final faint = Colors.white.withValues(alpha: 0.35);
+    final hasRange = highC != null && lowC != null;
+
+    return Text.rich(
+      TextSpan(
+        style: const TextStyle(
+          fontSize: 13.5,
+          height: 1.0,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+        children: [
+          if (hasRange) ...[
+            TextSpan(
+              text: '↑${highC!.round()}°',
+              style: TextStyle(color: strong, fontWeight: FontWeight.w600),
+            ),
+            TextSpan(text: '  ', style: TextStyle(color: faint)),
+            TextSpan(
+              text: '↓${lowC!.round()}°',
+              style: TextStyle(color: dim, fontWeight: FontWeight.w600),
+            ),
+            TextSpan(text: '   ·   ', style: TextStyle(color: faint)),
+          ],
+          TextSpan(text: feelsText, style: TextStyle(color: dim)),
+        ],
+      ),
+      maxLines: 1,
+    );
   }
 }
