@@ -44,10 +44,15 @@ export async function enablePush({
   apiBaseUrl,
   placeId,
   authToken,
+  types,
 }: {
   apiBaseUrl: string;
   placeId: number;
   authToken?: string;
+  /** Alert severities to receive. The backend fan-out matches an alert when its
+   *  severity is in this set (`severity = ANY(types)`), so this is the user's
+   *  notification threshold. Defaults to the loud ones. */
+  types?: string[];
 }): Promise<{ ok: boolean; reason?: string }> {
   if (typeof window === 'undefined') return { ok: false, reason: 'no-window' };
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
@@ -79,7 +84,7 @@ export async function enablePush({
       platform: 'web',
       token: JSON.stringify(sub.toJSON()),
       placeId,
-      types: ['severe', 'extreme'],
+      types: types && types.length > 0 ? types : ['severe', 'extreme'],
     }),
   });
   if (!res.ok) return { ok: false, reason: `backend-${res.status}` };

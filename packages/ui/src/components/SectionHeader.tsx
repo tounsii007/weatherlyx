@@ -20,15 +20,23 @@ export interface SectionHeaderProps {
 export function SectionHeader({ title, eyebrow, action, className }: SectionHeaderProps) {
   return (
     <div className={cn('mb-3 flex items-end justify-between gap-3', className)}>
-      <div className="min-w-0">
-        {eyebrow && (
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-fg">
-            {eyebrow}
-          </div>
-        )}
-        <h2 className="font-display text-fluid-lg font-semibold tracking-tight-x text-fg">
-          {title}
-        </h2>
+      {/* A slim weather-accent rule anchors the heading block and ties section
+          titles into the live palette (token-driven gradient, no hex). */}
+      <div className="flex min-w-0 items-stretch gap-3">
+        <span
+          aria-hidden
+          className="mt-0.5 w-0.5 shrink-0 rounded-pill bg-gradient-to-b from-weather/80 via-weather/40 to-transparent"
+        />
+        <div className="min-w-0">
+          {eyebrow && (
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-weather/90">
+              {eyebrow}
+            </div>
+          )}
+          <h2 className="font-display text-fluid-lg font-semibold tracking-tight-x text-fg">
+            {title}
+          </h2>
+        </div>
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
     </div>

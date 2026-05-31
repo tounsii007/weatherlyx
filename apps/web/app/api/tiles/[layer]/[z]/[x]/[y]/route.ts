@@ -36,7 +36,7 @@ const ALLOWED_HOSTS = new Set([
 const MAX_ZOOM = 22;
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   ctx: { params: Promise<{ layer: string; z: string; x: string; y: string }> },
 ) {
   const { layer, z, x, y } = await ctx.params;
@@ -57,7 +57,13 @@ export async function GET(
     return new NextResponse('xy out of range for this zoom', { status: 400 });
   }
 
-  const upstream = upstreamUrl(layer, zn, xn, yn);
+  // Optional RainViewer frame path for animated precipitation. Validated to a
+  // strict shape (`/v2/radar/<id>` or `/v2/satellite/<id>`) so it can't be used
+  // to redirect the upstream fetch — the host stays hardcoded either way.
+  const rawPath = req.nextUrl.searchParams.get('path');
+  const framePath = rawPath && /^\/v\d\/(radar|satellite)\/[a-z0-9_]+$/i.test(rawPath) ? rawPath : null;
+
+  const upstream = upstreamUrl(layer, zn, xn, yn, framePath);
   if (!upstream) {
     return new NextResponse('layer not configured', { status: 503 });
   }
@@ -109,9 +115,14 @@ function parseTileCoord(s: string): number | null {
   return n;
 }
 
-function upstreamUrl(layer: string, z: number, x: number, y: number): string | null {
+function upstreamUrl(layer: string, z: number, x: number, y: number, framePath?: string | null): string | null {
   if (layer === 'precipitation') {
-    return `https://tilecache.rainviewer.com/v2/radar/nowcast_0/256/${z}/${x}/${y}/2/1_1.png`;
+    // When the caller passes a frame path from /api/radar/frames we serve that
+    // exact past/forecast frame (enables the time-slider animation); otherwise
+    // fall back to the latest nowcast frame for a static "now" view.
+    const path = framePath ?? '/v2/radar/nowcast_0';
+    // color 2 = Universal Blue, options 1_1 = smooth + show-snow.
+    return `https://tilecache.rainviewer.com${path}/256/${z}/${x}/${y}/2/1_1.png`;
   }
   const key = process.env.OPENWEATHERMAP_KEY;
   if (!key) return null;

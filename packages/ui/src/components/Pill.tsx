@@ -12,10 +12,13 @@ import { cn } from '../cn';
  */
 const pill = cva(
   [
-    'inline-flex items-center gap-1.5',
+    'relative isolate inline-flex items-center gap-1.5 overflow-hidden',
     'rounded-pill font-medium tabular-nums',
     'border backdrop-blur-glass-subtle',
-    'transition-colors duration-swift ease-standard',
+    'transition-[color,background-color,border-color,box-shadow] duration-swift ease-standard',
+    // subtle top-light inner sheen for a crisp glassy edge
+    'before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-pill',
+    'before:bg-gradient-to-b before:from-white/10 before:to-transparent before:opacity-60',
   ],
   {
     variants: {

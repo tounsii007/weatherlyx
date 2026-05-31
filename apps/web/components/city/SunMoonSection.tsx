@@ -3,7 +3,7 @@ import { MetricCard, SectionHeader, SunArc, Surface } from '@weatherlyx/ui';
 import { Moon, Sun } from 'lucide-react';
 import type { useTranslations } from 'next-intl';
 
-import { moonPhaseGlyph } from './weather-helpers';
+import { dayLengthLabel, moonIllumination, moonPhaseGlyph } from './weather-helpers';
 
 interface SunMoonProps {
   daily?: DailyPoint | undefined;
@@ -18,9 +18,10 @@ export function SunMoonSection({ daily, locale, t }: SunMoonProps) {
   if (!sunrise || !sunset) return null;
 
   const timeFmt = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
-  const dayLengthMs = sunset.getTime() - sunrise.getTime();
-  const dayLength = `${Math.floor(dayLengthMs / 3_600_000)}h ${Math.floor((dayLengthMs % 3_600_000) / 60_000)}m`;
+  const dayLength = dayLengthLabel(sunrise, sunset);
   const moonGlyph = moonPhaseGlyph(daily.moonPhase);
+  const illum = moonIllumination(daily.moonPhase);
+  const dayLengthLabelText = t.has('weather.dayLength') ? t('weather.dayLength' as never) : 'Day length';
 
   return (
     <section>
@@ -38,17 +39,19 @@ export function SunMoonSection({ daily, locale, t }: SunMoonProps) {
         </Surface>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
           <MetricCard
-            label="Day length"
+            label={dayLengthLabelText}
             value={dayLength}
+            hint={`${timeFmt.format(sunrise)} – ${timeFmt.format(sunset)}`}
             icon={<Sun className="h-4 w-4" aria-hidden />}
-            tone="neutral"
+            tone="warning"
             delay={0.06}
           />
           {daily.moonPhase != null && (
             <MetricCard
               label={t('weather.moonPhase')}
               value={moonGlyph.label}
-              hint={moonGlyph.symbol}
+              aside={moonGlyph.symbol}
+              hint={illum != null ? `${illum}% illuminated` : undefined}
               icon={<Moon className="h-4 w-4" aria-hidden />}
               tone="info"
               delay={0.10}

@@ -37,6 +37,9 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
   const [state, setState] = useState<PushState | 'loading'>('loading');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Which alert severities to receive. Maps to the subscription `types` array
+  // the backend fan-out filters on (`severity = ANY(types)`).
+  const [severities, setSeverities] = useState<string[]>(['severe', 'extreme']);
 
   useEffect(() => {
     // readPushState can throw on hostile environments (insecure context,
@@ -55,8 +58,8 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
     setError(null);
     const out = await enablePush(
       authToken !== undefined
-        ? { apiBaseUrl, placeId, authToken }
-        : { apiBaseUrl, placeId },
+        ? { apiBaseUrl, placeId, authToken, types: severities }
+        : { apiBaseUrl, placeId, types: severities },
     );
     if (!out.ok) {
       setError(out.reason ?? 'unknown');
@@ -162,13 +165,72 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
           )}
         </div>
       </div>
+
+      {/* Severity threshold — which alerts actually reach this device. */}
+      <div className="relative mt-4">
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-fg">
+          {t.has('push.severityLabel') ? t('push.severityLabel') : 'Notify me about'}
+        </div>
+        <SeverityPicker value={severities} onChange={setSeverities} />
+      </div>
+
       <div className="mt-4 flex justify-end gap-2">
-        <Button variant="weather" size="md" onClick={onEnable} loading={busy}>
+        <Button
+          variant="weather"
+          size="md"
+          onClick={onEnable}
+          loading={busy}
+          disabled={severities.length === 0}
+        >
           {busy
             ? t.has('push.enabling') ? t('push.enabling') : 'Enabling…'
             : t.has('push.enable') ? t('push.enable') : 'Enable alerts'}
         </Button>
       </div>
     </Surface>
+  );
+}
+
+/** All four CAP severities, loudest first. Each maps to a value in the
+ *  subscription `types` array the backend fan-out filters on. */
+const SEVERITY_OPTIONS: ReadonlyArray<{ value: string; label: string; tone: string }> = [
+  { value: 'extreme', label: 'Extreme', tone: 'border-danger/40 bg-danger/15 text-danger' },
+  { value: 'severe', label: 'Severe', tone: 'border-danger/30 bg-danger/10 text-danger' },
+  { value: 'moderate', label: 'Moderate', tone: 'border-warning/30 bg-warning/10 text-warning' },
+  { value: 'minor', label: 'Minor', tone: 'border-info/30 bg-info/10 text-info' },
+];
+
+/** Multi-select chips for the alert-severity threshold. Toggling rebuilds the
+ *  `types` array sent on subscribe; deselecting all disables the Enable button. */
+function SeverityPicker({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const toggle = (v: string) =>
+    onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {SEVERITY_OPTIONS.map((opt) => {
+        const active = value.includes(opt.value);
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => toggle(opt.value)}
+            aria-pressed={active}
+            className={[
+              'rounded-pill border px-3 py-1.5 text-fluid-xs font-semibold transition-colors',
+              active ? opt.tone : 'border-white/10 bg-white/[0.03] text-muted-fg hover:bg-white/[0.06]',
+            ].join(' ')}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

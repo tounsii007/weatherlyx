@@ -1,6 +1,7 @@
 'use client';
 
 import { cn, MotionSpan } from '@weatherlyx/ui';
+import { useReducedMotion } from 'framer-motion';
 import { Cloud, Map, Settings, MapPinned, Star, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
@@ -8,6 +9,10 @@ import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
 import { ThemeToggle } from './ThemeToggle';
+
+/** Shared springs (Aurora Deep motion language). `springSnappy` gives the
+ *  active-state indicator a tight iOS "magic-ink" settle. */
+const springSnappy = { type: 'spring', stiffness: 420, damping: 30 } as const;
 
 /**
  * NavBar — primary navigation.
@@ -42,6 +47,7 @@ export function NavBar() {
   const locale = params?.locale ?? 'en';
   const desktopId = useId();
   const mobileId = useId();
+  const reduce = useReducedMotion() ?? false;
 
   function label(item: (typeof ITEMS)[number]) {
     return t.has(item.key) ? t(item.key) : item.fallback;
@@ -90,11 +96,18 @@ export function NavBar() {
                   {active && (
                     <MotionSpan
                       layoutId={`nav-active-${desktopId}`}
-                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 -z-10 rounded-pill bg-surface-3/85 border border-white/10 shadow-inner-glow"
+                      transition={reduce ? { duration: 0 } : springSnappy}
+                      className="absolute inset-0 -z-10 rounded-pill border border-white/10 bg-surface-3/85 shadow-inner-glow"
                     />
                   )}
-                  <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                  <Icon
+                    className={cn(
+                      'h-4 w-4 transition-transform duration-swift ease-standard',
+                      active && 'scale-110',
+                    )}
+                    strokeWidth={1.75}
+                    aria-hidden
+                  />
                   {label(item)}
                 </Link>
               </li>
@@ -131,8 +144,8 @@ export function NavBar() {
                   {active && (
                     <MotionSpan
                       layoutId={`nav-bottom-${mobileId}`}
-                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                      className="absolute -top-px left-1/2 -translate-x-1/2 h-1 w-8 rounded-full bg-weather shadow-glow-sm"
+                      transition={reduce ? { duration: 0 } : springSnappy}
+                      className="absolute -top-px left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-weather shadow-glow-sm"
                     />
                   )}
                   <Icon className={cn('h-5 w-5 transition-transform duration-swift', active && 'scale-110')} strokeWidth={1.75} aria-hidden />

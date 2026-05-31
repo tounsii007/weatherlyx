@@ -1,14 +1,20 @@
 'use client';
 
 import type { AirQuality, AirQualityHour } from '@weatherlyx/shared';
-import { MetricCard, SectionHeader, Surface } from '@weatherlyx/ui';
-import { Flower2, Leaf, Sprout, Wind } from 'lucide-react';
+import { cn, MetricCard, MotionDiv, SectionHeader, Surface } from '@weatherlyx/ui';
+import { useReducedMotion } from 'framer-motion';
+import { Flower2, HeartPulse, Leaf, Sprout, Wind } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
+
+import { aqiGuidance, dominantPollutant } from './city/weather-helpers';
 
 interface AirQualityCardProps {
   data: AirQuality | null;
 }
+
+/** Soft settle spring shared across the Aurora Deep card group. */
+const springSoft = { type: 'spring', stiffness: 320, damping: 26, mass: 0.7 } as const;
 
 /**
  * AirQualityCard — AQI + pollutants + pollen breakdown, rendered as a
@@ -18,19 +24,29 @@ interface AirQualityCardProps {
  */
 export function AirQualityCard({ data }: AirQualityCardProps) {
   const t = useTranslations();
+  const reduce = useReducedMotion() ?? false;
   if (!data) return null;
 
-  const { aqi, category, pm25, pm10, o3, no2, pollen } = data;
+  const { aqi, category, pm25, pm10, o3, no2, so2, co, pollen } = data;
   const tone = aqiTone(category);
   const label = t.has(`airQuality.category.${category}`)
     ? t(`airQuality.category.${category}` as never)
     : prettifyCategory(category);
+
+  // One-line, category-driven health line + the species carrying the most
+  // burden right now (used to spotlight a single tile in the grid). On a
+  // genuinely clean day we skip the spotlight so we don't dramatise a
+  // near-zero reading.
+  const guidance = aqiGuidance(category);
+  const dominant = category === 'good' ? null : dominantPollutant(data);
 
   const pollutants: Array<{ label: string; value: number | null; unit: string }> = [
     { label: 'PM2.5', value: pm25, unit: 'µg/m³' },
     { label: 'PM10',  value: pm10, unit: 'µg/m³' },
     { label: 'O₃',    value: o3,   unit: 'µg/m³' },
     { label: 'NO₂',   value: no2,  unit: 'µg/m³' },
+    { label: 'SO₂',   value: so2,  unit: 'µg/m³' },
+    { label: 'CO',    value: co,   unit: 'µg/m³' },
   ];
 
   return (
@@ -55,7 +71,11 @@ export function AirQualityCard({ data }: AirQualityCardProps) {
             delay={0.02}
           />
           {data.hourly && data.hourly.length > 1 && (
-            <Surface tier="2" radius="xl" className="px-3 py-2">
+            <Surface
+              tier="2"
+              radius="xl"
+              className="px-3 py-2 transition-shadow duration-flow ease-standard hover:shadow-glass"
+            >
               <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-muted-fg">
                 Next 24h
               </div>
@@ -64,20 +84,55 @@ export function AirQualityCard({ data }: AirQualityCardProps) {
           )}
         </div>
 
-        {/* Pollutant grid */}
-        <Surface tier="2" radius="2xl" className="p-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {pollutants.map((p) => (
-              <div key={p.label} className="rounded-xl bg-white/4 p-3">
-                <div className="text-[11px] uppercase tracking-[0.14em] text-muted-fg">
-                  {p.label}
-                </div>
-                <div className="mt-1 font-display text-fluid-lg tabular-nums leading-tight text-fg">
-                  {p.value != null ? p.value.toFixed(1) : '—'}
-                </div>
-                <div className="text-[10px] text-muted-fg">{p.unit}</div>
-              </div>
-            ))}
+        {/* Pollutant grid + health guidance */}
+        <Surface
+          tier="2"
+          radius="2xl"
+          className="p-4 transition-shadow duration-flow ease-standard hover:shadow-glass"
+        >
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {pollutants.map((p, i) => {
+              const isDominant = dominant === p.label && p.value != null;
+              return (
+                <MotionDiv
+                  key={p.label}
+                  initial={reduce ? false : { opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={reduce ? { duration: 0 } : { ...springSoft, delay: 0.04 * i }}
+                  {...(reduce ? {} : { whileHover: { y: -2, scale: 1.02, transition: springSoft } })}
+                  className={cn(
+                    'relative rounded-xl p-3 will-change-transform',
+                    isDominant
+                      ? 'bg-weather-soft ring-1 ring-weather/40'
+                      : 'bg-white/4',
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={cn(
+                      'text-[11px] uppercase tracking-[0.14em]',
+                      isDominant ? 'text-weather' : 'text-muted-fg',
+                    )}>
+                      {p.label}
+                    </span>
+                    {isDominant && (
+                      <span className="rounded-pill bg-weather/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.1em] text-weather">
+                        Main
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 font-display text-fluid-lg tabular-nums leading-tight text-fg">
+                    {p.value != null ? p.value.toFixed(1) : '—'}
+                  </div>
+                  <div className="text-[10px] text-muted-fg">{p.unit}</div>
+                </MotionDiv>
+              );
+            })}
+          </div>
+
+          {/* Plain-language health line, tied to the AQI category. */}
+          <div className="mt-3 flex items-start gap-2 border-t border-white/8 pt-3 text-fluid-xs text-muted-fg">
+            <HeartPulse className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', toneText(tone))} aria-hidden />
+            <span>{guidance}</span>
           </div>
         </Surface>
       </div>
@@ -168,6 +223,18 @@ function aqiTone(c: AirQuality['category']): 'success' | 'warning' | 'danger' | 
     case 'very-unhealthy':
     case 'hazardous':       return 'danger';
     default:                return 'neutral';
+  }
+}
+
+/** Static tone→text-color map. Spelled out (not interpolated) so Tailwind's
+ *  content scanner keeps the classes in the build. */
+function toneText(tone: 'success' | 'warning' | 'danger' | 'neutral' | 'info'): string {
+  switch (tone) {
+    case 'success': return 'text-success';
+    case 'warning': return 'text-warning';
+    case 'danger':  return 'text-danger';
+    case 'info':    return 'text-info';
+    default:        return 'text-muted-fg';
   }
 }
 

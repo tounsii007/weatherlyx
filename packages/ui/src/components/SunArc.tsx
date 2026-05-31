@@ -1,8 +1,10 @@
 'use client';
 
+import { useReducedMotion } from 'framer-motion';
 import { useMemo } from 'react';
 
 import { cn } from '../cn';
+import { MotionCircle, MotionPath } from '../motion';
 
 export interface SunArcProps {
   /** Local time when the sun rose (Date in the place's local TZ already applied) */
@@ -36,6 +38,7 @@ export function SunArc({
   sunriseTime, sunsetTime,
   className,
 }: SunArcProps) {
+  const reduce = useReducedMotion() ?? false;
   const { progress, isDay } = useMemo(() => {
     const r = sunrise.getTime();
     const s = sunset.getTime();
@@ -72,12 +75,24 @@ export function SunArc({
             <stop offset="0%"   stopColor="hsl(var(--weather-accent))" stopOpacity="0.18" />
             <stop offset="100%" stopColor="hsl(var(--weather-accent))" stopOpacity="0" />
           </linearGradient>
+          {/* Luminous accent→glow sweep for the travelled portion. */}
+          <linearGradient id="sunarc-stroke" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%"   stopColor="hsl(var(--weather-accent))" />
+            <stop offset="100%" stopColor="hsl(var(--weather-glow))" />
+          </linearGradient>
+          {/* Horizon fades out toward the edges so it frames the arc softly
+              instead of cutting straight across the card. */}
+          <linearGradient id="sunarc-horizon" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%"   stopColor="hsl(var(--fg))" stopOpacity="0" />
+            <stop offset="50%"  stopColor="hsl(var(--fg))" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="hsl(var(--fg))" stopOpacity="0" />
+          </linearGradient>
         </defs>
 
         {/* Horizon line */}
         <line
           x1={10} x2={w - 10} y1={cy} y2={cy}
-          stroke="hsl(var(--fg) / 0.15)"
+          stroke="url(#sunarc-horizon)"
           strokeWidth="1.2"
           strokeDasharray="2 3"
         />
@@ -92,25 +107,49 @@ export function SunArc({
           className="transition-[stroke] duration-flow"
         />
 
-        {/* Travelled portion — solid stroke */}
+        {/* Travelled portion — solid stroke, drawn in from sunrise on mount */}
         {isDay && progress > 0 && (
-          <path
+          <MotionPath
             d={`M ${cx - r},${cy} A ${r},${r} 0 0 1 ${sunX},${sunY}`}
             fill="none"
-            stroke="hsl(var(--weather-accent))"
+            stroke="url(#sunarc-stroke)"
             strokeWidth="2"
             strokeLinecap="round"
             className="drop-shadow-[0_0_6px_hsl(var(--weather-glow)/0.5)]"
+            initial={reduce ? false : { pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={reduce ? { duration: 0 } : { duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
           />
         )}
 
-        {/* Sun dot */}
-        <circle
+        {/* Daytime glow halo — a soft luminous disc that gently breathes behind
+            the sun so the dot reads as a light source, not a flat circle. */}
+        {isDay && (
+          <MotionCircle
+            cx={sunX}
+            cy={sunY}
+            r={12}
+            fill="hsl(var(--weather-glow) / 0.22)"
+            initial={reduce ? false : { scale: 0.85, opacity: 0 }}
+            animate={reduce ? { opacity: 1 } : { scale: [0.9, 1.15, 0.9], opacity: 1 }}
+            transition={reduce
+              ? { duration: 0 }
+              : { scale: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }, opacity: { duration: 0.4, delay: 0.7 } }}
+            style={{ transformOrigin: `${sunX}px ${sunY}px` }}
+          />
+        )}
+
+        {/* Sun dot — settles into place with a soft spring on mount */}
+        <MotionCircle
           cx={sunX}
           cy={sunY}
           r={isDay ? 7 : 5}
           fill={isDay ? 'hsl(var(--weather-accent))' : 'hsl(var(--muted-fg))'}
           className={isDay ? 'drop-shadow-[0_0_12px_hsl(var(--weather-glow)/0.8)]' : ''}
+          initial={reduce ? false : { scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 24, delay: isDay ? 0.7 : 0 }}
+          style={{ transformOrigin: `${sunX}px ${sunY}px` }}
         />
         {isDay && (
           <circle

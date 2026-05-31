@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import { CheckCircle2, AlertTriangle, Info, X, XCircle } from 'lucide-react';
 import {
   createContext, useCallback, useContext, useEffect, useId,
@@ -124,6 +124,7 @@ function ToastViewport({
 }
 
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
+  const reduce = useReducedMotion() ?? false;
   const Icon = toast.tone === 'success' ? CheckCircle2
     : toast.tone === 'danger'  ? XCircle
     : toast.tone === 'warning' ? AlertTriangle
@@ -140,10 +141,10 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
       role="status"
       aria-live="polite"
       layout
-      initial={{ opacity: 0, y: -16, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, scale: 0.98 }}
-      transition={{ type: 'spring', stiffness: 380, damping: 32 } as const}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.98 }}
+      animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
+      transition={reduce ? { duration: 0.12 } : ({ type: 'spring', stiffness: 420, damping: 30 } as const)}
       className={cn(
         'pointer-events-auto w-full min-w-0 max-w-md',
         'flex items-start gap-3 rounded-2xl border backdrop-blur-glass-heavy',

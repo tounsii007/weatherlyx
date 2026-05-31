@@ -32,9 +32,13 @@ export function DailyGrid({ days, units, locale, className }: DailyGridProps) {
           <div key={d.date} className="grid grid-cols-[64px_28px_1fr_120px] items-center gap-3 px-4 py-2.5">
             <div className="text-sm font-medium opacity-90">{label}</div>
             <WeatherIcon code={d.condition} className="h-5 w-5 opacity-90" strokeWidth={1.25} />
-            <div className="relative h-1.5 rounded-full bg-white/10">
+            {/* Range rail: inset shadow gives the empty track depth so the
+                filled segment reads as sitting inside a groove. */}
+            <div className="relative h-1.5 rounded-pill bg-white/8 shadow-[inset_0_1px_1px_hsl(var(--bg)/0.5)]">
+              {/* Token-driven cool→warm→hot fill (info→warning→danger) with a
+                  weather-glow bloom so the strip retints with conditions. */}
               <span
-                className="absolute h-full rounded-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-500"
+                className="absolute h-full rounded-pill bg-gradient-to-r from-info via-warning to-danger shadow-[0_0_8px_-2px_hsl(var(--weather-glow)/0.6)]"
                 style={{ left: `${left}%`, width: `${width}%` }}
               />
             </div>

@@ -1,12 +1,16 @@
 'use client';
 
 import { useAiSummary } from '@weatherlyx/api';
-import { Button, Spinner, Surface } from '@weatherlyx/ui';
+import { Button, MotionDiv, Spinner, Surface } from '@weatherlyx/ui';
+import { useReducedMotion } from 'framer-motion';
 import { Sparkles, RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, useRef } from 'react';
 
 import { useApi } from '@/lib/api-context';
+
+/** Soft settle spring shared across the Aurora Deep card group. */
+const springSoft = { type: 'spring', stiffness: 320, damping: 26, mass: 0.7 } as const;
 
 /**
  * AiSummaryCard — AI-narrated weather summary with a typewriter reveal.
@@ -60,9 +64,21 @@ export function AiSummaryCard({ placeId, locale }: { placeId: number; locale: st
 
   const isLoading = m.isPending;
   const hasText = !!m.data?.text;
+  const reduce = useReducedMotion() ?? false;
 
   return (
-    <Surface tier="2" radius="2xl" className="relative overflow-hidden p-5 sm:p-6">
+    <MotionDiv
+      initial={reduce ? false : { opacity: 0, y: 12, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={reduce ? { duration: 0 } : { duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+      {...(reduce ? {} : { whileHover: { y: -4, scale: 1.008, transition: springSoft } })}
+      className="will-change-transform"
+    >
+    <Surface
+      tier="2"
+      radius="2xl"
+      className="relative overflow-hidden p-5 transition-shadow duration-flow ease-standard hover:shadow-glass sm:p-6"
+    >
       {/* Subtle gradient header accent */}
       <div
         aria-hidden
@@ -115,5 +131,6 @@ export function AiSummaryCard({ placeId, locale }: { placeId: number; locale: st
         )}
       </div>
     </Surface>
+    </MotionDiv>
   );
 }

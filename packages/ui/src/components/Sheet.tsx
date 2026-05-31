@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   useCallback, useEffect, useId, useRef,
   type KeyboardEvent, type ReactNode,
@@ -8,6 +8,11 @@ import {
 
 import { cn } from '../cn';
 import { MotionDiv } from '../motion';
+
+/** Shared spring (Aurora Deep motion language — mirrors the iteration-1 cards'
+ *  `springSoft`, tuned slightly stiffer so a full-size sheet still settles
+ *  quickly without overshooting its edge off-screen). */
+const sheetSpring = { type: 'spring', stiffness: 320, damping: 30, mass: 0.7 } as const;
 
 export interface SheetProps {
   open: boolean;
@@ -39,8 +44,8 @@ export interface SheetProps {
  *   - Backdrop click to close (opt-out via `dismissOnBackdrop={false}`)
  *   - Locks body scroll while open
  *   - role=dialog + aria-labelledby/-describedby for screen readers
- *   - Respects prefers-reduced-motion (Framer Motion handles this via the
- *     `useReducedMotion()` hook applied globally in our wrapper)
+ *   - Respects prefers-reduced-motion: the springy slide/scale collapses to a
+ *     plain cross-fade via the local `useReducedMotion()` check
  *   - Adapts position: bottom-drawer on phones, centered card on desktop
  */
 export function Sheet({
@@ -59,6 +64,7 @@ export function Sheet({
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
+  const reduce = useReducedMotion() ?? false;
 
   // Restore focus to the previously-focused element on close
   useEffect(() => {
@@ -114,12 +120,20 @@ export function Sheet({
       ? 'right-0 top-0 h-full w-full max-w-md rounded-l-2xl'
       : 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg rounded-2xl';
 
-  const enterAnim =
-    position === 'bottom'
+  // When reduced motion is requested we collapse every variant to a plain
+  // cross-fade — no slide / scale — and skip the spring for a quick tween.
+  const enterAnim = reduce
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    : position === 'bottom'
       ? { initial: { y: 40, opacity: 0 }, animate: { y: 0, opacity: 1 }, exit: { y: 40, opacity: 0 } }
       : position === 'right'
       ? { initial: { x: 40, opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: 40, opacity: 0 } }
       : { initial: { y: -16, scale: 0.96, opacity: 0 }, animate: { y: 0, scale: 1, opacity: 1 }, exit: { y: -8, scale: 0.98, opacity: 0 } };
+
+  // Spring for the panel; a short tween when reduced (springs ignore duration).
+  const panelTransition = reduce
+    ? ({ duration: 0.12, ease: [0.22, 1, 0.36, 1] } as const)
+    : sheetSpring;
 
   return (
     <AnimatePresence>
@@ -129,14 +143,14 @@ export function Sheet({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: reduce ? 0.12 : 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={dismissOnBackdrop ? onClose : undefined}
             className="fixed inset-0 z-40 bg-bg/70 backdrop-blur-glass-subtle"
             aria-hidden="true"
           />
           <MotionDiv
             {...enterAnim}
-            transition={{ type: 'spring', stiffness: 340, damping: 32 } as const}
+            transition={panelTransition}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}

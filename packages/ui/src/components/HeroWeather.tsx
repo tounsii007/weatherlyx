@@ -5,13 +5,30 @@ import {
   type CurrentWeather as Current,
   type Units,
 } from '@weatherlyx/shared';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionProps } from 'framer-motion';
 import { MapPin } from 'lucide-react';
+import type { ComponentType, ReactNode } from 'react';
 
 import { cn } from '../cn';
 import { MotionDiv } from '../motion';
 
 import { TempDisplay } from './TempDisplay';
 import { WeatherIcon } from './WeatherIcon';
+
+/** Aurora Deep soft spring — governs the hero icon's pointer parallax lag. */
+const springSoft = { type: 'spring', stiffness: 320, damping: 26, mass: 0.7 } as const;
+
+/**
+ * Locally-typed motion.div for the parallax wrapper. The shared `MotionDiv`
+ * intersects `HTMLAttributes` (whose `style` is `CSSProperties`) with
+ * `MotionProps`, which rejects `MotionValue` for `style.x/y` under
+ * `exactOptionalPropertyTypes`. Typing `style` via `MotionProps` alone lets the
+ * spring-driven `x`/`y` through. Same `as unknown as` retype pattern used in
+ * CurrentWeather/AnimatedBackground for framer-motion 11 + React 19.
+ */
+const MotionFx = motion.div as unknown as ComponentType<
+  MotionProps & { className?: string; children?: ReactNode }
+>;
 
 export interface HeroWeatherProps {
   current: Current;
@@ -50,15 +67,38 @@ export function HeroWeather({
   feelsLikeLabel,
   className,
 }: HeroWeatherProps) {
+  const reduce = useReducedMotion() ?? false;
   const temp = Number(fmtTemp(current.temperature, units, locale).replace(/[^\d-]/g, ''));
   const feels = Number(fmtTemp(current.feelsLike, units, locale).replace(/[^\d-]/g, ''));
   const unitSuffix = fmtTemp(current.temperature, units, locale).replace(/[\d-]/g, '').trim();
 
+  // Pointer parallax: the giant glyph tracks the cursor with a soft spring lag
+  // for a sense of depth. Entirely disabled under reduced-motion (no listeners,
+  // no transform) — the static float/halo carry the visual on their own.
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const iconX = useSpring(useTransform(px, [-0.5, 0.5], [-6, 6]), springSoft);
+  const iconY = useSpring(useTransform(py, [-0.5, 0.5], [-5, 5]), springSoft);
+
+  // Conditional spreads keep optional props absent (not `undefined`) when
+  // reduced — required under `exactOptionalPropertyTypes`.
+  const parallaxProps = reduce
+    ? {}
+    : {
+        onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          px.set((e.clientX - r.left) / r.width - 0.5);
+          py.set((e.clientY - r.top) / r.height - 0.5);
+        },
+      };
+  const iconStyle = reduce ? {} : { style: { x: iconX, y: iconY } };
+
   return (
     <MotionDiv
-      initial={{ opacity: 0, y: 16 }}
+      initial={reduce ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      {...parallaxProps}
       className={cn(
         'relative overflow-hidden rounded-3xl glass grain',
         'p-6 sm:p-8',
@@ -73,6 +113,12 @@ export function HeroWeather({
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-32 -left-16 h-72 w-72 rounded-full bg-weather opacity-15 blur-3xl"
+      />
+      {/* Gradient-accent top rim — a luminous weather-tinted hairline that
+          catches light along the hero's upper edge (token-driven, no hex). */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-weather/50 to-transparent"
       />
 
       <div className="relative grid grid-cols-1 sm:grid-cols-[1fr_auto] items-end gap-6">
@@ -104,11 +150,16 @@ export function HeroWeather({
         {/* Big weather icon with halo */}
         <div className="relative grid place-items-center pb-2 sm:pb-0">
           <div className="absolute inset-0 rounded-full bg-weather/20 blur-2xl animate-float" />
-          <WeatherIcon
-            code={current.condition}
-            className="relative h-32 w-32 sm:h-40 sm:w-40 text-weather drop-shadow-[0_0_24px_hsl(var(--weather-glow)/0.5)]"
-            strokeWidth={1.25}
-          />
+          <MotionFx
+            {...iconStyle}
+            className="relative will-change-transform"
+          >
+            <WeatherIcon
+              code={current.condition}
+              className="h-32 w-32 sm:h-40 sm:w-40 text-weather drop-shadow-[0_0_24px_hsl(var(--weather-glow)/0.5)]"
+              strokeWidth={1.25}
+            />
+          </MotionFx>
         </div>
       </div>
     </MotionDiv>

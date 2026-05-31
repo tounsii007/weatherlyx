@@ -3,7 +3,6 @@
 import { useWeather } from '@weatherlyx/api';
 import {
   AnimatedBackground,
-  DailyForecast,
   HeroWeather,
   HourlyChart,
   SectionHeader,
@@ -19,6 +18,9 @@ import { AirQualityCard } from '@/components/AirQualityCard';
 import { CityMetricBento } from '@/components/city/CityMetricBento';
 import { CitySkeleton } from '@/components/city/CitySkeleton';
 import { SunMoonSection } from '@/components/city/SunMoonSection';
+import { ClimateCard } from '@/components/ClimateCard';
+import { DailyForecastSection } from '@/components/DailyForecastSection';
+import { MinutelyNowcastCard } from '@/components/MinutelyNowcastCard';
 import { conditionPhrase } from '@/components/city/weather-helpers';
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
@@ -56,6 +58,7 @@ export function CityDashboard({ placeId }: { placeId: number }) {
     <div className="relative space-y-6">
       <AnimatedBackground
         condition={wx.data.current.condition}
+        hot={wx.data.current.temperature >= 30}
         className="fixed inset-0 -z-10 opacity-90"
       />
 
@@ -76,9 +79,13 @@ export function CityDashboard({ placeId }: { placeId: number }) {
 
       <AdvisoryChips current={wx.data.current} units={units} />
 
+      {/* Minute-scale "rain starting in X min" nowcast — self-hides when dry. */}
+      <MinutelyNowcastCard minutely={wx.data.minutely} units={units} />
+
       <CityMetricBento
         current={wx.data.current}
         daily={wx.data.daily[0]}
+        hourly={wx.data.hourly}
         units={units}
         locale={wx.data.locale}
         t={t}
@@ -96,19 +103,18 @@ export function CityDashboard({ placeId }: { placeId: number }) {
 
       <SunMoonSection daily={wx.data.daily[0]} locale={wx.data.locale} t={t} />
 
-      <section>
-        <SectionHeader
-          eyebrow={`${wx.data.daily.length} days`}
-          title={t('forecast.daily', { n: wx.data.daily.length })}
-        />
-        <DailyForecast
-          days={wx.data.daily}
+      <DailyForecastSection days={wx.data.daily} units={units} locale={wx.data.locale} />
+
+      {wx.data.daily[0] && (
+        <ClimateCard
+          lat={wx.data.place.lat}
+          lon={wx.data.place.lon}
+          todayMin={wx.data.daily[0].temperatureMin}
+          todayMax={wx.data.daily[0].temperatureMax}
           units={units}
           locale={wx.data.locale}
-          todayLabel={t('forecast.today')}
-          tomorrowLabel={t('forecast.tomorrow')}
         />
-      </section>
+      )}
 
       <AirQualityCard data={wx.data.airQuality} />
 

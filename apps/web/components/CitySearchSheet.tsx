@@ -1,13 +1,39 @@
 'use client';
 
 import { usePlaceSearch } from '@weatherlyx/api';
-import { MotionLi, Sheet, Spinner, useToast } from '@weatherlyx/ui';
+import { MotionLi, MotionUl, Sheet, Spinner, useToast } from '@weatherlyx/ui';
+import { motion, type MotionProps, type Variants, useReducedMotion } from 'framer-motion';
 import { Clock, MapPin, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType } from 'react';
 
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
+
+/** Soft press spring — matches the iteration-1 card tap feedback. */
+const pressSpring = { type: 'spring', stiffness: 320, damping: 26, mass: 0.7 } as const;
+
+/**
+ * Locally-typed motion.button. The shared `MotionButton` is typed via
+ * `HTMLAttributes` (not `ButtonHTMLAttributes`), which drops `type`; retyping
+ * with `ButtonHTMLAttributes & MotionProps` lets `type="button"` plus the
+ * press spring coexist. Same `as unknown as` retype the package uses for
+ * framer-motion 11 + React 19 (see HeroWeather's MotionFx).
+ */
+const MotionButton = motion.button as unknown as ComponentType<
+  ButtonHTMLAttributes<HTMLButtonElement> & MotionProps
+>;
+
+/** Container/item variants drive a clean cascade: the list orchestrates a
+ *  small per-row delay instead of each row hard-coding its own `delay`. */
+const listVariants: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.035, delayChildren: 0.02 } },
+};
+const rowVariants: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } },
+};
 
 interface CitySearchSheetProps {
   open: boolean;
@@ -30,7 +56,16 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
   const t = useTranslations();
   const api = useApi();
   const toast = useToast();
+  const reduce = useReducedMotion() ?? false;
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Motion prop bundles built as conditional spreads so the keys are ABSENT
+  // (never `undefined`) when reduced — required under exactOptionalPropertyTypes.
+  const listMotion = reduce
+    ? {}
+    : { variants: listVariants, initial: 'hidden' as const, animate: 'show' as const };
+  const rowMotion = reduce ? {} : { variants: rowVariants };
+  const tapMotion = reduce ? {} : { whileTap: { scale: 0.98, transition: pressSpring } };
   const [q, setQ] = useState('');
   const [hoverIdx, setHoverIdx] = useState(0);
   const debounced = useDebounced(q, 200);
@@ -166,21 +201,25 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
           </div>
         )}
 
-        {/* Result list */}
-        <ul role="listbox" aria-label={t('search.placeholder')} className="mt-3 max-h-[50vh] overflow-y-auto scrollbar-soft">
+        {/* Result list — the list orchestrates a staggered reveal of its rows
+            via Framer variants. Re-keying on the active query replays the
+            cascade whenever the result set changes. */}
+        <MotionUl
+          key={reduce ? 'static' : debounced}
+          role="listbox"
+          aria-label={t('search.placeholder')}
+          className="mt-3 max-h-[50vh] overflow-y-auto scrollbar-soft"
+          {...listMotion}
+        >
           {results.map((p, i) => (
-            <MotionLi
-              key={p.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.24, delay: 0.02 * i, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <button
+            <MotionLi key={p.id} {...rowMotion}>
+              <MotionButton
                 type="button"
                 role="option"
                 aria-selected={i === hoverIdx}
                 onMouseEnter={() => setHoverIdx(i)}
                 onClick={() => pick(p)}
+                {...tapMotion}
                 className={[
                   'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left',
                   'transition-colors duration-swift',
@@ -203,7 +242,7 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
                     {Math.round(p.distanceKm)} km
                   </div>
                 ) : null}
-              </button>
+              </MotionButton>
             </MotionLi>
           ))}
 
@@ -215,7 +254,7 @@ export function CitySearchSheet({ open, onClose }: CitySearchSheetProps) {
               <div className="mt-3 text-fluid-sm text-muted-fg">{t('search.empty')}</div>
             </li>
           )}
-        </ul>
+        </MotionUl>
       </div>
     </Sheet>
   );

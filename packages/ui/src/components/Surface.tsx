@@ -27,8 +27,8 @@ const surface = cva(
       tier: {
         flat: '',
         '1': 'bg-surface-1/60 border border-white/5',
-        '2': 'bg-surface-2/70 border border-white/8',
-        '3': 'bg-surface-3/80 border border-white/10 shadow-glass',
+        '2': 'bg-surface-2/70 border border-white/10',
+        '3': 'bg-surface-3/80 border border-white/12 shadow-glass',
         '4': 'bg-surface-4/85 border border-white/12 shadow-glass-lg',
       },
       radius: {
@@ -40,7 +40,7 @@ const surface = cva(
         '2xl': 'rounded-2xl',
       },
       interactive: {
-        true: 'cursor-pointer hover:bg-surface-3/70 hover:border-white/15',
+        true: 'cursor-pointer hover:bg-surface-3/75 hover:border-white/20 hover:shadow-glass',
         false: '',
       },
     },

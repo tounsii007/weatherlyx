@@ -9,65 +9,99 @@
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
-    /* Base palette (dark by default — most weather apps feel premium in dark) */
-    --bg:           222 47% 6%;
-    --fg:           210 40% 98%;
-    --muted:        215 16% 25%;
-    --muted-fg:     215 20% 65%;
-    --card:         222 35% 12%;
-    --card-fg:      210 40% 98%;
-    --border:       215 22% 20%;
+    /* Base palette (dark by default — cool blue-black, luminous) */
+    --bg:           224 52% 5%;
+    --fg:           213 44% 98%;
+    --muted:        220 22% 24%;
+    --muted-fg:     217 25% 68%;
+    --card:         223 42% 11%;
+    --card-fg:      213 44% 98%;
+    --border:       219 30% 22%;
 
     /* Elevation tiers — translucent overlays on `--bg` */
-    --surface-1:    222 35% 14%;
-    --surface-2:    222 30% 18%;
-    --surface-3:    222 28% 22%;
-    --surface-4:    222 25% 28%;
+    --surface-1:    223 40% 13%;
+    --surface-2:    222 36% 17%;
+    --surface-3:    221 33% 22%;
+    --surface-4:    220 30% 29%;
 
     /* Brand + semantic */
-    --primary:      210 100% 60%;
-    --primary-fg:   222 47% 6%;
-    --accent:       199 89% 60%;
-    --info:         200 92% 60%;
-    --danger:       0   72% 60%;
-    --warning:      38  95% 58%;
-    --success:      142 70% 45%;
+    --primary:      214 100% 62%;
+    --primary-fg:   224 52% 5%;
+    --accent:       192 95% 58%;
+    --info:         203 96% 62%;
+    --danger:       352 86% 63%;
+    --warning:      36  97% 60%;
+    --success:      158 78% 47%;
 
     /* Focus ring — distinct from primary so :focus-visible always pops */
-    --ring:         210 100% 70%;
+    --ring:         210 100% 72%;
 
     /* Weather accent — JS overrides per current conditions.  Defaults to a
        neutral cool tint so SSR / no-JS users still get a coherent palette. */
-    --weather-accent: 210 100% 65%;
-    --weather-glow:   210 100% 60%;
+    --weather-accent: 210 100% 66%;
+    --weather-glow:   208 100% 62%;
   }
 
   .light {
-    --bg:           210 40% 98%;
-    --fg:           222 47% 11%;
-    --muted:        210 16% 90%;
-    --muted-fg:     215 16% 45%;
+    /* Light theme is a deliberate companion to the dark-first palette, not a
+       wash-out. Surfaces are a tight, cool-tinted elevation ramp so frosted
+       glass reads crisp; text clears WCAG AA on every tier; and the semantic
+       accents are re-tuned (hue kept, lightness dropped) so vivid colours stay
+       legible on white instead of inheriting the dark theme's bright values. */
+
+    /* Base palette — soft cool canvas, near-black ink for max legibility */
+    --bg:           210 44% 98%;
+    --fg:           224 47% 10%;
+    --muted:        214 26% 91%;
+    --muted-fg:     219 22% 40%;   /* AA on white→surface-4 (6.4 / 4.2) */
     --card:         0   0%  100%;
-    --card-fg:      222 47% 11%;
-    --border:       215 16% 84%;
+    --card-fg:      224 47% 10%;
+    --border:       215 26% 85%;
 
-    --surface-1:    210 30% 96%;
-    --surface-2:    210 26% 93%;
-    --surface-3:    210 22% 88%;
-    --surface-4:    210 18% 82%;
+    /* Elevation tiers — monotonic luminance steps with a faint cool tint so the
+       glass overlays in @layer utilities read as frosted depth, not flat grey.
+       card(100) > s1(99) > s2(96) > s3(92) > s4(86). */
+    --surface-1:    210 40% 99%;
+    --surface-2:    213 36% 96%;
+    --surface-3:    214 30% 92%;
+    --surface-4:    214 26% 86%;
 
-    --ring:         210 100% 50%;
+    /* Brand + semantic — re-saturated and darkened for white-surface legibility.
+       Each clears AA as text/icon on cards (≥4.5, accents used only as
+       fills/glows clear the 3.0 large-UI bar). */
+    --primary:      214 90% 44%;
+    --primary-fg:   210 40% 98%;   /* near-white ink for solid accent buttons */
+    --accent:       191 88% 38%;
+    --info:         202 88% 40%;
+    --danger:       352 78% 47%;
+    --warning:      28  92% 38%;
+    --success:      158 84% 27%;
+
+    /* Focus ring — vivid azure, AA-strong against the light canvas */
+    --ring:         214 100% 44%;
+
+    /* Weather accent — the SSR/no-JS default tint, light-tuned so token-driven
+       halos and `text-weather` icons stay vivid-but-legible until JS sets the
+       live per-condition palette. */
+    --weather-accent: 210 90% 42%;
+    --weather-glow:   208 95% 52%;
   }
 
   /* Improve text rendering across platforms */
   html, body {
-    background: hsl(var(--bg));
     color: hsl(var(--fg));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
+  /* The themed base colour lives on the html canvas; body stays transparent so
+     the fixed weather backdrop (AnimatedBackground at -z-10) is visible on
+     dashboard pages. A fixed element with a negative z-index renders behind the
+     body box, so an opaque body background would otherwise hide the whole sky.
+     Pages without a weather scene still show the themed --bg via html. */
+  html { background: hsl(var(--bg)); }
   body {
+    background: transparent;
     font-feature-settings: "ss01", "cv05", "cv10", "tnum";
   }
 
@@ -120,18 +154,32 @@
 
   /* Glass panel — composable across cards, sheets, popovers */
   .glass {
-    background: hsl(var(--card) / 0.55);
-    backdrop-filter: blur(24px) saturate(140%);
-    -webkit-backdrop-filter: blur(24px) saturate(140%);
-    border: 1px solid hsl(0 0% 100% / 0.08);
+    background:
+      linear-gradient(180deg, hsl(0 0% 100% / 0.05), hsl(0 0% 100% / 0) 40%),
+      hsl(var(--card) / 0.58);
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    border: 1px solid transparent;
+    border-image: linear-gradient(
+        160deg,
+        hsl(0 0% 100% / 0.20),
+        hsl(0 0% 100% / 0.06) 28%,
+        hsl(0 0% 100% / 0.02) 60%,
+        hsl(var(--fg) / 0.06)
+      ) 1;
     box-shadow:
-      0 24px 60px -24px hsl(var(--fg) / 0.25),
-      inset 0 1px 0 0 hsl(0 0% 100% / 0.08);
+      0 1px 1px 0 hsl(var(--bg) / 0.6),               /* contact */
+      0 8px 24px -12px hsl(var(--bg) / 0.7),          /* mid lift */
+      0 32px 64px -28px hsl(0 0% 0% / 0.55),          /* ambient depth */
+      inset 0 1px 0 0 hsl(0 0% 100% / 0.12),          /* top inner highlight */
+      inset 0 -1px 0 0 hsl(var(--fg) / 0.04);         /* bottom inner shade */
   }
   .glass-heavy {
-    background: hsl(var(--card) / 0.75);
-    backdrop-filter: blur(40px) saturate(180%);
-    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    background:
+      linear-gradient(180deg, hsl(0 0% 100% / 0.07), hsl(0 0% 100% / 0) 44%),
+      hsl(var(--card) / 0.78);
+    backdrop-filter: blur(44px) saturate(185%);
+    -webkit-backdrop-filter: blur(44px) saturate(185%);
   }
 
   /* Tabular numbers for stats grids (forecast temps, percentages) */

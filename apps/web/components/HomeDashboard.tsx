@@ -1,7 +1,7 @@
 'use client';
 
 import { useWeather } from '@weatherlyx/api';
-import { fmtWind, fmtPrecip } from '@weatherlyx/shared';
+import { fmtWind, fmtPrecip, fmtPressure, fmtDistance, fmtTemp } from '@weatherlyx/shared';
 import type {
   CurrentWeather as CurrentWx,
   DailyPoint,
@@ -11,17 +11,18 @@ import type {
 } from '@weatherlyx/shared';
 import {
   AnimatedBackground,
-  DailyForecast,
   HeroWeather,
   HourlyChart,
   MetricCard,
+  MotionSpan,
   SectionHeader,
   Skeleton,
   useWeatherTheme,
 } from '@weatherlyx/ui';
+import { useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
-  ArrowDown, ArrowUp, Cloud, Compass, Droplet, Droplets, Eye, Gauge, Minus, RefreshCcw, Search, Sun, Sunrise, Sunset, Wind,
+  ArrowDown, ArrowUp, Cloud, CloudRain, Compass, Droplets, Eye, Gauge, Minus, Navigation, RefreshCcw, Search, Sun, Sunrise, Sunset, Thermometer, Wind,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
@@ -31,6 +32,18 @@ import { AdvisoryChips } from '@/components/AdvisoryChips';
 import { AiSummaryCard } from '@/components/AiSummaryCard';
 import { AirQualityCard } from '@/components/AirQualityCard';
 import { CitySearchTrigger } from '@/components/CitySearchTrigger';
+import {
+  dayLengthLabel,
+  peakUvHour,
+  pressureTrend,
+  trendLabel,
+  uvHint,
+  uvTone,
+  visibilityCategory,
+  type PressureTrend,
+} from '@/components/city/weather-helpers';
+import { DailyForecastSection } from '@/components/DailyForecastSection';
+import { MinutelyNowcastCard } from '@/components/MinutelyNowcastCard';
 import { UnitsToggle } from '@/components/UnitsToggle';
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
@@ -109,7 +122,11 @@ export function HomeDashboard({ initialGeo }: HomeDashboardProps) {
   return (
     <div className="relative space-y-6">
       {/* Page-wide ambient background — sits behind every card */}
-      <AnimatedBackground condition={condition} className="fixed inset-0 -z-10 opacity-90" />
+      <AnimatedBackground
+        condition={condition}
+        hot={(wx.data?.current.temperature ?? 0) >= 30}
+        className="fixed inset-0 -z-10 opacity-90"
+      />
 
       <header className="flex items-center justify-between gap-3">
         <h1 className="font-display text-fluid-xl font-semibold tracking-tight-x">
@@ -159,6 +176,9 @@ export function HomeDashboard({ initialGeo }: HomeDashboardProps) {
 
           <AdvisoryChips current={wx.data.current} units={units} />
 
+          {/* Minute-scale "rain starting in X min" nowcast — self-hides when dry. */}
+          <MinutelyNowcastCard minutely={wx.data.minutely} units={units} />
+
           <MetricBento
             current={wx.data.current}
             daily={wx.data.daily[0]}
@@ -173,19 +193,7 @@ export function HomeDashboard({ initialGeo }: HomeDashboardProps) {
             <HourlyChart hours={wx.data.hourly.slice(0, 24)} units={units} locale={wx.data.locale} nowLabel={t('forecast.now')} />
           </section>
 
-          <section>
-            <SectionHeader
-              eyebrow={`${wx.data.daily.length} days`}
-              title={t('forecast.daily', { n: wx.data.daily.length })}
-            />
-            <DailyForecast
-              days={wx.data.daily}
-              units={units}
-              locale={wx.data.locale}
-              todayLabel={t('forecast.today')}
-              tomorrowLabel={t('forecast.tomorrow')}
-            />
-          </section>
+          <DailyForecastSection days={wx.data.daily} units={units} locale={wx.data.locale} />
 
           <AirQualityCard data={wx.data.airQuality} />
 
@@ -222,27 +230,39 @@ function MetricBento({ current, daily, hourly, units, locale, t }: MetricBentoPr
   // so the grid doesn't sprout permanent '—' placeholders for fields the
   // provider can't fill (e.g. Open-Meteo never returns dew point).
   const hasCloud   = current.cloudCover != null;
-  const hasDew     = current.dewPoint != null;
 
-  // Wind hint: prefer "G 65 km/h" gust if present, else cardinal direction.
-  const windHint = (() => {
-    if (current.windGust != null && current.windSpeed != null && current.windGust > current.windSpeed * 1.15) {
-      return `${current.windDirection?.cardinal ?? ''} · G ${fmtWind(current.windGust, units, locale)}`.trim();
-    }
-    return current.windDirection?.cardinal;
-  })();
+  // Wind: gust callout when it materially exceeds the sustained speed; the
+  // cardinal sits as the muted sub-line and a small arrow points downwind.
+  const gusty =
+    current.windGust != null && current.windSpeed != null &&
+    current.windGust > current.windSpeed * 1.15;
+  const windAside = gusty ? `gusts ${fmtWind(current.windGust!, units, locale)}` : undefined;
 
   // Pressure trend over the next ~3 hours. Rising > 0.5 hPa → fair weather
   // ahead; falling > 0.5 hPa → storm risk; otherwise steady.
   const trend = pressureTrend(current.pressure, hourly);
+
+  // Today's UV peak hour (from the hourly series) — surfaced as the UV hint.
+  const uvPeak = peakUvHour(hourly, locale);
+
+  // Feels-like delta vs. actual, shown as a signed "+2°" aside.
+  const feelsDelta = Math.round(current.feelsLike - current.temperature);
+
+  // Day's precipitation total + the day's max chance (from daily summary).
+  const precipTotal = daily?.precipitationMm ?? current.precipitationMm;
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <MetricCard
         label={t('weather.wind')}
         value={current.windSpeed != null ? fmtWind(current.windSpeed, units, locale) : '—'}
-        hint={windHint}
-        icon={<Wind className="h-4 w-4" aria-hidden />}
+        aside={windAside}
+        hint={current.windDirection?.cardinal}
+        icon={
+          current.windDirection
+            ? <WindArrow degrees={current.windDirection.degrees} />
+            : <Wind className="h-4 w-4" aria-hidden />
+        }
         tone="info"
         delay={0.02}
         live
@@ -250,6 +270,9 @@ function MetricBento({ current, daily, hourly, units, locale, t }: MetricBentoPr
       <MetricCard
         label={t('weather.humidity')}
         value={`${Math.round(current.humidity)}%`}
+        hint={current.dewPoint != null
+          ? `dew ${fmtTemp(current.dewPoint, units, locale)}`
+          : undefined}
         icon={<Droplets className="h-4 w-4" aria-hidden />}
         progress={current.humidity / 100}
         tone="weather"
@@ -258,7 +281,8 @@ function MetricBento({ current, daily, hourly, units, locale, t }: MetricBentoPr
       <MetricCard
         label={t('weather.uv')}
         value={current.uvIndex != null ? String(Math.round(current.uvIndex)) : '—'}
-        hint={uvHint(current.uvIndex)}
+        aside={current.uvIndex != null ? uvHint(current.uvIndex) : undefined}
+        hint={uvPeak ? `peak ${uvPeak.value} · ${uvPeak.time}` : undefined}
         icon={<Sun className="h-4 w-4" aria-hidden />}
         progress={current.uvIndex != null ? Math.min(1, current.uvIndex / 11) : undefined}
         tone={uvTone(current.uvIndex)}
@@ -266,23 +290,38 @@ function MetricBento({ current, daily, hourly, units, locale, t }: MetricBentoPr
       />
       <MetricCard
         label={t('weather.pressure')}
-        value={current.pressure != null ? `${Math.round(current.pressure)} hPa` : '—'}
+        value={current.pressure != null ? fmtPressure(current.pressure, units, locale) : '—'}
         hint={trend ? trendLabel(trend, t) : undefined}
-        icon={
-          trend === 'rising'  ? <ArrowUp className="h-4 w-4" aria-hidden />
-            : trend === 'falling' ? <ArrowDown className="h-4 w-4" aria-hidden />
-            : trend === 'steady'  ? <Minus className="h-4 w-4" aria-hidden />
-            : <Gauge className="h-4 w-4" aria-hidden />
-        }
+        icon={<TrendIcon trend={trend} />}
         tone={trend === 'falling' ? 'warning' : trend === 'rising' ? 'success' : 'neutral'}
         delay={0.14}
       />
       <MetricCard
         label={t('weather.visibility')}
-        value={current.visibilityKm != null ? `${current.visibilityKm.toFixed(0)} km` : '—'}
+        value={current.visibilityKm != null ? fmtDistance(current.visibilityKm, units, locale) : '—'}
+        hint={visibilityCategory(current.visibilityKm)}
         icon={<Eye className="h-4 w-4" aria-hidden />}
         tone="neutral"
         delay={0.18}
+      />
+      <MetricCard
+        label={t('weather.feelsLike', { value: '' }).replace(/\s*{?value}?\s*/, '').trim() || 'Feels like'}
+        value={fmtTemp(current.feelsLike, units, locale)}
+        aside={feelsDelta !== 0 ? `${feelsDelta > 0 ? '+' : ''}${feelsDelta}°` : undefined}
+        hint={`actual ${fmtTemp(current.temperature, units, locale)}`}
+        icon={<Thermometer className="h-4 w-4" aria-hidden />}
+        tone={feelsDelta >= 3 ? 'warning' : feelsDelta <= -3 ? 'info' : 'neutral'}
+        delay={0.22}
+      />
+      <MetricCard
+        label={t('weather.precipitation')}
+        value={precipTotal != null ? fmtPrecip(precipTotal, units, locale) : '—'}
+        hint={daily?.precipitationProbability != null
+          ? `${Math.round(daily.precipitationProbability)}% chance`
+          : undefined}
+        icon={<CloudRain className="h-4 w-4" aria-hidden />}
+        tone="info"
+        delay={0.26}
       />
       <MetricCard
         label={`${t('weather.sunrise')} · ${t('weather.sunset')}`}
@@ -291,12 +330,14 @@ function MetricBento({ current, daily, hourly, units, locale, t }: MetricBentoPr
             ? `${timeFmt.format(sunrise)} · ${timeFmt.format(sunset)}`
             : '—'
         }
-        hint={current.precipitationMm != null ? fmtPrecip(current.precipitationMm, units, locale) : undefined}
+        hint={sunrise && sunset
+          ? `${t.has('weather.dayLength') ? t('weather.dayLength' as never) : 'Day length'} ${dayLengthLabel(sunrise, sunset)}`
+          : undefined}
         icon={current.isDay
           ? <Sunset className="h-4 w-4" aria-hidden />
           : <Sunrise className="h-4 w-4" aria-hidden />}
         tone="warning"
-        delay={0.22}
+        delay={0.30}
       />
       {hasCloud && (
         <MetricCard
@@ -305,37 +346,38 @@ function MetricBento({ current, daily, hourly, units, locale, t }: MetricBentoPr
           icon={<Cloud className="h-4 w-4" aria-hidden />}
           progress={(current.cloudCover ?? 0) / 100}
           tone="neutral"
-          delay={0.26}
-        />
-      )}
-      {hasDew && (
-        <MetricCard
-          label={t.has('weather.dewPoint') ? t('weather.dewPoint' as never) : 'Dew point'}
-          value={`${Math.round(current.dewPoint ?? 0)}°`}
-          icon={<Droplet className="h-4 w-4" aria-hidden />}
-          tone="info"
-          delay={0.30}
+          delay={0.34}
         />
       )}
     </div>
   );
 }
 
-function uvHint(uv: number | null): string | undefined {
-  if (uv == null) return undefined;
-  if (uv >= 11) return 'Extreme';
-  if (uv >= 8)  return 'Very high';
-  if (uv >= 6)  return 'High';
-  if (uv >= 3)  return 'Moderate';
-  return 'Low';
+/** Tiny compass needle that rotates to point *downwind* (the direction air is
+ *  flowing toward). `windDirection.degrees` is the meteorological "from"
+ *  bearing, so we add 180°. Settles in with a spring unless motion is reduced. */
+function WindArrow({ degrees }: { degrees: number }) {
+  const reduce = useReducedMotion() ?? false;
+  const rotate = (degrees + 180) % 360;
+  return (
+    <MotionSpan
+      className="grid h-4 w-4 place-items-center"
+      initial={reduce ? false : { rotate: rotate - 24, opacity: 0 }}
+      animate={{ rotate, opacity: 1 }}
+      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 220, damping: 18 }}
+      aria-hidden
+    >
+      <Navigation className="h-4 w-4 fill-current" strokeWidth={1.5} />
+    </MotionSpan>
+  );
 }
 
-function uvTone(uv: number | null): 'success' | 'warning' | 'danger' | 'neutral' {
-  if (uv == null) return 'neutral';
-  if (uv >= 8) return 'danger';
-  if (uv >= 6) return 'warning';
-  if (uv >= 3) return 'warning';
-  return 'success';
+/** Pressure-trend glyph: up / down / steady, or a gauge when trend is unknown. */
+function TrendIcon({ trend }: { trend: PressureTrend | null }) {
+  if (trend === 'rising') return <ArrowUp className="h-4 w-4" aria-hidden />;
+  if (trend === 'falling') return <ArrowDown className="h-4 w-4" aria-hidden />;
+  if (trend === 'steady') return <Minus className="h-4 w-4" aria-hidden />;
+  return <Gauge className="h-4 w-4" aria-hidden />;
 }
 
 function conditionPhrase(
@@ -346,28 +388,6 @@ function conditionPhrase(
   // locales (validated by packages/i18n/scripts/check.mjs), so a direct
   // lookup is safe and avoids the cost of t.has().
   return t(`conditions.${code}`);
-}
-
-type PressureTrend = 'rising' | 'falling' | 'steady';
-
-/** Compare current pressure with the value ~3 hours out. Returns null when
- *  we don't have enough data (no hourly, no pressure, etc.). */
-function pressureTrend(
-  current: number | null,
-  hourly: HourlyPoint[] | undefined,
-): PressureTrend | null {
-  if (current == null || !hourly || hourly.length < 4) return null;
-  const future = hourly[3]?.pressure;
-  if (future == null) return null;
-  const delta = future - current;
-  if (delta > 0.5) return 'rising';
-  if (delta < -0.5) return 'falling';
-  return 'steady';
-}
-
-function trendLabel(trend: PressureTrend, t: ReturnType<typeof useTranslations>): string {
-  const k = `weather.pressureTrend.${trend}`;
-  return t.has(k) ? t(k as never) : trend;
 }
 
 /**

@@ -1,9 +1,14 @@
 'use client';
 
+import { useReducedMotion } from 'framer-motion';
+
 import { cn } from '../cn';
 import { MotionDiv } from '../motion';
 
 import { Surface } from './Surface';
+
+/** Spring used for the icon-halo pop (Aurora Deep motion language). */
+const haloSpring = { type: 'spring', stiffness: 360, damping: 18, mass: 0.6 } as const;
 
 export interface EmptyStateProps {
   /** Icon rendered in the rounded glyph at the top */
@@ -31,6 +36,7 @@ export interface EmptyStateProps {
 export function EmptyState({
   icon, title, description, action, tone = 'weather', className,
 }: EmptyStateProps) {
+  const reduce = useReducedMotion() ?? false;
   const haloTone =
     tone === 'info' ? 'bg-info/15 text-info'
       : tone === 'success' ? 'bg-success/15 text-success'
@@ -40,15 +46,20 @@ export function EmptyState({
 
   return (
     <MotionDiv
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+      initial={reduce ? false : { opacity: 0, y: 8, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       <Surface tier="2" radius="2xl" className="px-6 py-12 text-center">
-        <div className={cn('mx-auto grid h-14 w-14 place-items-center rounded-full', haloTone)}>
+        <MotionDiv
+          initial={reduce ? false : { opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={reduce ? { duration: 0 } : { ...haloSpring, delay: 0.12 }}
+          className={cn('mx-auto grid h-14 w-14 place-items-center rounded-full', haloTone)}
+        >
           {icon}
-        </div>
+        </MotionDiv>
         <h2 className="mt-4 font-display text-fluid-xl font-semibold tracking-tight-x">
           {title}
         </h2>

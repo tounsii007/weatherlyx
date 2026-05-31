@@ -1,8 +1,9 @@
 'use client';
 
 import {
-  Button, EmptyState, MotionDiv, SectionHeader, Surface, useToast,
+  Button, EmptyState, MotionDiv, MotionLi, MotionSpan, SectionHeader, Surface, useToast,
 } from '@weatherlyx/ui';
+import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   Plus, Trash2, AlertTriangle, CloudRain, Wind, Snowflake, MapPin,
   Compass,
@@ -11,6 +12,9 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 interface Leg {
+  /** Stable client-only id — keys the AnimatePresence list so add/remove
+   *  animates the correct card. Never sent to the API (payload is mapped). */
+  id: string;
   name: string;
   departAt: string;
   fromLat: string;
@@ -50,8 +54,15 @@ const BAND_STYLES: Record<TripRiskScore['riskBand'], {
   extreme:  { pill: 'bg-danger/30 text-white border-danger/60',     halo: 'bg-danger/40',  ring: 'bg-danger/30 text-white' },
 };
 
+let legSeq = 0;
+function nextLegId(): string {
+  legSeq += 1;
+  return `leg-${legSeq}`;
+}
+
 function emptyLeg(): Leg {
   return {
+    id: nextLegId(),
     name: '',
     departAt: new Date(Date.now() + 60 * 60_000).toISOString().slice(0, 16),
     fromLat: '',
@@ -61,6 +72,11 @@ function emptyLeg(): Leg {
     durationMinutes: '180',
   };
 }
+
+/** Aurora Deep settle — shared spring across the app's reveals. */
+const springSoft = { type: 'spring', stiffness: 320, damping: 26, mass: 0.7 } as const;
+/** Tight pop for the score chip / band halo landing. */
+const popSpring = { type: 'spring', stiffness: 420, damping: 22, mass: 0.6 } as const;
 
 /**
  * TripPlannerClient — premium feature: score the weather risk of a multi-leg
@@ -79,7 +95,8 @@ function emptyLeg(): Leg {
 export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
   const t = useTranslations();
   const toast = useToast();
-  const [legs, setLegs] = useState<Leg[]>([emptyLeg()]);
+  const reduce = useReducedMotion() ?? false;
+  const [legs, setLegs] = useState<Leg[]>(() => [emptyLeg()]);
   const [scores, setScores] = useState<TripRiskScore[] | null>(null);
   const [gateState, setGateState] = useState<'auth' | 'premium' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -160,12 +177,20 @@ export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
           title="Plan your route"
         />
         <ol className="space-y-3">
+          <AnimatePresence initial={false} mode="popLayout">
           {legs.map((l, i) => (
             <MotionDiv
-              key={i}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.32, delay: 0.04 * i, ease: [0.22, 1, 0.36, 1] }}
+              key={l.id}
+              layout={reduce ? false : 'position'}
+              initial={reduce ? false : { opacity: 0, y: 10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              // popLayout pulls the removed card out of flow so survivors glide
+              // up via `layout`; the exiting card itself just fades + lifts away.
+              exit={reduce
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.94, y: -6, transition: { duration: 0.24, ease: [0.3, 0, 0.8, 0.15] } }}
+              transition={reduce ? { duration: 0.2 } : springSoft}
+              className="will-change-transform"
             >
               <Surface tier="2" radius="2xl" className="relative overflow-hidden p-5">
                 <div
@@ -231,6 +256,7 @@ export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
               </Surface>
             </MotionDiv>
           ))}
+          </AnimatePresence>
         </ol>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -258,17 +284,27 @@ export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
           />
           {scores.map((s, i) => {
             const style = BAND_STYLES[s.riskBand];
+            // Each card lands in sequence; its inner pill/chips chain off that.
+            const base = reduce ? 0 : 0.06 * i;
             return (
               <MotionDiv
                 key={i}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.34, delay: 0.05 * i, ease: [0.22, 1, 0.36, 1] }}
+                initial={reduce ? false : { opacity: 0, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={reduce ? { duration: 0.2 } : { ...springSoft, delay: base }}
+                className="will-change-transform"
               >
                 <Surface tier="2" radius="2xl" className="relative overflow-hidden p-5">
-                  <div
+                  {/* Band-tinted halo reveals with a one-shot pulse — higher
+                      bands flash a touch brighter so risk reads at a glance. */}
+                  <MotionDiv
                     aria-hidden
                     className={`pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full ${style.halo} blur-3xl`}
+                    initial={reduce ? false : { opacity: 0, scale: 0.6 }}
+                    animate={reduce
+                      ? { opacity: 0.85 }
+                      : { opacity: [0, 1, 0.78], scale: [0.6, 1.12, 1] }}
+                    transition={reduce ? { duration: 0 } : { duration: 0.9, delay: base + 0.08, ease: [0.22, 1, 0.36, 1] }}
                   />
                   <div className="relative">
                     <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -278,11 +314,17 @@ export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
                         </span>
                         <h3 className="font-display text-fluid-base font-semibold truncate">{s.name}</h3>
                       </div>
-                      <span className={`shrink-0 rounded-pill border px-3 py-1 text-fluid-xs font-semibold tabular-nums ${style.pill}`}>
+                      {/* Score chip pops in just after the card settles. */}
+                      <MotionSpan
+                        className={`shrink-0 rounded-pill border px-3 py-1 text-fluid-xs font-semibold tabular-nums ${style.pill}`}
+                        initial={reduce ? false : { opacity: 0, scale: 0.7 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={reduce ? { duration: 0.2 } : { ...popSpring, delay: base + 0.14 }}
+                      >
                         {t.has(`trip.band.${s.riskBand}`) ? t(`trip.band.${s.riskBand}`) : s.riskBand}
                         {' · '}
                         {s.riskScore}/100
-                      </span>
+                      </MotionSpan>
                     </header>
                     <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-fluid-sm">
                       <span className="text-muted-fg">{t.has('trip.midpoint') ? t('trip.midpoint') : 'Midpoint'}</span>
@@ -296,13 +338,17 @@ export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
                     </div>
                     {s.reasons.length > 0 && (
                       <ul className="mt-4 flex flex-wrap gap-2">
-                        {s.reasons.map((r) => (
-                          <li
+                        {s.reasons.map((r, ri) => (
+                          <MotionLi
                             key={r}
+                            // Reason chips cascade in after the score lands.
+                            initial={reduce ? false : { opacity: 0, y: 6, scale: 0.9 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={reduce ? { duration: 0.2 } : { ...popSpring, delay: base + 0.2 + ri * 0.05 }}
                             className={`inline-flex items-center gap-1 rounded-pill border px-2 py-0.5 text-[11px] font-medium ${style.pill}`}
                           >
                             <ReasonIcon reason={r} /> {r}
-                          </li>
+                          </MotionLi>
                         ))}
                       </ul>
                     )}

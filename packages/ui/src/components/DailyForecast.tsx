@@ -1,6 +1,7 @@
 'use client';
 
 import { fmtPrecip, fmtTemp, fmtWind, type DailyPoint, type Units } from '@weatherlyx/shared';
+import { useReducedMotion } from 'framer-motion';
 import { ChevronDown, Droplets, Sun, Sunrise, Sunset, Wind } from 'lucide-react';
 import { useState } from 'react';
 
@@ -40,6 +41,7 @@ export function DailyForecast({
   // Track which day's expanded panel is open. Single-open accordion so
   // visited days don't pile up vertically and push the next section off-screen.
   const [openIdx, setOpenIdx] = useState<number | null>(null);
+  const reduce = useReducedMotion() ?? false;
 
   if (days.length === 0) return null;
 
@@ -67,20 +69,22 @@ export function DailyForecast({
 
           const left  = ((d.temperatureMin - min) / range) * 100;
           const width = ((d.temperatureMax - d.temperatureMin) / range) * 100;
-          const showRain = d.precipitationProbability != null && d.precipitationProbability > 30;
-          const heavyWind = d.windSpeedMax != null && d.windSpeedMax >= 35;
+          const prob = d.precipitationProbability;
+          const showRain = prob != null && prob > 0;
           // Show precipitation volume next to the % chip when it's a
           // meaningful amount (≥ 1 mm). Below that, the percentage alone
           // carries enough information without crowding the row.
           const rainText = (() => {
-            const p = d.precipitationProbability != null
-              ? `${Math.round(d.precipitationProbability)}%`
-              : '';
+            const p = prob != null ? `${Math.round(prob)}%` : '';
             const mm = d.precipitationMm != null && d.precipitationMm >= 1
               ? ` · ${fmtPrecip(d.precipitationMm, units, locale)}`
               : '';
             return `${p}${mm}`;
           })();
+          const heavyWind = d.windSpeedMax != null && d.windSpeedMax >= 35;
+          // UV worth surfacing only when it reaches "moderate" (≥3); below that
+          // the value is noise (and 0 all night), so we hide it.
+          const showUv = d.uvIndexMax != null && d.uvIndexMax >= 3;
 
           const isOpen = openIdx === i;
           return (
@@ -96,7 +100,7 @@ export function DailyForecast({
                   onClick={() => setOpenIdx(isOpen ? null : i)}
                   aria-expanded={isOpen}
                   className={cn(
-                    'grid w-full grid-cols-[100px_28px_1fr_120px_24px] items-center gap-3 px-4 py-3 text-left transition-colors duration-swift',
+                    'grid w-full grid-cols-[96px_28px_1fr_132px_24px] items-center gap-3 px-4 py-3 text-left transition-colors duration-swift',
                     'hover:bg-white/3 focus-visible:bg-white/4 outline-none',
                   )}
                 >
@@ -107,34 +111,85 @@ export function DailyForecast({
                     )}>
                       {label}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap gap-x-1.5 gap-y-0 text-[10px] tabular-nums leading-tight">
-                      {showRain && (
+                    <div className="mt-0.5 flex min-h-[12px] flex-wrap gap-x-1.5 gap-y-0 text-[10px] tabular-nums leading-tight">
+                      {showRain ? (
                         <span className="inline-flex items-center gap-0.5 text-info">
                           <Droplets className="h-2.5 w-2.5" aria-hidden />
                           {rainText}
                         </span>
-                      )}
-                      {heavyWind && (
-                        <span className="inline-flex items-center gap-0.5 text-warning">
-                          <Wind className="h-2.5 w-2.5" aria-hidden />
-                          {fmtWind(d.windSpeedMax ?? 0, units, locale)}
-                        </span>
+                      ) : (
+                        <span className="text-muted-fg/70">Dry</span>
                       )}
                     </div>
                   </div>
 
                   <WeatherIcon code={d.condition} className="h-5 w-5 text-fg/80" strokeWidth={1.5} />
 
-                  <div className="relative h-1.5 rounded-pill bg-white/8">
-                    <span
-                      className="absolute h-full rounded-pill bg-gradient-to-r from-sky-400 via-amber-300 to-rose-400 shadow-[0_0_8px_-2px_hsl(var(--weather-glow)/0.6)]"
-                      style={{ left: `${left}%`, width: `${width}%` }}
-                    />
+                  <div className="flex flex-col justify-center gap-1.5">
+                    <div className="relative h-1.5 rounded-pill bg-white/8 shadow-[inset_0_1px_1px_hsl(var(--bg)/0.45)]">
+                      {/* Token-driven cool→warm→hot gradient (info→warning→danger)
+                          grows in from its low-temp anchor on reveal. */}
+                      <MotionDiv
+                        className="absolute h-full rounded-pill bg-gradient-to-r from-info via-warning to-danger shadow-[0_0_8px_-2px_hsl(var(--weather-glow)/0.6)]"
+                        style={{ left: `${left}%` }}
+                        initial={reduce ? false : { width: 0, opacity: 0 }}
+                        animate={{ width: `${width}%`, opacity: 1 }}
+                        transition={reduce ? { duration: 0 } : { duration: 0.5, delay: 0.04 * i + 0.1, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                      {/* Min/max endpoint caps — a cool dot at the low and a warm,
+                          glowing dot at the high anchor where the day's range lands. */}
+                      <MotionDiv
+                        className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-info ring-1 ring-white/30"
+                        style={{ left: `${left}%` }}
+                        initial={reduce ? false : { scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={reduce ? { duration: 0 } : { duration: 0.3, delay: 0.04 * i + 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                      <MotionDiv
+                        className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-danger ring-1 ring-white/30 shadow-[0_0_8px_hsl(var(--weather-glow)/0.7)]"
+                        style={{ left: `${left + width}%` }}
+                        initial={reduce ? false : { scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 20, delay: 0.04 * i + 0.34 }}
+                      />
+                    </div>
+                    {/* Thin precip-probability indicator — fills proportionally to
+                        the day's rain chance. Stays a quiet track when dry so the
+                        temperature bar above keeps the visual lead. */}
+                    <div
+                      className="h-[3px] overflow-hidden rounded-pill bg-white/6"
+                      {...(prob != null ? { title: `${Math.round(prob)}% chance of precipitation` } : {})}
+                    >
+                      <MotionDiv
+                        className="h-full rounded-pill bg-info/70"
+                        initial={reduce ? false : { width: 0 }}
+                        animate={{ width: `${Math.round(prob ?? 0)}%` }}
+                        transition={reduce ? { duration: 0 } : { duration: 0.5, delay: 0.04 * i + 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                    </div>
                   </div>
 
-                  <div className="flex justify-end gap-3 text-fluid-sm tabular-nums">
-                    <span className="text-muted-fg">{fmtTemp(d.temperatureMin, units, locale)}</span>
-                    <span className="font-semibold text-fg">{fmtTemp(d.temperatureMax, units, locale)}</span>
+                  <div className="flex flex-col items-end gap-0.5">
+                    <div className="flex justify-end gap-3 text-fluid-sm tabular-nums leading-none">
+                      <span className="text-muted-fg">{fmtTemp(d.temperatureMin, units, locale)}</span>
+                      <span className="font-semibold text-fg">{fmtTemp(d.temperatureMax, units, locale)}</span>
+                    </div>
+                    {(d.windSpeedMax != null || showUv) && (
+                      <div className="flex items-center justify-end gap-2 text-[10px] tabular-nums leading-none text-muted-fg">
+                        {d.windSpeedMax != null && (
+                          <span className={cn('inline-flex items-center gap-0.5', heavyWind && 'text-warning')}>
+                            <Wind className="h-2.5 w-2.5" aria-hidden />
+                            {fmtWind(d.windSpeedMax, units, locale)}
+                          </span>
+                        )}
+                        {showUv && (
+                          <span className="inline-flex items-center gap-0.5">
+                            <Sun className="h-2.5 w-2.5" aria-hidden />
+                            UV {Math.round(d.uvIndexMax ?? 0)}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <ChevronDown

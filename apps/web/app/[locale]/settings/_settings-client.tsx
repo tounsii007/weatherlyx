@@ -1,12 +1,15 @@
 'use client';
 
-import { SectionHeader, SegmentedControl, Surface } from '@weatherlyx/ui';
-import { Languages } from 'lucide-react';
+import {
+  MotionDiv, MotionSpan, SectionHeader, SegmentedControl, Surface,
+} from '@weatherlyx/ui';
+import { AnimatePresence, useReducedMotion } from 'framer-motion';
+import { ChevronDown, Languages, Monitor, Moon, Sun } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { PushOptIn } from '@/components/PushOptIn';
 import { useUi } from '@/lib/store';
@@ -18,6 +21,11 @@ export interface SettingsClientProps {
 type TempUnit = 'c' | 'f';
 type WindUnit = 'kmh' | 'mph' | 'ms';
 type PressureUnit = 'hpa' | 'inhg' | 'mmhg';
+
+/** Aurora Deep settle — shared with the rest of the app's reveals. */
+const springSoft = { type: 'spring', stiffness: 320, damping: 26, mass: 0.7 } as const;
+/** Tight pop for glyph swaps (theme icon). */
+const popSpring = { type: 'spring', stiffness: 420, damping: 22, mass: 0.6 } as const;
 
 const LOCALES = ['en', 'de', 'fr', 'ar', 'es', 'it', 'tr', 'hi', 'zh', 'pt'] as const;
 
@@ -65,10 +73,13 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
     router.push(`/${next}${withoutLocale}`);
   };
 
+  const reduce = useReducedMotion() ?? false;
+  const activeTheme = mounted ? (theme ?? 'system') : 'system';
+
   return (
     <div className="space-y-6">
       {/* Units */}
-      <Surface tier="2" radius="2xl" className="p-5">
+      <Section index={0} reduce={reduce}>
         <SectionHeader title={t.has('settings.units') ? t('settings.units') : 'Units'} />
         <div className="space-y-4">
           <Row label={t.has('settings.temperature') ? t('settings.temperature') : 'Temperature'}>
@@ -110,46 +121,60 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
             />
           </Row>
         </div>
-      </Surface>
+      </Section>
 
       {/* Appearance */}
-      <Surface tier="2" radius="2xl" className="p-5">
+      <Section index={1} reduce={reduce}>
         <SectionHeader title={t.has('settings.appearance') ? t('settings.appearance') : 'Appearance'} />
         <Row label={t.has('settings.theme') ? t('settings.theme') : 'Theme'}>
-          <SegmentedControl
-            ariaLabel="Theme"
-            size="sm"
-            value={mounted ? (theme ?? 'system') : 'system'}
-            onChange={(v) => setTheme(v)}
-            options={[
-              { value: 'light',  label: t.has('settings.themeLight') ? t('settings.themeLight') : 'Light' },
-              { value: 'dark',   label: t.has('settings.themeDark') ? t('settings.themeDark') : 'Dark' },
-              { value: 'system', label: t.has('settings.themeSystem') ? t('settings.themeSystem') : 'System' },
-            ]}
-          />
+          <div className="flex items-center gap-2.5">
+            {/* Live glyph that swaps with a spring pop as the theme changes —
+                a small, satisfying confirmation the toggle registered. */}
+            <ThemeGlyph theme={activeTheme} reduce={reduce} />
+            <SegmentedControl
+              ariaLabel="Theme"
+              size="sm"
+              value={activeTheme}
+              onChange={(v) => setTheme(v)}
+              options={[
+                { value: 'light',  label: t.has('settings.themeLight') ? t('settings.themeLight') : 'Light' },
+                { value: 'dark',   label: t.has('settings.themeDark') ? t('settings.themeDark') : 'Dark' },
+                { value: 'system', label: t.has('settings.themeSystem') ? t('settings.themeSystem') : 'System' },
+              ]}
+            />
+          </div>
         </Row>
         {mounted && (
-          <p className="mt-3 text-fluid-xs text-muted-fg">
-            {t.has('settings.themeActive')
-              ? t('settings.themeActive', { theme: resolvedTheme ?? '—' })
-              : `Currently rendering: ${resolvedTheme ?? '—'}`}
-          </p>
+          <AnimatePresence mode="wait" initial={false}>
+            <MotionDiv
+              key={resolvedTheme ?? '—'}
+              initial={reduce ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={reduce ? { duration: 0.15 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-3 text-fluid-xs text-muted-fg"
+            >
+              {t.has('settings.themeActive')
+                ? t('settings.themeActive', { theme: resolvedTheme ?? '—' })
+                : `Currently rendering: ${resolvedTheme ?? '—'}`}
+            </MotionDiv>
+          </AnimatePresence>
         )}
-      </Surface>
+      </Section>
 
       {/* Language */}
-      <Surface tier="2" radius="2xl" className="p-5">
+      <Section index={2} reduce={reduce}>
         <SectionHeader title={t.has('settings.language') ? t('settings.language') : 'Language'} />
-        <div className="relative">
+        <div className="group relative">
           <Languages
             aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-fg"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-fg transition-colors duration-swift group-focus-within:text-weather"
           />
           <select
             value={params?.locale ?? 'en'}
             onChange={(e) => onLocaleChange(e.target.value)}
             aria-label={t.has('settings.language') ? t('settings.language') : 'Language'}
-            className="w-full appearance-none rounded-xl border border-white/10 bg-surface-1/80 pl-10 pr-3 py-2.5 text-fluid-sm text-fg outline-none transition-colors focus:border-weather/50 focus:shadow-glow-sm"
+            className="w-full appearance-none rounded-xl border border-white/10 bg-surface-1/80 pl-10 pr-9 py-2.5 text-fluid-sm text-fg outline-none transition-[color,background-color,border-color,box-shadow] duration-swift hover:border-white/20 focus:border-weather/50 focus:shadow-glow-sm"
           >
             {LOCALES.map((l) => (
               <option key={l} value={l} className="bg-card text-fg">
@@ -157,17 +182,69 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
               </option>
             ))}
           </select>
+          {/* Custom caret nudges down on focus so the native control feels themed. */}
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-fg transition-[color,transform] duration-swift group-focus-within:text-weather group-focus-within:translate-y-0"
+          />
         </div>
-      </Surface>
+      </Section>
 
       {/* Notifications */}
-      <Surface tier="2" radius="2xl" className="p-5">
+      <Section index={3} reduce={reduce}>
         <SectionHeader
           title={t.has('settings.notifications') ? t('settings.notifications') : 'Notifications'}
         />
         <PushOptIn placeId={defaultPlaceId} apiBaseUrl={apiBaseUrl} />
-      </Surface>
+      </Section>
     </div>
+  );
+}
+
+/**
+ * Section — a settings card that springs up on mount with a small stagger so
+ * the four groups cascade into place instead of popping in flat.  Pure entrance
+ * polish; collapses to a static card under reduced motion.
+ */
+function Section({
+  index, reduce, children,
+}: { index: number; reduce: boolean; children: ReactNode }) {
+  return (
+    <MotionDiv
+      initial={reduce ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduce ? { duration: 0 } : { ...springSoft, delay: 0.05 * index }}
+      className="will-change-transform"
+    >
+      <Surface tier="2" radius="2xl" className="p-5">
+        {children}
+      </Surface>
+    </MotionDiv>
+  );
+}
+
+/**
+ * ThemeGlyph — sun / moon / monitor that cross-fades with a spring pop whenever
+ * the selected theme changes.  Mirrors the active SegmentedControl value so the
+ * toggle gets a tactile, glanceable confirmation.
+ */
+function ThemeGlyph({ theme, reduce }: { theme: string; reduce: boolean }) {
+  const Icon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
+  return (
+    <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full bg-weather/12 text-weather ring-1 ring-inset ring-weather/20">
+      <AnimatePresence mode="wait" initial={false}>
+        <MotionSpan
+          key={theme}
+          className="absolute inset-0 grid place-items-center"
+          initial={reduce ? false : { opacity: 0, scale: 0.4, rotate: -30 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.4, rotate: 30 }}
+          transition={reduce ? { duration: 0.15 } : popSpring}
+        >
+          <Icon aria-hidden className="h-4 w-4" />
+        </MotionSpan>
+      </AnimatePresence>
+    </span>
   );
 }
 

@@ -1,9 +1,13 @@
 'use client';
 
+import { useReducedMotion } from 'framer-motion';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { cn } from '../cn';
 import { MotionSpan } from '../motion';
+
+/** Tight settle for the "magic ink" active indicator. */
+const springSnappy = { type: 'spring', stiffness: 420, damping: 30 } as const;
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -37,6 +41,7 @@ export function SegmentedControl<T extends string>({
   size = 'md',
 }: SegmentedControlProps<T>) {
   const groupId = useId();
+  const reduce = useReducedMotion() ?? false;
   const [focusIndex, setFocusIndex] = useState(() =>
     Math.max(0, options.findIndex((o) => o.value === value)),
   );
@@ -90,8 +95,8 @@ export function SegmentedControl<T extends string>({
             {active && (
               <MotionSpan
                 layoutId={`seg-${groupId}`}
-                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                className="absolute inset-0 -z-10 rounded-pill bg-surface-3/85 shadow-inner-glow"
+                transition={reduce ? { duration: 0 } : springSnappy}
+                className="absolute inset-0 -z-10 rounded-pill bg-surface-3/85 shadow-inner-glow ring-1 ring-inset ring-white/10"
               />
             )}
           </button>

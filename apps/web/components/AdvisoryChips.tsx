@@ -1,6 +1,8 @@
 'use client';
 
 import type { CurrentWeather, Units } from '@weatherlyx/shared';
+import { MotionSpan } from '@weatherlyx/ui';
+import { useReducedMotion } from 'framer-motion';
 import { Flame, Snowflake, Sun, Wind } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -8,6 +10,10 @@ interface AdvisoryChipsProps {
   current: CurrentWeather;
   units: Units;
 }
+
+/** Soft settle spring shared across the Aurora Deep card group — governs the
+ *  per-chip reveal + hover lift. */
+const springSoft = { type: 'spring', stiffness: 320, damping: 26, mass: 0.7 } as const;
 
 /** Convert a Celsius value to whatever the user has selected so threshold
  *  comparisons stay accurate regardless of how the number is displayed. */
@@ -36,6 +42,7 @@ interface Advisory {
  */
 export function AdvisoryChips({ current, units }: AdvisoryChipsProps) {
   const t = useTranslations();
+  const reduce = useReducedMotion() ?? false;
   const advisories: Advisory[] = [];
   const tempC = toC(current.temperature, units);
   const feelsC = toC(current.feelsLike, units);
@@ -86,20 +93,31 @@ export function AdvisoryChips({ current, units }: AdvisoryChipsProps) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {advisories.map((a) => (
-        <span
+      {advisories.map((a, i) => (
+        <MotionSpan
           key={a.key}
           title={a.hint}
+          initial={reduce ? false : { opacity: 0, y: 8, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={reduce ? { duration: 0 } : { ...springSoft, delay: 0.05 * i }}
+          {...(reduce ? {} : { whileHover: { y: -2, scale: 1.04, transition: springSoft } })}
           className={[
-            'inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-1',
-            'text-[11px] font-medium leading-none',
+            'group relative inline-flex items-center gap-1.5 overflow-hidden rounded-pill border px-2.5 py-1',
+            'text-[11px] font-medium leading-none will-change-transform',
             a.chrome,
           ].join(' ')}
         >
-          {a.icon}
-          <span>{a.label}</span>
-          {a.hint && <span className="hidden text-fg/60 sm:inline">· {a.hint}</span>}
-        </span>
+          {/* Diagonal light-catching shine that sweeps across on hover — the
+              "premium chip" tell. Transform-only, so the global reduced-motion
+              rule neutralises it automatically. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 -left-full w-1/2 -skew-x-[20deg] bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition-[transform,opacity] duration-flow ease-standard group-hover:left-[150%] group-hover:opacity-100"
+          />
+          <span className="relative">{a.icon}</span>
+          <span className="relative">{a.label}</span>
+          {a.hint && <span className="relative hidden text-fg/60 sm:inline">· {a.hint}</span>}
+        </MotionSpan>
       ))}
     </div>
   );

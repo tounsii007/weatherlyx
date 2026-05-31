@@ -38,7 +38,7 @@ export function Spinner({ size = 20, className, label }: SpinnerProps) {
           strokeWidth="2"
           strokeLinecap="round"
           fill="none"
-          className="origin-center animate-spin"
+          className="origin-center animate-spin [filter:drop-shadow(0_0_3px_currentColor)]"
           style={{ animationDuration: '900ms' }}
         />
       </svg>

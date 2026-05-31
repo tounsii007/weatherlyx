@@ -5,10 +5,15 @@ import { cn } from '../cn';
 
 const glass = cva(
   [
-    'relative overflow-hidden rounded-2xl border border-white/10',
-    'bg-white/8 backdrop-blur-glass shadow-glass',
+    'relative overflow-hidden rounded-2xl',
+    'bg-white/[0.06] backdrop-blur-glass shadow-glass',
+    // inner tone sheen (top-light → transparent), tinted per `tone`
     'before:pointer-events-none before:absolute before:inset-0 before:rounded-2xl',
     'before:bg-gradient-to-b before:from-white/10 before:to-transparent',
+    // luminous 1px rounded rim (top-bright → bottom-dim), token-driven, survives radius
+    'after:pointer-events-none after:absolute after:inset-0 after:rounded-2xl after:p-px',
+    'after:[background:linear-gradient(160deg,hsl(0_0%_100%/0.22),hsl(0_0%_100%/0.05)_30%,hsl(var(--fg)/0.05))]',
+    'after:[-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] after:[-webkit-mask-composite:xor] after:[mask-composite:exclude]',
   ],
   {
     variants: {
