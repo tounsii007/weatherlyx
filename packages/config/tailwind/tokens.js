@@ -65,9 +65,9 @@ export const tokens = {
 
   shadow: {
     glass:
-      '0 24px 60px -24px hsl(var(--fg) / 0.25), inset 0 1px 0 0 hsl(0 0% 100% / 0.08)',
+      '0 1px 1px 0 hsl(var(--bg) / 0.55), 0 8px 24px -12px hsl(var(--bg) / 0.7), 0 28px 56px -26px hsl(0 0% 0% / 0.5), inset 0 1px 0 0 hsl(0 0% 100% / 0.1)',
     'glass-lg':
-      '0 32px 80px -32px hsl(var(--fg) / 0.35), inset 0 1px 0 0 hsl(0 0% 100% / 0.12)',
+      '0 2px 2px 0 hsl(var(--bg) / 0.6), 0 12px 32px -14px hsl(var(--bg) / 0.75), 0 40px 80px -32px hsl(0 0% 0% / 0.6), inset 0 1px 0 0 hsl(0 0% 100% / 0.14)',
     glow:
       '0 0 32px -4px hsl(var(--weather-glow) / 0.55), 0 0 8px -2px hsl(var(--weather-glow) / 0.4)',
     'glow-sm':

@@ -15,6 +15,7 @@ interface OmResponse {
   current: Record<string, number | string>;
   hourly: { time: string[] } & Record<string, (number | null)[]>;
   daily:  { time: string[] } & Record<string, (number | null)[]>;
+  minutely_15?: { time: string[] } & Record<string, (number | null)[]>;
 }
 
 /**
@@ -66,6 +67,11 @@ export class OpenMeteoProvider extends WeatherProvider {
         'temperature_2m_min', 'temperature_2m_max', 'precipitation_sum', 'precipitation_probability_max',
         'wind_speed_10m_max', 'uv_index_max', 'sunrise', 'sunset', 'weather_code',
       ].join(','),
+      // 15-minute nowcast for the next few hours. Drives the "rain starting in
+      // X min" card. `precipitation` here is the 15-min sum (mm) — normalized to
+      // an mm/h rate in normalize() so 1-min and 15-min providers share an axis.
+      minutely_15: ['precipitation', 'precipitation_probability'].join(','),
+      forecast_minutely_15: '12',
       forecast_days: String(Math.min(16, q.days ?? 7)),
       forecast_hours: String(Math.min(96, q.hours ?? 48)),
       wind_speed_unit: 'kmh',
@@ -246,7 +252,39 @@ export class OpenMeteoProvider extends WeatherProvider {
       };
     });
 
-    return { current, hourly, daily };
+    const minutely = this.normalizeMinutely(j.minutely_15);
+
+    return { current, hourly, daily, minutely };
+  }
+
+  /**
+   * Build the minute-scale nowcast from Open-Meteo's `minutely_15` block.
+   * Open-Meteo returns aligned arrays anchored to quarter-hour boundaries; we
+   * drop everything before the current quarter hour and keep the next ~2h so
+   * the card has a tight, relevant window. `precipitation` is a 15-min sum (mm)
+   * → ×4 yields the mm/h rate the schema expects.
+   */
+  private normalizeMinutely(
+    block: OmResponse['minutely_15'],
+  ): { time: string; precipitationMm: number; precipitationProbability: number | null }[] | undefined {
+    const times = block?.time;
+    if (!times || times.length === 0) return undefined;
+    const precip = block?.['precipitation'] ?? [];
+    const prob = block?.['precipitation_probability'] ?? [];
+    // 5-min slack so we keep the in-progress quarter hour rather than skipping it.
+    const cutoff = Date.now() - 5 * 60_000;
+    const out: { time: string; precipitationMm: number; precipitationProbability: number | null }[] = [];
+    for (let i = 0; i < times.length && out.length < 9; i++) {
+      const ms = new Date(times[i]!).getTime();
+      if (!Number.isFinite(ms) || ms < cutoff) continue;
+      const mm15 = nNull(precip[i]) ?? 0;
+      out.push({
+        time: new Date(times[i]!).toISOString(),
+        precipitationMm: Math.max(0, Math.round(mm15 * 4 * 100) / 100),
+        precipitationProbability: nNull(prob[i]),
+      });
+    }
+    return out.length > 0 ? out : undefined;
   }
 }
 

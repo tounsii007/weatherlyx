@@ -91,7 +91,10 @@ export class WeatherService {
       lon: place.lon,
       countryCode: place.countryCode,
       hours: 48,
-      days: 7,
+      // Always fetch the full 14-day horizon (free on Open-Meteo). Clients show
+      // 7 by default and reveal the rest on demand — one cache entry serves both
+      // so a "14-day" toggle never triggers a second round trip.
+      days: 14,
     };
 
     // Fan-out: weather is required; air quality + alerts are bonus.  The
@@ -122,6 +125,7 @@ export class WeatherService {
       current: data.current,
       hourly: data.hourly,
       daily: data.daily,
+      minutely: data.minutely ?? null,
       airQuality,
       alerts,
       meta: { source, ageSeconds: 0, stale: false, fallbackChain: chain },

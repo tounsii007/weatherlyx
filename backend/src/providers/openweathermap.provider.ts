@@ -34,7 +34,9 @@ export class OpenWeatherMapProvider extends WeatherProvider {
     if (!this.key) throw new Error('openweathermap: missing api key');
     const sp = new URLSearchParams({
       lat: String(q.lat), lon: String(q.lon),
-      units: 'metric', exclude: 'minutely',
+      // Keep `minutely` (1-min nowcast); drop `alerts` — we ingest those from
+      // NOAA/DWD/Meteoalarm ourselves with richer geometry.
+      units: 'metric', exclude: 'alerts',
       appid: this.key,
     });
     const res = await fetch(`https://api.openweathermap.org/data/3.0/onecall?${sp}`, {
@@ -97,7 +99,18 @@ export class OpenWeatherMapProvider extends WeatherProvider {
       summary: d.summary ?? null,
     }));
 
-    return { current: cur, hourly, daily };
+    // 1-minute nowcast (60 entries). Downsample to 5-min steps so the payload
+    // stays small and aligns visually with Open-Meteo's 15-min cadence. OWM's
+    // `precipitation` is mm for that minute → ×60 for the mm/h rate.
+    const minutely = (j.minutely ?? [])
+      .filter((_, i) => i % 5 === 0)
+      .map((m) => ({
+        time: new Date(m.dt * 1000).toISOString(),
+        precipitationMm: Math.max(0, Math.round((m.precipitation ?? 0) * 60 * 100) / 100),
+        precipitationProbability: null,
+      }));
+
+    return { current: cur, hourly, daily, minutely: minutely.length > 0 ? minutely : undefined };
   }
 }
 
@@ -109,6 +122,7 @@ interface OneCallResponse {
     weather: { icon: string; description: string }[];
     rain?: Record<string, number>; snow?: Record<string, number>;
   };
+  minutely?: Array<{ dt: number; precipitation: number }>;
   hourly: Array<{
     dt: number; temp: number; feels_like: number; humidity: number; clouds: number;
     wind_speed: number; wind_gust?: number; pop?: number; uvi: number;

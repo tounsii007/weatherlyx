@@ -1,5 +1,5 @@
 import type {
-  CurrentWeather, HourlyPoint, DailyPoint, AirQuality, WeatherAlert,
+  CurrentWeather, HourlyPoint, DailyPoint, MinutelyPoint, AirQuality, WeatherAlert,
 } from '@weatherlyx/shared';
 
 export type CostTier = 'free' | 'low' | 'mid' | 'high';
@@ -38,6 +38,9 @@ export interface NormalizedWeather {
   current: CurrentWeather;
   hourly: HourlyPoint[];
   daily: DailyPoint[];
+  /** Minute-scale precipitation nowcast, when the provider supports it.
+   *  Optional so adapters that can't deliver it simply omit the field. */
+  minutely?: MinutelyPoint[] | undefined;
 }
 
 export abstract class WeatherProvider {

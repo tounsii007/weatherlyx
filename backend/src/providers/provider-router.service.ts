@@ -367,5 +367,7 @@ function blend(parts: Array<{ data: NormalizedWeather; weight: number }>): Norma
   }));
 
   void totalWeight;
-  return { current: blendedCurrent, hourly, daily };
+  // Nowcast is a single-provider series (sub-hourly steps don't blend cleanly
+  // across providers with different resolutions) — carry the primary's through.
+  return { current: blendedCurrent, hourly, daily, minutely: first.minutely };
 }

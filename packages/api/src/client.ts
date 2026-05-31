@@ -7,6 +7,13 @@ import {
 } from '@weatherlyx/shared';
 import ky, { type KyInstance } from 'ky';
 
+export interface ClimateNormal {
+  normalMin: number;
+  normalMax: number;
+  samples: number;
+  baseline: string;
+}
+
 export interface WeatherlyClientConfig {
   baseUrl: string;
   /** Bearer token (optional). Mobile passes a long-lived refresh-issued JWT. */
@@ -78,6 +85,15 @@ export class WeatherlyClient {
     placeId: number; locale: string; audience?: 'general' | 'commute' | 'family' | 'outdoor';
   }): Promise<{ text: string; ageSeconds: number }> {
     return this.http.post('ai/summary', { json: input }).json();
+  }
+
+  /** Decadal climate normal (mean high/low) for today's date at a point.
+   *  Returns null when the archive lacks enough history for these coords. */
+  async climateNormal(lat: number, lon: number): Promise<ClimateNormal | null> {
+    const json = await this.http
+      .get('climate/normal', { searchParams: { lat, lon } })
+      .json<{ normal: ClimateNormal | null }>();
+    return json.normal ?? null;
   }
 
   raw(): KyInstance {

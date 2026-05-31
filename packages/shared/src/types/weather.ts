@@ -99,6 +99,22 @@ export const DailyPointSchema = z.object({
   summary: z.string().nullable(),
 });
 
+/**
+ * One step of the minute-scale nowcast. Providers deliver these at 1-min
+ * (OpenWeatherMap) or 15-min (Open-Meteo `minutely_15`) resolution; the field
+ * name stays resolution-agnostic and the UI derives the step size from the gap
+ * between `time`s. Precipitation is an instantaneous rate in mm/h so a 1-min and
+ * a 15-min step are directly comparable on the same axis.
+ */
+export const MinutelyPointSchema = z.object({
+  time: z.string().datetime(),
+  /** Precipitation rate, mm/h. 0 = dry. Never null inside a populated series. */
+  precipitationMm: z.number(),
+  /** 0–100 when the provider supplies a per-step probability, else null. */
+  precipitationProbability: z.number().min(0).max(100).nullable().default(null),
+});
+export type MinutelyPoint = z.infer<typeof MinutelyPointSchema>;
+
 export const SourceMetaSchema = z.object({
   source: z.string(),                // provider name
   ageSeconds: z.number().nonnegative(),
@@ -122,6 +138,10 @@ export const WeatherResponseSchema = z.object({
   current: CurrentWeatherSchema,
   hourly: z.array(HourlyPointSchema),
   daily: z.array(DailyPointSchema),
+  /** Minute-scale precipitation nowcast for the next ~1–2h. `null` when no
+   *  provider can deliver high-resolution nowcast for these coords. Drives the
+   *  "rain starting in X min" card. Empty-but-non-null means "checked, all dry". */
+  minutely: z.array(MinutelyPointSchema).nullable().default(null),
   /** Air quality + pollen — null when the provider can't deliver it for these
    *  coords, the call timed out, or the user is on a tier that doesn't include it. */
   airQuality: AirQualitySchema.nullable().default(null),

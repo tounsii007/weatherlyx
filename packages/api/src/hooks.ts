@@ -74,3 +74,18 @@ export function useAiSummary(client: WeatherlyClient) {
       client.aiSummary(args),
   });
 }
+
+/** Climate normal for today at a point — drives the "today vs the last decade"
+ *  card. Cached aggressively client-side: the value barely shifts within a day. */
+export function useClimateNormal(client: WeatherlyClient, lat?: number, lon?: number) {
+  return useQuery({
+    queryKey: ['climate-normal', lat ?? 0, lon ?? 0],
+    queryFn: () => {
+      if (lat === undefined || lon === undefined) return Promise.resolve(null);
+      return client.climateNormal(lat, lon);
+    },
+    enabled: lat !== undefined && lon !== undefined,
+    staleTime: 6 * 60 * 60_000,
+    gcTime: 24 * 60 * 60_000,
+  });
+}
