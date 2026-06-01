@@ -180,7 +180,22 @@
     "timeline": "Línea de tiempo del radar",
     "play": "Reproducir",
     "pause": "Pausa",
-    "now": "ahora"
+    "now": "ahora",
+    "live": "En directo",
+    "forecast": "Pronóstico",
+    "legend": {
+      "title": "Escala",
+      "light": "Ligera",
+      "heavy": "Fuerte",
+      "warm": "Cálido",
+      "cold": "Frío",
+      "clear": "Despejado",
+      "overcast": "Cubierto",
+      "calm": "Calma",
+      "strong": "Fuerte",
+      "hot": "Caluroso",
+      "mild": "Templado"
+    }
   },
   "compare": {
     "empty": "Añade al menos dos lugares para compararlos."
@@ -238,7 +253,32 @@
     "deniedTitle": "Las notificaciones están bloqueadas",
     "deniedBody": "Para recibir avisos de tiempo severo, permite las notificaciones en los ajustes del navegador.",
     "errorPrefix": "No se pudo suscribir",
-    "severityLabel": "Avísame sobre",
+    "severityLabel": "Minimum severity",
+    "typesLabel": "Notify me about",
+    "type": {
+      "severe": {
+        "label": "Severe weather",
+        "desc": "Thunder, snow and wind warnings for this place."
+      },
+      "daily": {
+        "label": "Daily summary",
+        "desc": "A morning forecast for this place."
+      },
+      "rain": {
+        "label": "Rain starting",
+        "desc": "A heads-up minutes before rain begins."
+      },
+      "tempswing": {
+        "label": "Big temperature change",
+        "desc": "When tomorrow swings sharply warmer or colder."
+      }
+    },
+    "quiet": {
+      "label": "Quiet hours",
+      "desc": "Pause notifications during a local time window.",
+      "from": "From",
+      "to": "To"
+    },
     "toast": {
       "subscribeFailTitle": "No se pudo suscribir",
       "subscribeFailBody": "Inténtalo de nuevo en un momento.",

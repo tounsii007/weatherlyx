@@ -9,6 +9,8 @@
     "start": "next start --port 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "build:icons": "node tools/build-icons.mjs"
@@ -45,6 +47,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "postcss": "8.5.10",
     "tailwindcss": "3.4.13",
-    "typescript": "5.5.4"
+    "typescript": "5.5.4",
+    "vitest": "2.1.9"
   }
 }

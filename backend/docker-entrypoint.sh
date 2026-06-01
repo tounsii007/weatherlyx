@@ -32,6 +32,9 @@ case "$mode" in
   worker-rain|rain)
     exec node dist/workers/rain-start.worker.js
     ;;
+  worker-tempswing|tempswing)
+    exec node dist/workers/temp-swing.worker.js
+    ;;
   seed-places)
     # One-shot bootstrap: populate the `places` table from Geonames'
     # cities1000.zip. Skipped when the table already has plenty of rows so
@@ -69,7 +72,7 @@ case "$mode" in
     exec sh
     ;;
   *)
-    echo "unknown mode: $mode (expected: api | migrate | seed-places | worker-{health,alerts,push,daily,rain} | shell)" >&2
+    echo "unknown mode: $mode (expected: api | migrate | seed-places | worker-{health,alerts,push,daily,rain,tempswing} | shell)" >&2
     exit 64
     ;;
 esac

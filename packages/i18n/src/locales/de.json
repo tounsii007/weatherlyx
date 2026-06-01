@@ -193,6 +193,21 @@
     "play": "Abspielen",
     "pause": "Pause",
     "now": "jetzt",
+    "live": "Live",
+    "forecast": "Vorhersage",
+    "legend": {
+      "title": "Skala",
+      "light": "Leicht",
+      "heavy": "Stark",
+      "warm": "Warm",
+      "cold": "Kalt",
+      "clear": "Klar",
+      "overcast": "Bedeckt",
+      "calm": "Ruhig",
+      "strong": "Stark",
+      "hot": "Heiß",
+      "mild": "Mild"
+    },
     "layers": {
       "precipitation": "Niederschlag",
       "clouds": "Wolken",
@@ -211,7 +226,32 @@
     "deniedTitle": "Benachrichtigungen sind blockiert",
     "deniedBody": "Erlaube Benachrichtigungen in den Browser-Einstellungen, um Unwetterwarnungen zu erhalten.",
     "errorPrefix": "Abonnement fehlgeschlagen",
-    "severityLabel": "Benachrichtige mich über",
+    "severityLabel": "Mindeststufe",
+    "typesLabel": "Benachrichtige mich über",
+    "type": {
+      "severe": {
+        "label": "Unwetter",
+        "desc": "Gewitter-, Schnee- und Windwarnungen für diesen Ort."
+      },
+      "daily": {
+        "label": "Tägliche Zusammenfassung",
+        "desc": "Eine morgendliche Vorhersage für diesen Ort."
+      },
+      "rain": {
+        "label": "Regenbeginn",
+        "desc": "Ein Hinweis Minuten bevor der Regen einsetzt."
+      },
+      "tempswing": {
+        "label": "Große Temperaturänderung",
+        "desc": "Wenn es morgen deutlich wärmer oder kälter wird."
+      }
+    },
+    "quiet": {
+      "label": "Ruhezeiten",
+      "desc": "Benachrichtigungen während eines lokalen Zeitfensters pausieren.",
+      "from": "Von",
+      "to": "Bis"
+    },
     "toast": {
       "subscribeFailTitle": "Abonnement fehlgeschlagen",
       "subscribeFailBody": "Bitte gleich noch einmal versuchen.",

@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsArray, IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsArray, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
 import { Public } from '../auth/auth.decorators.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
@@ -20,6 +20,14 @@ class PushSubscribeDto {
    * typo is rejected, but every previously-valid value still passes.
    */
   @IsOptional() @IsArray() @IsIn(PUSH_SUB_TYPES, { each: true }) types?: string[];
+  /**
+   * Optional local quiet-hours window (0–23). `quietFrom` is inclusive,
+   * `quietTo` exclusive; `from > to` wraps past midnight (22→7 = 10pm–7am).
+   * Send both or neither — the service rejects a half-set window. Senders skip
+   * any delivery whose local hour falls inside the window.
+   */
+  @IsOptional() @IsInt() @Min(0) @Max(23) quietFrom?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(23) quietTo?: number;
 }
 
 class FavoriteDto {
@@ -69,8 +77,10 @@ export class MeController {
       platform: dto.platform,
       token: dto.token,
       placeId: dto.placeId,
-      // exactOptionalPropertyTypes: only spread `types` when defined.
+      // exactOptionalPropertyTypes: only spread optional fields when defined.
       ...(dto.types !== undefined ? { types: dto.types } : {}),
+      ...(dto.quietFrom !== undefined ? { quietFrom: dto.quietFrom } : {}),
+      ...(dto.quietTo !== undefined ? { quietTo: dto.quietTo } : {}),
     });
   }
 

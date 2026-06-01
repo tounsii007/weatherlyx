@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/push_subscription_handle.dart';
 import '../../core/i18n/locale_controller.dart';
+import '../../core/notifications/notification_prefs_controller.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/units/units.dart';
@@ -203,6 +205,8 @@ class SettingsScreen extends ConsumerWidget {
                   SectionHeader(title: l.settingsNotificationsTitle),
                   const SizedBox(height: WxTokens.space2),
                   const PushOptIn(),
+                  const SizedBox(height: WxTokens.space3),
+                  const _NotificationPrefsSection(),
                 ],
               ),
             ),
@@ -362,6 +366,267 @@ class _UnitRow extends StatelessWidget {
         ),
         const SizedBox(width: WxTokens.space3),
         Expanded(child: control),
+      ],
+    );
+  }
+}
+
+/// Per-type notification preferences + an optional quiet-hours window.
+///
+/// Reads/writes [notificationPrefsControllerProvider] (persisted) and, after
+/// every change, calls `PushSubscriptionHandle.resync()` so the new `types[]` +
+/// quiet hours are pushed to the backend on the next registration. Colours come
+/// from the [Theme] colour scheme so the rows work in light + dark.
+class _NotificationPrefsSection extends ConsumerWidget {
+  const _NotificationPrefsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppL.of(context);
+    final prefs = ref.watch(notificationPrefsControllerProvider);
+    final ctrl = ref.read(notificationPrefsControllerProvider.notifier);
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+
+    // Re-send the subscription after a preference edit (best-effort; the handle
+    // no-ops until an FCM token exists).
+    void resync() => ref.read(pushSubscriptionHandleProvider).resync();
+
+    Future<void> toggle(Future<void> Function(bool) set, bool v) async {
+      await set(v);
+      resync();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: WxTokens.space1),
+          child: Text(
+            l.notifyTypesLabel.toUpperCase(),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+              color: muted,
+            ),
+          ),
+        ),
+        _NotifyToggleTile(
+          icon: Icons.warning_amber_rounded,
+          title: l.notifyTypeSevere,
+          subtitle: l.notifyTypeSevereDesc,
+          value: prefs.severe,
+          onChanged: (v) => toggle(ctrl.setSevere, v),
+        ),
+        _NotifyToggleTile(
+          icon: Icons.wb_sunny_outlined,
+          title: l.notifyTypeDaily,
+          subtitle: l.notifyTypeDailyDesc,
+          value: prefs.daily,
+          onChanged: (v) => toggle(ctrl.setDaily, v),
+        ),
+        _NotifyToggleTile(
+          icon: Icons.umbrella_outlined,
+          title: l.notifyTypeRain,
+          subtitle: l.notifyTypeRainDesc,
+          value: prefs.rain,
+          onChanged: (v) => toggle(ctrl.setRain, v),
+        ),
+        _NotifyToggleTile(
+          icon: Icons.thermostat_outlined,
+          title: l.notifyTypeTempSwing,
+          subtitle: l.notifyTypeTempSwingDesc,
+          value: prefs.tempSwing,
+          onChanged: (v) => toggle(ctrl.setTempSwing, v),
+        ),
+        const Divider(height: WxTokens.space4),
+        _NotifyToggleTile(
+          icon: Icons.nightlight_outlined,
+          title: l.notifyQuietLabel,
+          subtitle: l.notifyQuietDesc,
+          value: prefs.hasQuietHours,
+          onChanged: (v) async {
+            // Default to a sensible overnight window (22:00–07:00) on first
+            // enable; clearing removes the window entirely.
+            if (v) {
+              await ctrl.setQuietHours(prefs.quietFrom ?? 22, prefs.quietTo ?? 7);
+            } else {
+              await ctrl.clearQuietHours();
+            }
+            resync();
+          },
+        ),
+        if (prefs.hasQuietHours)
+          Padding(
+            padding: const EdgeInsets.only(top: WxTokens.space2, left: 4, right: 4),
+            child: _QuietHoursRow(
+              from: prefs.quietFrom!,
+              to: prefs.quietTo!,
+              onChanged: (from, to) async {
+                await ctrl.setQuietHours(from, to);
+                resync();
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A switch row: leading icon chip, title + caption, trailing [Switch].
+class _NotifyToggleTile extends StatelessWidget {
+  const _NotifyToggleTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 18, color: scheme.primary),
+          ),
+          const SizedBox(width: WxTokens.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurface.withValues(alpha: 0.62),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+/// Two hour pickers (0–23) for the quiet-hours window, with a From/To caption.
+/// Values are local hours; the backend reads `from > to` as wrapping past
+/// midnight.
+class _QuietHoursRow extends StatelessWidget {
+  const _QuietHoursRow({
+    required this.from,
+    required this.to,
+    required this.onChanged,
+  });
+
+  final int from;
+  final int to;
+  final void Function(int from, int to) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL.of(context);
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        Expanded(
+          child: _HourField(
+            label: l.notifyQuietFrom,
+            value: from,
+            onChanged: (h) => onChanged(h, to),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: WxTokens.space3),
+          child: Text('→', style: TextStyle(color: muted, fontSize: 16)),
+        ),
+        Expanded(
+          child: _HourField(
+            label: l.notifyQuietTo,
+            value: to,
+            onChanged: (h) => onChanged(from, h),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HourField extends StatelessWidget {
+  const _HourField({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.1,
+            color: muted,
+          ),
+        ),
+        const SizedBox(height: 2),
+        DropdownButtonFormField<int>(
+          // ignore: deprecated_member_use
+          value: value,
+          isDense: true,
+          decoration: const InputDecoration(
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            border: OutlineInputBorder(),
+          ),
+          items: [
+            for (var h = 0; h < 24; h++)
+              DropdownMenuItem<int>(
+                value: h,
+                child: Text('${h.toString().padLeft(2, '0')}:00'),
+              ),
+          ],
+          onChanged: (h) {
+            if (h != null) onChanged(h);
+          },
+        ),
       ],
     );
   }

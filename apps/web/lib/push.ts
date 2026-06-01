@@ -45,14 +45,22 @@ export async function enablePush({
   placeId,
   authToken,
   types,
+  quietFrom,
+  quietTo,
 }: {
   apiBaseUrl: string;
   placeId: number;
   authToken?: string;
-  /** Alert severities to receive. The backend fan-out matches an alert when its
-   *  severity is in this set (`severity = ANY(types)`), so this is the user's
-   *  notification threshold. Defaults to the loud ones. */
+  /** The full notification-type set this device opts into. A mix of alert
+   *  severities ('minor'|'moderate'|'severe'|'extreme') — the fan-out matches
+   *  `severity = ANY(types)` — and sender types ('daily','rain','tempswing')
+   *  consumed by the summary / rain-start / temp-swing workers. Defaults to the
+   *  loud severities. */
   types?: string[];
+  /** Optional local quiet-hours window (0–23, from inclusive → to exclusive,
+   *  wraps past midnight when from > to). Send both or neither. */
+  quietFrom?: number | null;
+  quietTo?: number | null;
 }): Promise<{ ok: boolean; reason?: string }> {
   if (typeof window === 'undefined') return { ok: false, reason: 'no-window' };
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
@@ -76,6 +84,12 @@ export async function enablePush({
 
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (authToken) headers.authorization = `Bearer ${authToken}`;
+  // Only send a quiet-hours window when both bounds are present — the backend
+  // rejects a half-set window, and omitting them keeps "no quiet hours".
+  const quiet =
+    typeof quietFrom === 'number' && typeof quietTo === 'number'
+      ? { quietFrom, quietTo }
+      : {};
   const res = await fetch(`${apiBaseUrl}${SUBSCRIBE_ENDPOINT}`, {
     method: 'POST',
     credentials: 'include',
@@ -85,6 +99,7 @@ export async function enablePush({
       token: JSON.stringify(sub.toJSON()),
       placeId,
       types: types && types.length > 0 ? types : ['severe', 'extreme'],
+      ...quiet,
     }),
   });
   if (!res.ok) return { ok: false, reason: `backend-${res.status}` };

@@ -109,12 +109,18 @@ class WeatherlyApi {
     required String platform,
     int? placeId,
     List<String> types = const ['severe'],
+    int? quietFrom,
+    int? quietTo,
   }) async {
     await _dio.post<void>('me/push/subscribe', data: {
       'token': token,
       'platform': platform,
       if (placeId != null) 'placeId': placeId,
       'types': types,
+      // Only send a complete quiet-hours window; the backend rejects a half-set
+      // one and treats both-missing as "no quiet hours".
+      if (quietFrom != null && quietTo != null) 'quietFrom': quietFrom,
+      if (quietFrom != null && quietTo != null) 'quietTo': quietTo,
     },);
   }
 }

@@ -18,6 +18,7 @@
     "worker:push": "node --import tsx src/workers/push-fanout.worker.ts",
     "worker:daily": "node --import tsx src/workers/daily-summary.worker.ts",
     "worker:rain": "node --import tsx src/workers/rain-start.worker.ts",
+    "worker:tempswing": "node --import tsx src/workers/temp-swing.worker.ts",
     "rotate:keys": "node --import tsx src/db/rotate-keys.ts"
   },
   "dependencies": {

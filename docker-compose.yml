@@ -3,12 +3,12 @@
 # Services and their compose profiles:
 #   - core (default)        : postgres, redis, migrate (one-shot), backend api, web
 #   - workers               : provider-health, alerts-ingest, push-fanout,
-#                             daily-summary, rain-start
+#                             daily-summary, rain-start, temp-swing
 #   - proxy                 : caddy fronting backend + web
 #
 # Quick starts:
 #   docker compose up -d                       # postgres + redis + migrate + backend + web
-#   docker compose --profile workers up -d     # everything above + 5 BullMQ workers
+#   docker compose --profile workers up -d     # everything above + 6 BullMQ workers
 #   docker compose --profile proxy up -d       # add caddy on :8080
 #
 # Local dev overrides (hot reload, mounted source) live in docker-compose.dev.yml
@@ -192,6 +192,17 @@ services:
     <<: *backend-image
     container_name: weatherlyx-worker-rain
     command: ["worker-rain"]
+    profiles: ["workers"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker-tempswing:
+    <<: *backend-image
+    container_name: weatherlyx-worker-tempswing
+    command: ["worker-tempswing"]
     profiles: ["workers"]
     healthcheck:
       test: ["CMD", "node", "-e", "process.exit(0)"]

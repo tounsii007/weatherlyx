@@ -180,7 +180,22 @@
     "timeline": "Radar timeline",
     "play": "Play",
     "pause": "Pause",
-    "now": "now"
+    "now": "now",
+    "live": "लाइव",
+    "forecast": "पूर्वानुमान",
+    "legend": {
+      "title": "स्केल",
+      "light": "हल्की",
+      "heavy": "भारी",
+      "warm": "गर्म",
+      "cold": "ठंडा",
+      "clear": "साफ़",
+      "overcast": "बादल",
+      "calm": "शांत",
+      "strong": "तेज़",
+      "hot": "गरम",
+      "mild": "हल्का"
+    }
   },
   "compare": {
     "empty": "तुलना के लिए कम से कम दो स्थान जोड़ें."
@@ -238,7 +253,32 @@
     "deniedTitle": "Notifications are blocked",
     "deniedBody": "To get severe-weather alerts, allow notifications in your browser settings.",
     "errorPrefix": "Could not subscribe",
-    "severityLabel": "Notify me about",
+    "severityLabel": "Minimum severity",
+    "typesLabel": "Notify me about",
+    "type": {
+      "severe": {
+        "label": "Severe weather",
+        "desc": "Thunder, snow and wind warnings for this place."
+      },
+      "daily": {
+        "label": "Daily summary",
+        "desc": "A morning forecast for this place."
+      },
+      "rain": {
+        "label": "Rain starting",
+        "desc": "A heads-up minutes before rain begins."
+      },
+      "tempswing": {
+        "label": "Big temperature change",
+        "desc": "When tomorrow swings sharply warmer or colder."
+      }
+    },
+    "quiet": {
+      "label": "Quiet hours",
+      "desc": "Pause notifications during a local time window.",
+      "from": "From",
+      "to": "To"
+    },
     "toast": {
       "subscribeFailTitle": "Could not subscribe",
       "subscribeFailBody": "Try again in a moment.",

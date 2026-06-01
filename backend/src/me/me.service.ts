@@ -9,6 +9,10 @@ export interface PushSubscribeInput {
   token: string;
   placeId: number;
   types?: string[];
+  /** Local quiet-hours window (0–23, from inclusive → to exclusive, wraps past
+   *  midnight when from > to). Both omitted = no quiet hours. */
+  quietFrom?: number | null;
+  quietTo?: number | null;
 }
 
 /**
@@ -16,8 +20,9 @@ export interface PushSubscribeInput {
  *
  * Two families share the column:
  *   - alert severities — the push-fanout worker matches `a.severity = ANY(types)`;
- *   - sender types — `'daily'` (morning summary) and `'rain'` (rain-start),
- *     consumed by the daily-summary / rain-start workers.
+ *   - sender types — `'daily'` (morning summary), `'rain'` (rain-start) and
+ *     `'tempswing'` (big day-over-day high change), consumed by the
+ *     daily-summary / rain-start / temp-swing workers.
  *
  * Kept as the single source of truth so the controller DTO and the service-side
  * guard validate against the same list. Additive only — existing subscriptions
@@ -31,6 +36,7 @@ export const PUSH_SUB_TYPES = [
   'unknown',
   'daily',
   'rain',
+  'tempswing',
 ] as const;
 export type PushSubType = (typeof PUSH_SUB_TYPES)[number];
 
@@ -85,7 +91,7 @@ export class MeService {
          ORDER BY created_at ASC
       `,
       sql`
-        SELECT id, platform, place_id, types, created_at
+        SELECT id, platform, place_id, types, quiet_from, quiet_to, created_at
           FROM push_subs
          WHERE user_id = ${userId}
          ORDER BY created_at ASC
@@ -147,10 +153,17 @@ export class MeService {
     if (bad.length > 0) {
       throw new BadRequestException(`invalid push types: ${bad.join(', ')}`);
     }
+    // Quiet hours: accept only a complete, in-range window or none at all. A
+    // half-set window (one bound) is meaningless to the senders, so reject it.
+    const quietFrom = normalizeQuietHour(input.quietFrom);
+    const quietTo = normalizeQuietHour(input.quietTo);
+    if ((quietFrom === null) !== (quietTo === null)) {
+      throw new BadRequestException('quiet hours require both quietFrom and quietTo');
+    }
     const sql = this.db.query();
     const rows = await sql`
-      INSERT INTO push_subs (user_id, platform, token, place_id, types)
-      VALUES (${input.userId}, ${input.platform}, ${input.token}, ${input.placeId}, ${types})
+      INSERT INTO push_subs (user_id, platform, token, place_id, types, quiet_from, quiet_to)
+      VALUES (${input.userId}, ${input.platform}, ${input.token}, ${input.placeId}, ${types}, ${quietFrom}, ${quietTo})
       RETURNING id
     `;
     return { id: rows[0]?.['id'] as string };
@@ -195,4 +208,15 @@ export class MeService {
     `;
     return { ok: true };
   }
+}
+
+/**
+ * Coerce an incoming quiet-hour bound to a clean `0–23` integer or `null`.
+ * Anything missing / out of range / non-integer collapses to `null` so a
+ * malformed value disables the window rather than persisting nonsense.
+ */
+function normalizeQuietHour(h: number | null | undefined): number | null {
+  if (h == null) return null;
+  if (!Number.isInteger(h) || h < 0 || h > 23) return null;
+  return h;
 }

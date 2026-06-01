@@ -180,7 +180,22 @@
     "timeline": "Radar zaman çizelgesi",
     "play": "Oynat",
     "pause": "Duraklat",
-    "now": "şimdi"
+    "now": "şimdi",
+    "live": "Canlı",
+    "forecast": "Tahmin",
+    "legend": {
+      "title": "Ölçek",
+      "light": "Hafif",
+      "heavy": "Yoğun",
+      "warm": "Ilık",
+      "cold": "Soğuk",
+      "clear": "Açık",
+      "overcast": "Kapalı",
+      "calm": "Sakin",
+      "strong": "Kuvvetli",
+      "hot": "Sıcak",
+      "mild": "Ilıman"
+    }
   },
   "compare": {
     "empty": "Karşılaştırmak için en az iki yer ekleyin."
@@ -238,7 +253,32 @@
     "deniedTitle": "Bildirimler engellendi",
     "deniedBody": "Şiddetli hava uyarıları için tarayıcı ayarlarından bildirimlere izin ver.",
     "errorPrefix": "Abone olunamadı",
-    "severityLabel": "Şunları bildir",
+    "severityLabel": "Minimum severity",
+    "typesLabel": "Notify me about",
+    "type": {
+      "severe": {
+        "label": "Severe weather",
+        "desc": "Thunder, snow and wind warnings for this place."
+      },
+      "daily": {
+        "label": "Daily summary",
+        "desc": "A morning forecast for this place."
+      },
+      "rain": {
+        "label": "Rain starting",
+        "desc": "A heads-up minutes before rain begins."
+      },
+      "tempswing": {
+        "label": "Big temperature change",
+        "desc": "When tomorrow swings sharply warmer or colder."
+      }
+    },
+    "quiet": {
+      "label": "Quiet hours",
+      "desc": "Pause notifications during a local time window.",
+      "from": "From",
+      "to": "To"
+    },
     "toast": {
       "subscribeFailTitle": "Abone olunamadı",
       "subscribeFailBody": "Birazdan tekrar dene.",

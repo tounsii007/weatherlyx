@@ -36,7 +36,9 @@ import { ProviderRouterService } from '../providers/provider-router.service.js';
 import { PushSenderService } from '../push/push-sender.service.js';
 
 import { REDIS_CONN, bootstrapContext } from './bootstrap.js';
+import { localHourIn } from './local-time.js';
 import { detectRainOnset } from './rain-onset.js';
+import { isQuietHour } from './temp-swing.js';
 
 const QUEUE = 'rain-start';
 
@@ -58,6 +60,8 @@ interface RainSubRow {
   platform: 'web' | 'android' | 'ios';
   token: string;
   place_id: number;
+  quiet_from: number | null;
+  quiet_to: number | null;
 }
 
 const worker = new Worker(QUEUE, async (job) => {
@@ -67,7 +71,7 @@ const worker = new Worker(QUEUE, async (job) => {
     async () => {
       const sql = db.query();
       const subs = (await sql`
-        SELECT id AS sub_id, platform, token, place_id
+        SELECT id AS sub_id, platform, token, place_id, quiet_from, quiet_to
           FROM push_subs
          WHERE 'rain' = ANY(types)
            AND place_id IS NOT NULL
@@ -113,10 +117,16 @@ async function processPlace(placeId: number, placeSubs: RainSubRow[]): Promise<v
   const onset = detectRainOnset(minutely ?? []);
   if (onset == null) return; // dry, already raining, or no transition in window
 
+  // Local wall-clock at the place, for the quiet-hours gate below.
+  const localHour = localHourIn(place.timezone);
+
   const title = `Rain soon in ${place.name}`;
   const body = `Rain starting in ~${onset.minutes} min in ${place.name}`;
 
   for (const s of placeSubs) {
+    // Respect the sub's quiet hours — skip without claiming the dedup key so a
+    // later front (once outside quiet hours) can still notify for this event.
+    if (isQuietHour(localHour, s.quiet_from, s.quiet_to)) continue;
     // One ping per event per sub. SETNX returns false if we've already fired
     // within the TTL window, so a still-imminent shower won't re-notify.
     const key = `rain:sent:${s.sub_id}`;

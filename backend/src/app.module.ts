@@ -21,6 +21,7 @@ import { MeModule } from './me/me.module.js';
 import { PremiumModule } from './premium/premium.module.js';
 import { ProvidersModule } from './providers/providers.module.js';
 import { PushModule } from './push/push.module.js';
+import { RadarModule } from './radar/radar.module.js';
 import { WeatherModule } from './weather/weather.module.js';
 
 @Module({
@@ -55,6 +56,7 @@ import { WeatherModule } from './weather/weather.module.js';
     MeModule,
     PremiumModule,
     PushModule,
+    RadarModule,
     HealthModule,
   ],
   providers: [

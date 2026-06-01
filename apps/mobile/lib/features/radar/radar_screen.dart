@@ -9,16 +9,44 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/primitives/surface.dart';
 import '../../widgets/primitives/wx_segmented_control.dart';
 
-/// Two keyless, CDN-backed RainViewer layers — both animate. (Wind/temp would
-/// need an OpenWeatherMap key, which we deliberately keep server-side and out
-/// of the shipped app binary, so they're not offered here.)
-enum _RadarLayer { precipitation, clouds }
+/// All five map layers, served securely through the backend tile proxy
+/// (`/v1/radar/...`) so the OpenWeatherMap key never ships in the app binary.
+///
+///   - [precipitation] + [satellite] carry a time dimension and animate through
+///     the RainViewer frame timeline.
+///   - [clouds], [wind], [temperature] are static OWM overlays (no timeline).
+enum _RadarLayer { precipitation, satellite, clouds, wind, temperature }
+
+extension _RadarLayerX on _RadarLayer {
+  /// Path segment expected by the backend proxy (`/v1/radar/tiles/<slug>/...`).
+  String get slug => switch (this) {
+        _RadarLayer.precipitation => 'precipitation',
+        _RadarLayer.satellite => 'satellite',
+        _RadarLayer.clouds => 'clouds',
+        _RadarLayer.wind => 'wind',
+        _RadarLayer.temperature => 'temperature',
+      };
+
+  bool get animated =>
+      this == _RadarLayer.precipitation || this == _RadarLayer.satellite;
+}
 
 class _Frame {
   const _Frame({required this.time, required this.path, required this.forecast});
   final int time; // unix seconds
   final String path; // e.g. /v2/radar/1700000000
   final bool forecast;
+}
+
+/// Resolve the backend radar base from the same compile-time env the data
+/// layer uses (`api_client.dart`). The map SDK fetches these tile URLs directly
+/// (outside Dio), so we hand it a plain reachable base.
+String _radarBase() {
+  const base = String.fromEnvironment(
+    'WEATHERLY_API_URL',
+    defaultValue: 'http://10.0.2.2:4000',
+  );
+  return '$base/v1/radar';
 }
 
 class RadarScreen extends StatefulWidget {
@@ -34,7 +62,6 @@ class _RadarScreenState extends State<RadarScreen> {
   _RadarLayer _layer = _RadarLayer.precipitation;
   double _opacity = 0.7;
 
-  String _host = 'https://tilecache.rainviewer.com';
   List<_Frame> _radarFrames = const [];
   List<_Frame> _satelliteFrames = const [];
 
@@ -45,8 +72,11 @@ class _RadarScreenState extends State<RadarScreen> {
   bool _loading = true;
   Timer? _ticker;
 
-  List<_Frame> get _frames =>
-      _layer == _RadarLayer.precipitation ? _radarFrames : _satelliteFrames;
+  List<_Frame> get _frames => switch (_layer) {
+        _RadarLayer.precipitation => _radarFrames,
+        _RadarLayer.satellite => _satelliteFrames,
+        _ => const [],
+      };
 
   @override
   void initState() {
@@ -66,11 +96,10 @@ class _RadarScreenState extends State<RadarScreen> {
         connectTimeout: const Duration(seconds: 4),
         receiveTimeout: const Duration(seconds: 6),
       ),);
-      final res = await dio.get<Map<String, dynamic>>(
-        'https://api.rainviewer.com/public/weather-maps.json',
-      );
+      // Backend reshapes RainViewer to { host, radar, nowcast, satellite } and
+      // caches it (~60s) — one stable contract shared with the web client.
+      final res = await dio.get<Map<String, dynamic>>('${_radarBase()}/frames');
       final j = res.data ?? const {};
-      final host = (j['host'] as String?) ?? _host;
 
       List<_Frame> parse(List<dynamic>? arr, {required bool forecast}) =>
           (arr ?? const [])
@@ -83,17 +112,14 @@ class _RadarScreenState extends State<RadarScreen> {
                   ),)
               .toList(growable: false);
 
-      final radar = j['radar'] as Map<String, dynamic>?;
-      final sat = j['satellite'] as Map<String, dynamic>?;
       final radarFrames = [
-        ...parse(radar?['past'] as List<dynamic>?, forecast: false),
-        ...parse(radar?['nowcast'] as List<dynamic>?, forecast: true),
+        ...parse(j['radar'] as List<dynamic>?, forecast: false),
+        ...parse(j['nowcast'] as List<dynamic>?, forecast: true),
       ];
-      final satFrames = parse(sat?['infrared'] as List<dynamic>?, forecast: false);
+      final satFrames = parse(j['satellite'] as List<dynamic>?, forecast: false);
 
       if (!mounted) return;
       setState(() {
-        _host = host;
         _radarFrames = radarFrames;
         _satelliteFrames = satFrames;
         _loading = false;
@@ -107,19 +133,23 @@ class _RadarScreenState extends State<RadarScreen> {
     }
   }
 
-  String _tileUrl(_Frame f) {
-    // color 2 = Universal Blue (radar); options 1_1 = smooth + show-snow.
-    // Satellite uses color 0 with no smoothing.
-    final isRadar = _layer == _RadarLayer.precipitation;
-    final color = isRadar ? 2 : 0;
-    final opts = isRadar ? '1_1' : '0_0';
-    return '$_host${f.path}/256/{z}/{x}/{y}/$color/$opts.png';
+  /// Tile URL template for the active layer, routed through the backend proxy.
+  /// `{z}/{x}/{y}` are substituted by the map SDK. Animated layers append the
+  /// validated RainViewer `?path=` for the given frame; static OWM layers omit
+  /// it (the backend serves the latest tile with its server-side key).
+  String _tileUrl({_Frame? frame}) {
+    final base = '${_radarBase()}/tiles/${_layer.slug}/{z}/{x}/{y}';
+    if (frame != null) {
+      return '$base?path=${Uri.encodeQueryComponent(frame.path)}';
+    }
+    return base;
   }
 
-  /// Tear down any existing frame layers and add one raster layer per frame for
-  /// the active layer type. Layers start fully transparent; the ticker reveals
-  /// exactly one at a time, so tiles are fetched once and animation is a cheap
-  /// opacity flip (no re-download, no flicker).
+  /// Tear down existing layers and rebuild for the active layer.
+  ///
+  /// Animated layers add one raster layer per frame (all transparent; the
+  /// ticker reveals exactly one at a time, so tiles are fetched once and
+  /// animation is a cheap opacity flip). Static layers add a single overlay.
   Future<void> _rebuildLayers() async {
     final ctrl = _ctrl;
     if (ctrl == null || !_styleReady) return;
@@ -133,6 +163,18 @@ class _RadarScreenState extends State<RadarScreen> {
     _addedLayerIds.clear();
     _ticker?.cancel();
 
+    if (!_layer.animated) {
+      // Single static overlay (clouds / wind / temperature).
+      const id = 'wxlyx_static';
+      await ctrl.addSource(
+        id,
+        RasterSourceProperties(tiles: [_tileUrl()], tileSize: 256),
+      );
+      await ctrl.addLayer(id, id, RasterLayerProperties(rasterOpacity: _opacity));
+      _addedLayerIds.add(id);
+      return;
+    }
+
     final frames = _frames;
     if (frames.isEmpty) return;
 
@@ -140,7 +182,7 @@ class _RadarScreenState extends State<RadarScreen> {
       final id = 'wxlyx_frame_$i';
       await ctrl.addSource(
         id,
-        RasterSourceProperties(tiles: [_tileUrl(frames[i])], tileSize: 256),
+        RasterSourceProperties(tiles: [_tileUrl(frame: frames[i])], tileSize: 256),
       );
       await ctrl.addLayer(id, id, const RasterLayerProperties(rasterOpacity: 0));
       _addedLayerIds.add(id);
@@ -148,8 +190,11 @@ class _RadarScreenState extends State<RadarScreen> {
 
     if (_index >= frames.length) _index = frames.length - 1;
     await _showOnly(_index);
-    if (_playing) _startTicker();
+    if (_playing && !_reducedMotion) _startTicker();
   }
+
+  bool get _reducedMotion =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
   Future<void> _showOnly(int index) async {
     final ctrl = _ctrl;
@@ -174,7 +219,7 @@ class _RadarScreenState extends State<RadarScreen> {
 
   void _togglePlay() {
     setState(() => _playing = !_playing);
-    if (_playing) {
+    if (_playing && !_reducedMotion) {
       _startTicker();
     } else {
       _ticker?.cancel();
@@ -194,17 +239,33 @@ class _RadarScreenState extends State<RadarScreen> {
     if (layer == _layer) return;
     setState(() {
       _layer = layer;
-      _index = 0;
+      // Re-seat the playhead on the new animated layer's latest observation.
+      if (layer.animated) {
+        final f = _frames;
+        final lastPast = f.lastIndexWhere((fr) => !fr.forecast);
+        _index = lastPast >= 0 ? lastPast : 0;
+        _playing = true;
+      } else {
+        _index = 0;
+      }
     });
     _rebuildLayers();
   }
 
-  String _frameLabel(_Frame f) {
+  /// Relative frame label, e.g. "−40m", "now", "+30m".
+  String _frameLabel(_Frame f, AppL l) {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final deltaMin = ((f.time - now) / 60).round();
-    if (deltaMin == 0) return 'now';
+    if (deltaMin == 0) return l.radarNow;
     if (deltaMin > 0) return '+${deltaMin}m';
-    return '${deltaMin}m';
+    return '−${deltaMin.abs()}m';
+  }
+
+  /// Absolute, locale-aware clock for the current frame (respects 24h setting).
+  String _frameClock(_Frame f) {
+    final dt = DateTime.fromMillisecondsSinceEpoch(f.time * 1000);
+    return MaterialLocalizations.of(context)
+        .formatTimeOfDay(TimeOfDay.fromDateTime(dt));
   }
 
   @override
@@ -214,8 +275,12 @@ class _RadarScreenState extends State<RadarScreen> {
       defaultValue: 'https://demotiles.maplibre.org/style.json',
     );
     final l = AppL.of(context);
+    final cs = Theme.of(context).colorScheme;
     final frames = _frames;
-    final current = (frames.isNotEmpty && _index < frames.length) ? frames[_index] : null;
+    final showTimeline = _layer.animated;
+    final current =
+        (frames.isNotEmpty && _index < frames.length) ? frames[_index] : null;
+    const forecastTone = _kForecastTone;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -246,16 +311,31 @@ class _RadarScreenState extends State<RadarScreen> {
                   value: _layer,
                   onChanged: _switchLayer,
                   dense: true,
-                  segments: const [
+                  segments: [
                     WxSegment(
                       value: _RadarLayer.precipitation,
-                      label: 'Rain',
+                      label: l.radarLayerPrecipitation,
                       icon: Icons.water_drop_outlined,
                     ),
                     WxSegment(
+                      value: _RadarLayer.satellite,
+                      label: l.radarLayerSatellite,
+                      icon: Icons.satellite_alt_outlined,
+                    ),
+                    WxSegment(
                       value: _RadarLayer.clouds,
-                      label: 'Clouds',
+                      label: l.radarLayerClouds,
                       icon: Icons.cloud_outlined,
+                    ),
+                    WxSegment(
+                      value: _RadarLayer.wind,
+                      label: l.radarLayerWind,
+                      icon: Icons.air_outlined,
+                    ),
+                    WxSegment(
+                      value: _RadarLayer.temperature,
+                      label: l.radarLayerTemperature,
+                      icon: Icons.thermostat_outlined,
                     ),
                   ],
                 ),
@@ -269,7 +349,7 @@ class _RadarScreenState extends State<RadarScreen> {
               child: CircularProgressIndicator(),
             ),
 
-          // Playback + time scrubber + opacity (bottom)
+          // Legend + playback + scrubber + opacity (bottom)
           SafeArea(
             child: Align(
               alignment: Alignment.bottomCenter,
@@ -278,73 +358,146 @@ class _RadarScreenState extends State<RadarScreen> {
                 child: Surface(
                   tier: SurfaceTier.t3,
                   radius: WxTokens.radiusLg,
-                  padding: const EdgeInsets.fromLTRB(8, 6, 14, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Timeline row: play/pause + scrubber + frame label
-                      Row(
-                        children: [
-                          IconButton(
-                            onPressed: frames.isEmpty ? null : _togglePlay,
-                            iconSize: 26,
-                            color: Theme.of(context).colorScheme.primary,
-                            icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle),
-                          ),
-                          Expanded(
-                            child: SliderTheme(
-                              data: SliderTheme.of(context).copyWith(
-                                trackHeight: 3,
-                                thumbShape:
-                                    const RoundSliderThumbShape(enabledThumbRadius: 7),
-                                overlayShape:
-                                    const RoundSliderOverlayShape(overlayRadius: 14),
-                              ),
-                              child: Slider(
-                                value: frames.isEmpty
-                                    ? 0
-                                    : _index.toDouble().clamp(0, (frames.length - 1).toDouble()),
-                                min: 0,
-                                max: frames.isEmpty ? 1 : (frames.length - 1).toDouble(),
-                                divisions: frames.length > 1 ? frames.length - 1 : null,
-                                activeColor: current?.forecast ?? false
-                                    ? const Color(0xFF818CF8)
-                                    : Theme.of(context).colorScheme.primary,
-                                onChanged: frames.isEmpty
-                                    ? null
-                                    : (v) => _scrubTo(v.round()),
+                      // Colour legend for the active layer.
+                      _RadarLegend(layer: _layer),
+                      const SizedBox(height: 10),
+
+                      // Timeline row (animated layers only): play/pause +
+                      // scrubber + live/forecast badge + relative label.
+                      if (showTimeline) ...[
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: frames.isEmpty ? null : _togglePlay,
+                              iconSize: 26,
+                              color: cs.primary,
+                              icon: Icon(
+                                _playing ? Icons.pause_circle : Icons.play_circle,
                               ),
                             ),
-                          ),
-                          SizedBox(
-                            width: 48,
-                            child: Text(
-                              current != null ? _frameLabel(current) : '—',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: current?.forecast ?? false
-                                    ? const Color(0xFF818CF8)
-                                    : Colors.white,
-                                fontFeatures: const [FontFeature.tabularFigures()],
+                            Expanded(
+                              child: SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 3,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 7,
+                                  ),
+                                  overlayShape: const RoundSliderOverlayShape(
+                                    overlayRadius: 14,
+                                  ),
+                                ),
+                                child: Slider(
+                                  value: frames.isEmpty
+                                      ? 0
+                                      : _index.toDouble().clamp(
+                                          0,
+                                          (frames.length - 1).toDouble(),
+                                        ),
+                                  min: 0,
+                                  max: frames.isEmpty
+                                      ? 1
+                                      : (frames.length - 1).toDouble(),
+                                  divisions: frames.length > 1
+                                      ? frames.length - 1
+                                      : null,
+                                  activeColor: (current?.forecast ?? false)
+                                      ? forecastTone
+                                      : cs.primary,
+                                  onChanged: frames.isEmpty
+                                      ? null
+                                      : (v) => _scrubTo(v.round()),
+                                ),
                               ),
                             ),
+                            SizedBox(
+                              width: 48,
+                              child: Text(
+                                current != null ? _frameLabel(current, l) : '—',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: (current?.forecast ?? false)
+                                      ? forecastTone
+                                      : cs.onSurface,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        // Live/forecast indicator + absolute clock.
+                        if (current != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8, right: 2),
+                            child: Row(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: current.forecast
+                                            ? forecastTone
+                                            : _kLiveTone,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      current.forecast
+                                          ? l.radarForecast
+                                          : l.radarLive,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 1.2,
+                                        color: current.forecast
+                                            ? forecastTone
+                                            : cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  _frameClock(current),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: cs.onSurfaceVariant,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                      // Opacity row
+                        const SizedBox(height: 6),
+                      ],
+
+                      // Opacity row (all layers).
                       Row(
                         children: [
-                          const Padding(
-                            padding: EdgeInsets.only(left: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
                             child: Text(
-                              'OPACITY',
+                              l.radarOpacity.toUpperCase(),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.6,
-                                color: Color(0xFF94A3B8),
+                                color: cs.onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -353,18 +506,20 @@ class _RadarScreenState extends State<RadarScreen> {
                             child: SliderTheme(
                               data: SliderTheme.of(context).copyWith(
                                 trackHeight: 3,
-                                thumbShape:
-                                    const RoundSliderThumbShape(enabledThumbRadius: 6),
-                                overlayShape:
-                                    const RoundSliderOverlayShape(overlayRadius: 12),
+                                thumbShape: const RoundSliderThumbShape(
+                                  enabledThumbRadius: 6,
+                                ),
+                                overlayShape: const RoundSliderOverlayShape(
+                                  overlayRadius: 12,
+                                ),
                               ),
                               child: Slider(
                                 value: _opacity,
                                 onChanged: (v) {
                                   setState(() => _opacity = v);
-                                  _showOnly(_index);
+                                  _showOnly(_layer.animated ? _index : 0);
                                 },
-                                activeColor: Theme.of(context).colorScheme.primary,
+                                activeColor: cs.primary,
                               ),
                             ),
                           ),
@@ -373,9 +528,12 @@ class _RadarScreenState extends State<RadarScreen> {
                             child: Text(
                               '${(_opacity * 100).round()}%',
                               textAlign: TextAlign.right,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                fontFeatures: [FontFeature.tabularFigures()],
+                                color: cs.onSurface,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ),
@@ -389,6 +547,120 @@ class _RadarScreenState extends State<RadarScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Forecast/nowcast accent — the indigo used for "future" frames app-wide.
+/// A fixed semantic-state colour (not a surface token), kept readable on both
+/// the light and dark glass surfaces. Mirrors the web's `FORECAST_TONE`.
+const Color _kForecastTone = Color(0xFF818CF8);
+
+/// "Live" indicator dot — emerald positive/now tone, readable on both themes.
+const Color _kLiveTone = Color(0xFF34D399);
+
+/// Per-layer colour legend.
+///
+/// Each gradient mirrors the *fixed scientific palette baked into the upstream
+/// tiles* (RainViewer "Universal Blue" radar, its IR satellite ramp, and the
+/// OWM clouds/wind/temperature ramps) — data-domain colours in the same spirit
+/// as the AQI / UV scales elsewhere in the app, deliberately not surface
+/// tokens, because a legend has to match the pixels painted on the map. The
+/// surrounding chrome (labels) stays on the theme's [ColorScheme].
+class _RadarLegend extends StatelessWidget {
+  const _RadarLegend({required this.layer});
+  final _RadarLayer layer;
+
+  // Gradient stops + end labels per layer. `min`/`max` are AppL getters.
+  static const _stops = <_RadarLayer, List<Color>>{
+    _RadarLayer.precipitation: [
+      Color(0xFF63B3FF),
+      Color(0xFF2563EB),
+      Color(0xFF22D3EE),
+      Color(0xFF22C55E),
+      Color(0xFFEAB308),
+      Color(0xFFF97316),
+      Color(0xFFEF4444),
+      Color(0xFF7C3AED),
+    ],
+    _RadarLayer.satellite: [
+      Color(0xFF1E293B),
+      Color(0xFF475569),
+      Color(0xFF94A3B8),
+      Color(0xFFE2E8F0),
+      Color(0xFFFFFFFF),
+    ],
+    _RadarLayer.clouds: [
+      Color(0x11E2E8F0),
+      Color(0x8CE2E8F0),
+      Color(0xF2F1F5F9),
+    ],
+    _RadarLayer.wind: [
+      Color(0xFFA7F3D0),
+      Color(0xFF38BDF8),
+      Color(0xFF6366F1),
+      Color(0xFF7C3AED),
+    ],
+    _RadarLayer.temperature: [
+      Color(0xFF7C3AED),
+      Color(0xFF2563EB),
+      Color(0xFF22D3EE),
+      Color(0xFF22C55E),
+      Color(0xFFEAB308),
+      Color(0xFFF97316),
+      Color(0xFFEF4444),
+    ],
+  };
+
+  String _minLabel(AppL l) => switch (layer) {
+        _RadarLayer.precipitation => l.radarLegendLight,
+        _RadarLayer.satellite => l.radarLegendWarm,
+        _RadarLayer.clouds => l.radarLegendClear,
+        _RadarLayer.wind => l.radarLegendCalm,
+        _RadarLayer.temperature => l.radarLegendCold,
+      };
+
+  String _maxLabel(AppL l) => switch (layer) {
+        _RadarLayer.precipitation => l.radarLegendHeavy,
+        _RadarLayer.satellite => l.radarLegendCold,
+        _RadarLayer.clouds => l.radarLegendOvercast,
+        _RadarLayer.wind => l.radarLegendStrong,
+        _RadarLayer.temperature => l.radarLegendHot,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final stops = _stops[layer] ?? const [];
+    final labelStyle = TextStyle(
+      fontSize: 10,
+      fontWeight: FontWeight.w600,
+      color: cs.onSurfaceVariant,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 8,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(WxTokens.radiusPill),
+            gradient: LinearGradient(colors: stops),
+            border: Border.all(
+              color: cs.onSurface.withValues(alpha: WxTokens.borderAlphaMd),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(_minLabel(l), style: labelStyle),
+            Text(_maxLabel(l), style: labelStyle),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -34,6 +34,8 @@ import { ProviderRouterService } from '../providers/provider-router.service.js';
 import { PushSenderService } from '../push/push-sender.service.js';
 
 import { REDIS_CONN, bootstrapContext } from './bootstrap.js';
+import { localDateIn, localHourIn } from './local-time.js';
+import { isQuietHour } from './temp-swing.js';
 
 const QUEUE = 'daily-summary';
 
@@ -61,6 +63,8 @@ interface DailySubRow {
   platform: 'web' | 'android' | 'ios';
   token: string;
   place_id: number;
+  quiet_from: number | null;
+  quiet_to: number | null;
 }
 
 const worker = new Worker(QUEUE, async (job) => {
@@ -70,7 +74,7 @@ const worker = new Worker(QUEUE, async (job) => {
     async () => {
       const sql = db.query();
       const subs = (await sql`
-        SELECT id AS sub_id, platform, token, place_id
+        SELECT id AS sub_id, platform, token, place_id, quiet_from, quiet_to
           FROM push_subs
          WHERE 'daily' = ANY(types)
            AND place_id IS NOT NULL
@@ -108,8 +112,11 @@ async function processPlace(placeId: number, placeSubs: DailySubRow[]): Promise<
   const localDate = localDateIn(place.timezone);
 
   // Only fetch weather if at least one sub here still needs sending today.
+  // Subs inside their local quiet-hours window are skipped (and left un-keyed
+  // so they're reconsidered tomorrow).
   const pending: DailySubRow[] = [];
   for (const s of placeSubs) {
+    if (isQuietHour(localHour, s.quiet_from, s.quiet_to)) continue;
     const key = `daily:sent:${s.sub_id}:${localDate}`;
     const isNew = await redis.raw().setnx(key, '1');
     if (!isNew) continue;
@@ -178,32 +185,6 @@ function composeSummary(name: string, current: CurrentWeather, today: DailyPoint
     parts.push(`${Math.round(today.precipitationProbability)}% rain`);
   }
   return parts.join(', ');
-}
-
-/** Local hour-of-day (0–23) for an IANA timezone, via Intl (no tz dep). */
-function localHourIn(timezone: string): number {
-  try {
-    const hh = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone, hour: '2-digit', hour12: false,
-    }).format(new Date());
-    // '24' is emitted by some engines for midnight — normalize to 0.
-    const n = Number(hh);
-    return Number.isFinite(n) ? n % 24 : -1;
-  } catch {
-    return -1; // unknown timezone → never matches SEND_HOUR, so we skip safely
-  }
-}
-
-/** Local calendar date (YYYY-MM-DD) for an IANA timezone. */
-function localDateIn(timezone: string): string {
-  try {
-    // en-CA renders ISO-style YYYY-MM-DD.
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(new Date());
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
 }
 
 const events = new QueueEvents(QUEUE, { connection: REDIS_CONN() });
