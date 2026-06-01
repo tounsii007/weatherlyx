@@ -7,6 +7,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'app/app.dart';
 import 'core/background/background_refresh.dart';
 import 'core/flavors/flavor.dart';
+import 'core/home_widget/home_widget_service.dart';
 import 'core/messaging/push_service.dart';
 import 'core/onboarding/onboarding_controller.dart';
 import 'core/security/app_check_service.dart';
@@ -56,6 +57,11 @@ Future<void> bootstrap(Flavor flavor) async {
     await BackgroundRefresh.init();
     await BackgroundRefresh.schedulePeriodic();
   } catch (_) {/* not all platforms support workmanager */}
+
+  // 5b) Native home-screen widgets — register the interactive/refresh callback
+  //     so taps on the WidgetKit / Glance tile route into a background isolate.
+  //     Best-effort; no-op where widgets aren't supported.
+  await registerHomeWidget();
 
   // 6) First-run onboarding flag — preloaded here so the router can decide
   //    synchronously whether to open the onboarding flow, with no flash of the

@@ -1,0 +1,13 @@
+<!-- Inserted into android/app/src/main/AndroidManifest.xml inside <application>
+     by tools/apply_native_widgets.sh (idempotent). home_widget's plugin is
+     auto-registered; only this receiver is needed. -->
+<receiver
+    android:name="com.weatherlyx.widget.WeatherlyXWidgetProvider"
+    android:exported="false">
+    <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+    </intent-filter>
+    <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/weatherlyx_widget_info" />
+</receiver>

@@ -1,9 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../core/home_widget/home_widget_service.dart';
 import '../../core/units/units_controller.dart';
 import '../models/weather.dart';
 import '../repositories/weather_repository.dart';
+
+/// Single shared [HomeWidgetService] for pushing fresh weather to the native
+/// home-screen tiles. Provider-scoped so tests can override it with a fake sink.
+final homeWidgetServiceProvider =
+    Provider<HomeWidgetService>((ref) => HomeWidgetService());
 
 class GeoCoord {
   final double lat;
@@ -43,12 +51,17 @@ final weatherForCoordsProvider =
   // so toggling a unit reformats the existing payload instantly instead of
   // forcing a network refetch.
   final units = ref.read(unitsControllerProvider);
-  return repo.load(
+  final weather = await repo.load(
     lat: c.lat,
     lon: c.lon,
     tempUnit: units.temperature.id,
     windUnit: units.wind.id,
   );
+  // Current location IS the user's primary place — mirror the freshly loaded
+  // forecast onto the native home-screen widgets. Fire-and-forget + best-effort
+  // (the service swallows all errors) so a widget hiccup never blocks the UI.
+  unawaited(ref.read(homeWidgetServiceProvider).update(weather, units: units));
+  return weather;
 });
 
 final weatherForPlaceProvider =

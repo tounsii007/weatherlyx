@@ -1,0 +1,97 @@
+# Native mobile build verification (Android + iOS).
+#
+# Why this exists: apps/mobile is a Dart-first package — the native android/ and
+# ios/ project folders are NOT committed (they're regenerated via `flutter
+# create` + flutter_flavorizr on setup). The existing ci.yml `flutter` job only
+# runs `analyze` + `test` (the Dart side). This workflow closes the gap by
+# actually BUILDING the app for both platforms on real runners, so native work
+# (home-screen widgets, and later Live Activities / Wear / Watch) can be verified
+# before it ever reaches main.
+#
+# It regenerates the platform scaffolding, applies the tracked native-widget
+# templates (apps/mobile/native_widgets via tools/apply_native_widgets.sh — a
+# no-op if that script isn't present yet), then builds a debug APK (Android) and
+# an unsigned .app (iOS).
+name: native-build
+
+on:
+  push:
+    branches: [native-widgets, main]
+    paths: ['apps/mobile/**', '.github/workflows/native-build.yml']
+  pull_request:
+    branches: [main]
+    paths: ['apps/mobile/**', '.github/workflows/native-build.yml']
+  workflow_dispatch: {}
+
+concurrency:
+  group: native-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.41.x'
+
+jobs:
+  android:
+    name: Android (APK debug)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.41.x', channel: stable, cache: true }
+
+      - name: Resolve deps
+        run: flutter pub get
+      - name: Generate localizations
+        run: flutter gen-l10n || true
+
+      # Regenerate the (uncommitted) native scaffolding, then layer flavors +
+      # the native-widget templates on top. Each optional step is non-fatal so
+      # the build still verifies the base app if a layer isn't wired yet.
+      - name: Generate android scaffolding
+        run: flutter create --platforms=android --project-name weatherlyx --org com.weatherlyx .
+      - name: Apply flavors (flutter_flavorizr)
+        run: dart run flutter_flavorizr || echo "flavorizr skipped"
+      - name: Apply native widget templates
+        run: bash tools/apply_native_widgets.sh android || echo "no widget templates yet"
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: ignore
+
+  ios:
+    name: iOS (unsigned)
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.41.x', channel: stable, cache: true }
+
+      - name: Resolve deps
+        run: flutter pub get
+      - name: Generate localizations
+        run: flutter gen-l10n || true
+
+      - name: Generate ios scaffolding
+        run: flutter create --platforms=ios --project-name weatherlyx --org com.weatherlyx .
+      - name: Apply flavors (flutter_flavorizr)
+        run: dart run flutter_flavorizr || echo "flavorizr skipped"
+      - name: Apply native widget templates
+        run: bash tools/apply_native_widgets.sh ios || echo "no widget templates yet"
+
+      # No code signing in CI — verifies the project compiles + links.
+      - name: Build iOS (no codesign)
+        run: flutter build ios --debug --no-codesign
