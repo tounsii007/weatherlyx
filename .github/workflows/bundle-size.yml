@@ -37,29 +37,13 @@ jobs:
           SKIP_SSG: '1'
           NEXT_PUBLIC_API_URL: http://localhost:4000
 
-      # First Load JS budget. The 'shared chunks' line is the floor every
-      # route pays; we keep it under 130 kB by default. Bump cautiously —
-      # every kB here is on every page view.
+      # First Load JS budget. The 'shared by all' chunks are the floor every
+      # route pays; we keep them under 130 kB (gzip) by default. Bump
+      # cautiously — every kB here is on every page view.
+      #
+      # Reads sizes from .next/build-manifest.json (always written by next
+      # build) instead of scraping the build log: newer Next/Turbopack builds
+      # no longer print the "First Load JS shared by all" size table, which
+      # made the old grep-based gate fail closed on every PR.
       - name: enforce First Load JS budget
-        run: |
-          set -e
-          # next.js prints e.g. "+ First Load JS shared by all  99 kB"
-          # We parse the kB number out of the build log so the gate works
-          # without next/build/output.json.
-          pnpm --filter @weatherlyx/web build 2>&1 | tee /tmp/next-build.log
-          SIZE_KB=$(grep -E "First Load JS shared by all" /tmp/next-build.log | grep -oE '[0-9]+(\.[0-9]+)? *kB' | head -n1 | grep -oE '[0-9]+(\.[0-9]+)?')
-          if [ -z "$SIZE_KB" ]; then
-            echo "Could not parse First Load JS size — failing closed."
-            exit 1
-          fi
-          echo "First Load JS shared by all: ${SIZE_KB} kB"
-          LIMIT=130
-          # bash arithmetic doesn't do floats; round to integer first.
-          INT_SIZE=${SIZE_KB%.*}
-          if [ "$INT_SIZE" -gt "$LIMIT" ]; then
-            echo "::error::First Load JS shared by all is ${SIZE_KB} kB, over the ${LIMIT} kB budget."
-            exit 1
-          fi
-        env:
-          SKIP_SSG: '1'
-          NEXT_PUBLIC_API_URL: http://localhost:4000
+        run: pnpm --filter @weatherlyx/web run size

@@ -51,7 +51,13 @@ ENV NODE_OPTIONS=--enable-source-maps
 # geonames cities1000.zip on first start. Adds ~5 MB to the final image —
 # the alternative (bundling a JS zip lib in node_modules) costs about the
 # same and is harder to debug.
-RUN apt-get update && apt-get install -y --no-install-recommends tini curl unzip \
+#
+# ca-certificates is required for curl to validate the HTTPS download — the
+# node:*-bookworm-slim base ships no system CA bundle, so without it `curl`
+# to download.geonames.org fails the TLS handshake immediately with exit 77
+# (CURLE_SSL_CACERT_BADFILE) and the seeder never starts. (Node's own fetch
+# uses its bundled CA store, so the API itself worked and masked this.)
+RUN apt-get update && apt-get install -y --no-install-recommends tini curl unzip ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd -g 10001 app && useradd -u 10001 -g 10001 -m -s /usr/sbin/nologin app
 

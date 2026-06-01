@@ -32,10 +32,12 @@ jobs:
         env:
           SKIP_SSG: '1'
           NEXT_PUBLIC_API_URL: http://localhost:4000
+      # Lighthouse against the real running app (`next start`) rather than the
+      # raw `.next` build dir. staticDistDir served Next's internal build
+      # artifacts (the `__next_error__` root index.html) with broken /_next
+      # asset paths, so the index never painted and the run died with NO_FCP.
+      # Server command + URL live in .lighthouserc.json.
       - name: Run Lighthouse CI
-        run: |
-          pnpm dlx @lhci/cli@0.14.x autorun \
-            --collect.staticDistDir=apps/web/.next \
-            --upload.target=temporary-public-storage
+        run: pnpm dlx @lhci/cli@0.14.x autorun --upload.target=temporary-public-storage
         env:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
