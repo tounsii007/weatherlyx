@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/tokens.dart';
 import '../data/models/weather.dart';
+import '../l10n/gen/app_localizations.dart';
 import 'primitives/surface.dart';
 
 /// MinutelyNowcastCard — the "rain starting in X min" hyperlocal nowcast.
@@ -27,10 +28,11 @@ class MinutelyNowcastCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL.of(context);
     final pts = minutely.take(9).toList(growable: false);
     if (pts.length < 2) return const SizedBox.shrink();
 
-    final headline = _headline(pts);
+    final headline = _headline(pts, l);
     final peak = pts.map((p) => p.precipitationMm).reduce((a, b) => a > b ? a : b);
 
     return Surface(
@@ -98,13 +100,13 @@ class MinutelyNowcastCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: WxTokens.space2),
-          _AxisLabels(points: pts),
+          _AxisLabels(points: pts, nowLabel: l.nowcastAxisNow),
         ],
       ),
     );
   }
 
-  _Headline _headline(List<MinutelyPoint> pts) {
+  _Headline _headline(List<MinutelyPoint> pts, AppL l) {
     int minutesTo(int idx) {
       final diff = pts[idx].time.difference(pts.first.time).inMinutes;
       return (diff / 5).round() * 5; // round to nearest 5 min
@@ -115,35 +117,35 @@ class MinutelyNowcastCard extends StatelessWidget {
       final stopIdx = pts.indexWhere((p) => p.precipitationMm <= _wet);
       if (stopIdx > 0) {
         return _Headline(
-          title: 'Rain stopping in ~${minutesTo(stopIdx)} min',
-          subtitle: 'Then clear for the rest of the window',
+          title: l.nowcastRainStopping(minutesTo(stopIdx)),
+          subtitle: l.nowcastRainStoppingSub,
           icon: Icons.umbrella_outlined,
           color: const Color(0xFF38BDF8),
         );
       }
-      return const _Headline(
-        title: 'Rain continuing',
-        subtitle: 'No let-up in the next couple of hours',
+      return _Headline(
+        title: l.nowcastRainContinuing,
+        subtitle: l.nowcastRainContinuingSub,
         icon: Icons.water_drop,
-        color: Color(0xFF38BDF8),
+        color: const Color(0xFF38BDF8),
       );
     }
 
     final startIdx = pts.indexWhere((p) => p.precipitationMm > _wet);
     if (startIdx > 0) {
       return _Headline(
-        title: 'Rain starting in ~${minutesTo(startIdx)} min',
-        subtitle: 'Grab an umbrella before you head out',
+        title: l.nowcastRainStarting(minutesTo(startIdx)),
+        subtitle: l.nowcastRainStartingSub,
         icon: Icons.umbrella,
         color: const Color(0xFF818CF8),
       );
     }
 
-    return const _Headline(
-      title: 'No rain expected',
-      subtitle: 'Dry for the next couple of hours',
+    return _Headline(
+      title: l.nowcastNoRain,
+      subtitle: l.nowcastNoRainSub,
       icon: Icons.wb_sunny_outlined,
-      color: Color(0xFF22C55E),
+      color: const Color(0xFF22C55E),
     );
   }
 }
@@ -229,13 +231,14 @@ class _NowcastBarsPainter extends CustomPainter {
 }
 
 class _AxisLabels extends StatelessWidget {
-  const _AxisLabels({required this.points});
+  const _AxisLabels({required this.points, required this.nowLabel});
   final List<MinutelyPoint> points;
+  final String nowLabel;
 
   @override
   Widget build(BuildContext context) {
     String label(int i) {
-      if (i == 0) return 'now';
+      if (i == 0) return nowLabel;
       final m = points[i].time.difference(points.first.time).inMinutes;
       if (m % 60 == 0) return '+${m ~/ 60}h';
       return '+$m';

@@ -5,13 +5,21 @@ import { IsArray, IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator
 import { Public } from '../auth/auth.decorators.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 
-import { MeService } from './me.service.js';
+import { MeService, PUSH_SUB_TYPES } from './me.service.js';
 
 class PushSubscribeDto {
   @IsIn(['web', 'ios', 'android']) platform!: 'web' | 'ios' | 'android';
   @IsString() token!: string;
   @IsInt() @Min(1) placeId!: number;
-  @IsOptional() @IsArray() types?: string[];
+  /**
+   * Notification categories this subscription opts into. A mix of alert
+   * severities ('minor'|'moderate'|'severe'|'extreme') and the
+   * notification-sender types ('daily' morning summary, 'rain' rain-start).
+   * Optional — omit to keep the server default ('severe','extreme').
+   * `each: true` validates every array element against the allowed set so a
+   * typo is rejected, but every previously-valid value still passes.
+   */
+  @IsOptional() @IsArray() @IsIn(PUSH_SUB_TYPES, { each: true }) types?: string[];
 }
 
 class FavoriteDto {

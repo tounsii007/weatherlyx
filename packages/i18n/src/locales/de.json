@@ -48,6 +48,9 @@
   "airQuality": {
     "eyebrow": "Luft & Pollen",
     "title": "Luftqualität",
+    "next24h": "Nächste 24 Std.",
+    "peak": "Spitze {value}",
+    "dominant": "Haupt",
     "category": {
       "good": "Gut",
       "moderate": "Mittel",
@@ -55,6 +58,14 @@
       "unhealthy": "Ungesund",
       "very-unhealthy": "Sehr ungesund",
       "hazardous": "Gesundheitsgefahr"
+    },
+    "guidance": {
+      "good": "Die Luft ist sauber — genieße die frische Luft.",
+      "moderate": "Für die meisten unbedenklich; besonders empfindliche Personen sollten es ruhig angehen.",
+      "unhealthy-sg": "Empfindliche Gruppen sollten längere Anstrengung im Freien einschränken.",
+      "unhealthy": "Alle können Auswirkungen spüren — anstrengende Aktivitäten im Freien reduzieren.",
+      "very-unhealthy": "Anstrengung im Freien meiden; Fenster möglichst geschlossen halten.",
+      "hazardous": "Drinnen bleiben — ernste Gesundheitsgefahr für alle."
     },
     "pollen": {
       "grass": "Gräser",
@@ -74,7 +85,34 @@
     "daily": "{n}-Tage-Vorhersage",
     "tomorrow": "Morgen",
     "today": "Heute",
-    "now": "Jetzt"
+    "now": "Jetzt",
+    "source": {
+      "label": "Quelle",
+      "updatedJustNow": "gerade aktualisiert",
+      "updatedMinutes": "aktualisiert {value}",
+      "updatedHours": "aktualisiert {value}",
+      "blended": "hohe Sicherheit (kombiniert)",
+      "cached": "zwischengespeichert"
+    }
+  },
+  "climate": {
+    "eyebrow": "Klima · heute vs. {baseline}",
+    "warmer": "{value}° wärmer als üblich",
+    "cooler": "{value}° kühler als üblich",
+    "average": "Etwa durchschnittlich für heute",
+    "today": "Heute",
+    "normal": "Normal"
+  },
+  "nowcast": {
+    "rainStarting": "Regen beginnt in ~{value} Min.",
+    "rainStartingSub": "Schnapp dir einen Schirm, bevor du losgehst",
+    "rainStopping": "Regen endet in ~{value} Min.",
+    "rainStoppingSub": "Danach wird es im restlichen Zeitraum trocken",
+    "rainContinuing": "Regen hält an",
+    "rainContinuingSub": "Keine Pause in den nächsten Stunden",
+    "now": "jetzt",
+    "rateMm": "{value} mm/h",
+    "rateIn": "{value} in/h"
   },
   "alerts": {
     "heading": "Aktive Warnungen",
@@ -150,11 +188,43 @@
     "search": "Suchen"
   },
   "radar": {
+    "opacity": "Deckkraft",
+    "timeline": "Radar-Zeitleiste",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "now": "jetzt",
     "layers": {
       "precipitation": "Niederschlag",
       "clouds": "Wolken",
       "wind": "Wind",
-      "temperature": "Temperatur"
+      "temperature": "Temperatur",
+      "satellite": "Satellit"
+    }
+  },
+  "push": {
+    "title": "Unwetterwarnungen erhalten",
+    "body": "Erhalte Gewitter-, Schnee- und Windwarnungen für diesen Ort, auch wenn der Tab geschlossen ist.",
+    "enable": "Warnungen aktivieren",
+    "enabling": "Wird aktiviert…",
+    "disable": "Deaktivieren",
+    "subscribedLine": "Du erhältst hier Unwetterwarnungen.",
+    "deniedTitle": "Benachrichtigungen sind blockiert",
+    "deniedBody": "Erlaube Benachrichtigungen in den Browser-Einstellungen, um Unwetterwarnungen zu erhalten.",
+    "errorPrefix": "Abonnement fehlgeschlagen",
+    "severityLabel": "Benachrichtige mich über",
+    "toast": {
+      "subscribeFailTitle": "Abonnement fehlgeschlagen",
+      "subscribeFailBody": "Bitte gleich noch einmal versuchen.",
+      "enabledTitle": "Warnungen aktiviert",
+      "enabledBody": "Unwetterwarnungen erreichen dieses Gerät.",
+      "disabledTitle": "Warnungen deaktiviert",
+      "disabledBody": "Du erhältst keine Unwetterwarnungen mehr."
+    },
+    "severity": {
+      "extreme": "Extrem",
+      "severe": "Stark",
+      "moderate": "Moderat",
+      "minor": "Gering"
     }
   },
   "compare": {

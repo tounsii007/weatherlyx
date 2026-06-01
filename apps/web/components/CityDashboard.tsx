@@ -23,7 +23,7 @@ import { MinutelyNowcastCard } from '@/components/MinutelyNowcastCard';
 import { CityMetricBento } from '@/components/city/CityMetricBento';
 import { CitySkeleton } from '@/components/city/CitySkeleton';
 import { SunMoonSection } from '@/components/city/SunMoonSection';
-import { conditionPhrase } from '@/components/city/weather-helpers';
+import { conditionPhrase, localizedSourceLabels } from '@/components/city/weather-helpers';
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
 
@@ -126,7 +126,12 @@ export function CityDashboard({ placeId }: { placeId: number }) {
 
       {/* Provenance footer — quiet "Source: … · updated N min ago" line,
           with a blended-confidence chip for ensemble readings. */}
-      <ForecastSource meta={wx.data.meta} locale={wx.data.locale} className="pt-1" />
+      <ForecastSource
+        meta={wx.data.meta}
+        locale={wx.data.locale}
+        className="pt-1"
+        {...localizedSourceLabels(t, wx.data.locale, wx.data.meta)}
+      />
     </div>
   );
 }

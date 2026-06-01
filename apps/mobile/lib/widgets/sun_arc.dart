@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/tokens.dart';
 import '../core/theme/weather_palette.dart';
+import '../l10n/gen/app_localizations.dart';
 import 'primitives/surface.dart';
 
 /// SunArc — half-circle visualisation of the sun's path across the day.
@@ -119,6 +120,7 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (dayLength == null && moonPhase == null) return const SizedBox.shrink();
+    final l = AppL.of(context);
     final scheme = Theme.of(context).colorScheme;
     final muted = scheme.onSurfaceVariant;
     final strong = scheme.onSurface.withValues(alpha: 0.85);
@@ -140,7 +142,7 @@ class _Footer extends StatelessWidget {
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          'Daylight $dayLength',
+                          l.sunDaylight(dayLength!),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -164,7 +166,7 @@ class _Footer extends StatelessWidget {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          _moonLabel(moonPhase!),
+                          _moonLabel(moonPhase!, l),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
@@ -212,15 +214,15 @@ class _Footer extends StatelessWidget {
     return '🌘';
   }
 
-  static String _moonLabel(double p) {
-    if (p < 0.0625 || p >= 0.9375) return 'New moon';
-    if (p < 0.1875) return 'Waxing crescent';
-    if (p < 0.3125) return 'First quarter';
-    if (p < 0.4375) return 'Waxing gibbous';
-    if (p < 0.5625) return 'Full moon';
-    if (p < 0.6875) return 'Waning gibbous';
-    if (p < 0.8125) return 'Last quarter';
-    return 'Waning crescent';
+  static String _moonLabel(double p, AppL l) {
+    if (p < 0.0625 || p >= 0.9375) return l.moonNew;
+    if (p < 0.1875) return l.moonWaxingCrescent;
+    if (p < 0.3125) return l.moonFirstQuarter;
+    if (p < 0.4375) return l.moonWaxingGibbous;
+    if (p < 0.5625) return l.moonFull;
+    if (p < 0.6875) return l.moonWaningGibbous;
+    if (p < 0.8125) return l.moonLastQuarter;
+    return l.moonWaningCrescent;
   }
 }
 

@@ -31,6 +31,11 @@ class HomeScreen extends ConsumerWidget {
             onPressed: () => context.push('/search'),
           ),
           IconButton(
+            icon: const Icon(Icons.star_outline),
+            tooltip: l.favoritesTitle,
+            onPressed: () => context.push('/favorites'),
+          ),
+          IconButton(
             icon: const Icon(Icons.compare_arrows),
             tooltip: l.compareTitle,
             onPressed: () => context.push('/compare'),

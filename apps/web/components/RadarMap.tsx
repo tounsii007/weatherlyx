@@ -3,9 +3,9 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 import { SegmentedControl, Surface } from '@weatherlyx/ui';
-import { Cloud, CloudRain, Pause, Play, Sun, Wind } from 'lucide-react';
+import { Cloud, CloudRain, Pause, Play, Satellite, Sun, Wind } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Map, { NavigationControl, GeolocateControl, Layer, Source } from 'react-map-gl/maplibre';
 
 const DEFAULT_VIEW = { longitude: 10.18, latitude: 36.8, zoom: 5 };
@@ -13,12 +13,16 @@ const FRAME_MS = 600;
 
 const LAYER_OPTIONS = [
   { value: 'precipitation', i18nKey: 'radar.layers.precipitation' as const, Icon: CloudRain },
+  { value: 'satellite',     i18nKey: 'radar.layers.satellite'     as const, Icon: Satellite },
   { value: 'clouds',        i18nKey: 'radar.layers.clouds'        as const, Icon: Cloud },
   { value: 'wind',          i18nKey: 'radar.layers.wind'          as const, Icon: Wind },
   { value: 'temperature',   i18nKey: 'radar.layers.temperature'   as const, Icon: Sun },
 ] as const;
 
 type LayerId = (typeof LAYER_OPTIONS)[number]['value'];
+
+/** Layers that carry a time dimension and play through the shared timeline. */
+const ANIMATED_LAYERS = new Set<LayerId>(['precipitation', 'satellite']);
 
 interface RadarFrame {
   time: number;
@@ -29,12 +33,15 @@ interface RadarFrame {
 /**
  * RadarMap — interactive, animated weather radar.
  *
- * The precipitation layer plays back a timeline of RainViewer frames (past
- * observations + short-range nowcast). Each frame is its own raster layer kept
- * at zero opacity; the player reveals exactly one at a time via a paint-opacity
+ * The precipitation and satellite layers each play back a timeline of
+ * RainViewer frames (radar = past observations + short-range nowcast; satellite
+ * = infrared observations). Each frame is its own raster layer kept at zero
+ * opacity; the player reveals exactly one at a time via a paint-opacity
  * crossfade, so frames are fetched once and animation never re-downloads or
- * flickers. The OWM layers (clouds/wind/temp) have no time dimension, so they
- * render as a single static overlay and the timeline hides.
+ * flickers. Both share the identical timeline/scrubber/playback — only the
+ * driving frame set changes with the active layer. The OWM layers
+ * (clouds/wind/temp) have no time dimension, so they render as a single static
+ * overlay and the timeline hides.
  *
  * Chrome:
  *   - Top-center: layer picker (keyboard-accessible SegmentedControl).
@@ -47,23 +54,24 @@ export function RadarMap() {
   const [layer, setLayer] = useState<LayerId>('precipitation');
   const [opacity, setOpacity] = useState(0.65);
   const [frames, setFrames] = useState<RadarFrame[]>([]);
+  const [satFrames, setSatFrames] = useState<RadarFrame[]>([]);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
   const styleUrl =
     process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? 'https://demotiles.maplibre.org/style.json';
 
-  // Pull the frame index once on mount.
+  // Pull both frame timelines (radar + satellite) once on mount.
   useEffect(() => {
     let alive = true;
     fetch('/api/radar/frames')
-      .then((r) => (r.ok ? r.json() : { frames: [] }))
-      .then((d: { frames?: RadarFrame[] }) => {
+      .then((r) => (r.ok ? r.json() : { frames: [], satellite: [] }))
+      .then((d: { frames?: RadarFrame[]; satellite?: RadarFrame[] }) => {
         if (!alive) return;
         const f = d.frames ?? [];
         setFrames(f);
+        setSatFrames(d.satellite ?? []);
         // Start on the most recent observation (last non-forecast frame).
-        const lastPast = f.reduce((acc, fr, i) => (fr.forecast ? acc : i), 0);
-        setIdx(lastPast);
+        setIdx(lastPastIndex(f));
       })
       .catch(() => {/* radar stays static if the index is unavailable */});
     return () => {
@@ -71,16 +79,36 @@ export function RadarMap() {
     };
   }, []);
 
-  const animated = layer === 'precipitation' && frames.length > 1;
+  // The frame set driving the timeline depends on the active layer; satellite
+  // and precipitation reuse the very same playback machinery below.
+  const activeFrames = useMemo(
+    () => (layer === 'satellite' ? satFrames : frames),
+    [layer, satFrames, frames],
+  );
+  const animated = ANIMATED_LAYERS.has(layer) && activeFrames.length > 1;
 
-  // Playback ticker.
+  /** Switch layers, re-seating the playhead on the new layer's latest frame so
+   *  an animated layer always opens on "now" rather than a stale index. */
+  const changeLayer = (next: LayerId) => {
+    setLayer(next);
+    const nextFrames = next === 'satellite' ? satFrames : frames;
+    if (ANIMATED_LAYERS.has(next)) {
+      setIdx(lastPastIndex(nextFrames));
+      setPlaying(true);
+    }
+  };
+
+  // Playback ticker — shared by every animated layer.
   useEffect(() => {
     if (!animated || !playing) return;
-    const id = setInterval(() => setIdx((i) => (i + 1) % frames.length), FRAME_MS);
+    const id = setInterval(() => setIdx((i) => (i + 1) % activeFrames.length), FRAME_MS);
     return () => clearInterval(id);
-  }, [animated, playing, frames.length]);
+  }, [animated, playing, activeFrames.length]);
 
-  const current = frames[idx];
+  // Keep idx in range if the active frame set shrank (e.g. layer switch before
+  // the new set's length was reflected in a clamped playhead).
+  const safeIdx = activeFrames.length > 0 ? Math.min(idx, activeFrames.length - 1) : 0;
+  const current = activeFrames[safeIdx];
 
   return (
     <div className="relative h-full w-full">
@@ -89,19 +117,21 @@ export function RadarMap() {
         <GeolocateControl position="top-right" />
 
         {animated ? (
-          // One raster layer per frame; only the active one is opaque.
-          frames.map((f, i) => (
+          // One raster layer per frame; only the active one is opaque. Source
+          // ids are namespaced by layer so radar and satellite tile sets never
+          // collide when toggling between the two animated layers.
+          activeFrames.map((f, i) => (
             <Source
-              key={f.path}
-              id={`wxlyx-radar-${i}`}
+              key={`${layer}-${f.path}`}
+              id={`wxlyx-${layer}-${i}`}
               type="raster"
-              tiles={[`/api/tiles/precipitation/{z}/{x}/{y}?path=${encodeURIComponent(f.path)}`]}
+              tiles={[`/api/tiles/${layer}/{z}/{x}/{y}?path=${encodeURIComponent(f.path)}`]}
               tileSize={256}
             >
               <Layer
-                id={`wxlyx-radar-${i}-l`}
+                id={`wxlyx-${layer}-${i}-l`}
                 type="raster"
-                paint={{ 'raster-opacity': i === idx ? opacity : 0 }}
+                paint={{ 'raster-opacity': i === safeIdx ? opacity : 0 }}
               />
             </Source>
           ))
@@ -123,7 +153,7 @@ export function RadarMap() {
           <SegmentedControl
             ariaLabel={t('nav.radar')}
             value={layer}
-            onChange={(v) => setLayer(v as LayerId)}
+            onChange={(v) => changeLayer(v as LayerId)}
             size="md"
             options={LAYER_OPTIONS.map(({ value, i18nKey, Icon }) => ({
               value,
@@ -134,14 +164,14 @@ export function RadarMap() {
         </div>
       </div>
 
-      {/* Bottom-center: animation timeline (radar only) */}
+      {/* Bottom-center: animation timeline (animated layers only) */}
       {animated && current && (
         <div className="pointer-events-auto absolute inset-x-0 bottom-6 z-10 flex justify-center px-4 sm:bottom-8">
           <Surface tier="3" radius="xl" className="flex w-full max-w-md items-center gap-3 px-3 py-2">
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
-              aria-label={playing ? 'Pause' : 'Play'}
+              aria-label={playing ? t('radar.pause') : t('radar.play')}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-weather hover:bg-white/10"
             >
               {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
@@ -149,14 +179,14 @@ export function RadarMap() {
             <input
               type="range"
               min={0}
-              max={frames.length - 1}
+              max={activeFrames.length - 1}
               step={1}
-              value={idx}
+              value={safeIdx}
               onChange={(e) => {
                 setPlaying(false);
                 setIdx(Number(e.target.value));
               }}
-              aria-label="Radar timeline"
+              aria-label={t('radar.timeline')}
               className="h-1 flex-1 cursor-pointer appearance-none rounded-pill bg-white/10 accent-weather"
             />
             <span
@@ -165,7 +195,7 @@ export function RadarMap() {
                 current.forecast ? 'text-[#818cf8]' : 'text-fg',
               ].join(' ')}
             >
-              {frameLabel(current.time)}
+              {frameLabel(current.time, t)}
             </span>
           </Surface>
         </div>
@@ -175,7 +205,7 @@ export function RadarMap() {
       <div className="pointer-events-auto absolute bottom-6 left-4 z-10 hidden sm:flex sm:bottom-8">
         <Surface tier="3" radius="xl" className="flex items-center gap-3 px-4 py-2.5">
           <span className="text-fluid-xs font-semibold uppercase tracking-[0.16em] text-muted-fg">
-            Opacity
+            {t('radar.opacity')}
           </span>
           <input
             type="range"
@@ -184,7 +214,7 @@ export function RadarMap() {
             step={0.05}
             value={opacity}
             onChange={(e) => setOpacity(Number(e.target.value))}
-            aria-label="Layer opacity"
+            aria-label={t('radar.opacity')}
             className="h-1 w-32 cursor-pointer appearance-none rounded-pill bg-white/10 accent-weather"
           />
           <span className="w-9 text-right text-fluid-xs tabular-nums text-fg/80">
@@ -196,10 +226,16 @@ export function RadarMap() {
   );
 }
 
+/** Index of the most recent observation (last non-forecast frame) in a frame
+ *  set, or 0 when there are none. Used to open animated layers on "now". */
+function lastPastIndex(frames: RadarFrame[]): number {
+  return frames.reduce((acc, fr, i) => (fr.forecast ? acc : i), 0);
+}
+
 /** Relative-time label for a frame, e.g. "−40m", "now", "+30m". */
-function frameLabel(unixSeconds: number): string {
+function frameLabel(unixSeconds: number, t: ReturnType<typeof useTranslations>): string {
   const deltaMin = Math.round((unixSeconds * 1000 - Date.now()) / 60000);
-  if (deltaMin === 0) return 'now';
+  if (deltaMin === 0) return t('radar.now');
   if (deltaMin > 0) return `+${deltaMin}m`;
   return `−${Math.abs(deltaMin)}m`;
 }

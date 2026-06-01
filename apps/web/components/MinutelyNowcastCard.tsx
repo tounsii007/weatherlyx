@@ -4,6 +4,7 @@ import type { MinutelyPoint, Units } from '@weatherlyx/shared';
 import { MotionDiv, Surface } from '@weatherlyx/ui';
 import { useReducedMotion } from 'framer-motion';
 import { CloudRain, Umbrella } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 interface MinutelyNowcastCardProps {
@@ -29,11 +30,19 @@ const REF_INTENSITY = 8;
  * only appears when it has something useful to say — the Dark Sky behaviour.
  */
 export function MinutelyNowcastCard({ minutely, units }: MinutelyNowcastCardProps) {
+  const t = useTranslations();
   const reduce = useReducedMotion() ?? false;
   const pts = useMemo(() => (minutely ?? []).slice(0, 9), [minutely]);
 
-  const headline = useMemo(() => deriveHeadline(pts), [pts]);
-  if (pts.length < 2 || !headline) return null;
+  const spec = useMemo(() => deriveHeadline(pts), [pts]);
+  if (pts.length < 2 || !spec) return null;
+
+  // Resolve the localized title/subtitle from the headline descriptor. The
+  // `{value}` placeholder carries the rounded minutes-to-change.
+  const titleKey = `nowcast.${spec.kind}` as const;
+  const subKey = `nowcast.${spec.kind}Sub` as const;
+  const title = t(titleKey as never, { value: spec.minutes ?? 0 } as never);
+  const subtitle = t(subKey as never);
 
   const peak = Math.max(...pts.map((p) => p.precipitationMm));
 
@@ -53,20 +62,20 @@ export function MinutelyNowcastCard({ minutely, units }: MinutelyNowcastCardProp
       <div className="flex items-center gap-2.5">
         <span
           className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
-          style={{ backgroundColor: `${headline.color}26`, color: headline.color }}
+          style={{ backgroundColor: `${spec.color}26`, color: spec.color }}
         >
-          <headline.Icon className="h-4 w-4" aria-hidden />
+          <spec.Icon className="h-4 w-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <div className="font-display text-fluid-base font-semibold leading-tight tracking-tight-x">
-            {headline.title}
+            {title}
           </div>
-          {headline.subtitle && (
-            <div className="truncate text-fluid-xs text-muted-fg">{headline.subtitle}</div>
+          {subtitle && (
+            <div className="truncate text-fluid-xs text-muted-fg">{subtitle}</div>
           )}
         </div>
         <span className="shrink-0 text-fluid-xs tabular-nums text-muted-fg">
-          {fmtRate(peak, units)}
+          {fmtRate(peak, units, t)}
         </span>
       </div>
 
@@ -96,23 +105,29 @@ export function MinutelyNowcastCard({ minutely, units }: MinutelyNowcastCardProp
 
       {/* Axis labels — first / middle / last */}
       <div className="mt-1.5 flex justify-between text-[10px] tabular-nums text-muted-fg">
-        <span>now</span>
-        <span>{relLabel(pts[Math.floor(pts.length / 2)]!, pts[0]!)}</span>
-        <span>{relLabel(pts[pts.length - 1]!, pts[0]!)}</span>
+        <span>{t('nowcast.now')}</span>
+        <span>{relLabel(pts[Math.floor(pts.length / 2)]!, pts[0]!, t)}</span>
+        <span>{relLabel(pts[pts.length - 1]!, pts[0]!, t)}</span>
       </div>
     </Surface>
     </MotionDiv>
   );
 }
 
-interface Headline {
-  title: string;
-  subtitle?: string;
+type Translate = ReturnType<typeof useTranslations>;
+
+/** i18n-resolvable headline descriptor — text is looked up in the component so
+ *  this stays a pure, locale-agnostic data transform. `kind` maps to the
+ *  `nowcast.<kind>` / `nowcast.<kind>Sub` message keys. */
+interface HeadlineSpec {
+  kind: 'rainStopping' | 'rainContinuing' | 'rainStarting';
+  /** Rounded minutes-to-change for the `{value}` placeholder (omitted when N/A). */
+  minutes?: number;
   Icon: typeof CloudRain;
   color: string;
 }
 
-function deriveHeadline(pts: MinutelyPoint[]): Headline | null {
+function deriveHeadline(pts: MinutelyPoint[]): HeadlineSpec | null {
   if (pts.length < 2) return null;
   const anyWet = pts.some((p) => p.precipitationMm > WET);
   if (!anyWet) return null; // dry window → card hidden
@@ -126,28 +141,13 @@ function deriveHeadline(pts: MinutelyPoint[]): Headline | null {
   if (wetNow) {
     const stopIdx = pts.findIndex((p) => p.precipitationMm <= WET);
     if (stopIdx > 0) {
-      return {
-        title: `Rain stopping in ~${minutesTo(stopIdx)} min`,
-        subtitle: 'Then clearing for the rest of the window',
-        Icon: Umbrella,
-        color: '#38bdf8',
-      };
+      return { kind: 'rainStopping', minutes: minutesTo(stopIdx), Icon: Umbrella, color: '#38bdf8' };
     }
-    return {
-      title: 'Rain continuing',
-      subtitle: 'No let-up in the next couple of hours',
-      Icon: CloudRain,
-      color: '#38bdf8',
-    };
+    return { kind: 'rainContinuing', Icon: CloudRain, color: '#38bdf8' };
   }
 
   const startIdx = pts.findIndex((p) => p.precipitationMm > WET);
-  return {
-    title: `Rain starting in ~${minutesTo(startIdx)} min`,
-    subtitle: 'Grab an umbrella before you head out',
-    Icon: Umbrella,
-    color: '#818cf8',
-  };
+  return { kind: 'rainStarting', minutes: minutesTo(startIdx), Icon: Umbrella, color: '#818cf8' };
 }
 
 function barColor(mmh: number): string {
@@ -156,16 +156,16 @@ function barColor(mmh: number): string {
   return '#0ea5e9'; // light → sky
 }
 
-function relLabel(p: MinutelyPoint, first: MinutelyPoint): string {
+function relLabel(p: MinutelyPoint, first: MinutelyPoint, t: Translate): string {
   const m = Math.round((new Date(p.time).getTime() - new Date(first.time).getTime()) / 60000);
-  if (m <= 0) return 'now';
+  if (m <= 0) return t('nowcast.now');
   if (m % 60 === 0) return `+${m / 60}h`;
   return `+${m}m`;
 }
 
-function fmtRate(mmh: number, units: Units): string {
+function fmtRate(mmh: number, units: Units, t: Translate): string {
   if (units.precipitation === 'in') {
-    return `${(mmh * 0.0393701).toFixed(2)} in/h`;
+    return t('nowcast.rateIn', { value: (mmh * 0.0393701).toFixed(2) });
   }
-  return `${mmh >= 1 ? Math.round(mmh) : mmh.toFixed(1)} mm/h`;
+  return t('nowcast.rateMm', { value: mmh >= 1 ? Math.round(mmh) : mmh.toFixed(1) });
 }

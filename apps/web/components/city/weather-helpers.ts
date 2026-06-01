@@ -1,6 +1,7 @@
 import type {
   AirQuality,
   HourlyPoint,
+  SourceMeta,
   WeatherConditionCode,
 } from '@weatherlyx/shared';
 import type { useTranslations } from 'next-intl';
@@ -120,25 +121,6 @@ export function peakUvHour(
   return { time, value: Math.round(best.uvIndex) };
 }
 
-/** One-line health guidance keyed off the AQI category. Plain, calm language —
- *  actionable but never alarmist. */
-export function aqiGuidance(category: AirQuality['category']): string {
-  switch (category) {
-    case 'good':
-      return 'Air is clean — enjoy the outdoors.';
-    case 'moderate':
-      return 'Acceptable for most; unusually sensitive people may take it easy.';
-    case 'unhealthy-sg':
-      return 'Sensitive groups should limit prolonged exertion outside.';
-    case 'unhealthy':
-      return 'Everyone may feel effects — reduce strenuous activity outdoors.';
-    case 'very-unhealthy':
-      return 'Avoid outdoor exertion; keep windows closed if you can.';
-    case 'hazardous':
-      return 'Stay indoors — serious health effects for everyone.';
-  }
-}
-
 /** Identify the pollutant contributing most to poor air, normalising each
  *  species against a rough "unhealthy" reference concentration so they're
  *  comparable. Returns the display label of the dominant one, or null when no
@@ -162,4 +144,44 @@ export function dominantPollutant(aq: AirQuality): string | null {
     if (winner == null || ratio > winner.ratio) winner = { label, ratio };
   }
   return winner?.label ?? null;
+}
+
+/**
+ * Build the localized prop bundle for the (i18n-agnostic) `ForecastSource`
+ * component. The relative-time unit ("4 minutes ago") is formatted by
+ * `Intl.RelativeTimeFormat` for the active locale, then wrapped in the
+ * translated "updated {value}" phrase so both the wording and the number agree
+ * with the visitor's language.
+ */
+export function localizedSourceLabels(
+  t: ReturnType<typeof useTranslations>,
+  locale: string,
+  meta: SourceMeta,
+): { sourceLabel: string; blendedLabel: string; cachedLabel: string; updatedLabel: string } {
+  return {
+    sourceLabel: t('forecast.source.label'),
+    blendedLabel: t('forecast.source.blended'),
+    cachedLabel: t('forecast.source.cached'),
+    updatedLabel: localizedUpdated(t, locale, meta.ageSeconds),
+  };
+}
+
+function localizedUpdated(
+  t: ReturnType<typeof useTranslations>,
+  locale: string,
+  ageSeconds: number,
+): string {
+  const min = Math.round(ageSeconds / 60);
+  if (min < 1) return t('forecast.source.updatedJustNow');
+  let rtf: Intl.RelativeTimeFormat;
+  try {
+    rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  } catch {
+    rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  }
+  if (min >= 60) {
+    const h = Math.round(min / 60);
+    return t('forecast.source.updatedHours', { value: rtf.format(-h, 'hour') });
+  }
+  return t('forecast.source.updatedMinutes', { value: rtf.format(-min, 'minute') });
 }

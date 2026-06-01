@@ -7,7 +7,7 @@ import { Flower2, HeartPulse, Leaf, Sprout, Wind } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
-import { aqiGuidance, dominantPollutant } from './city/weather-helpers';
+import { dominantPollutant } from './city/weather-helpers';
 
 interface AirQualityCardProps {
   data: AirQuality | null;
@@ -37,7 +37,9 @@ export function AirQualityCard({ data }: AirQualityCardProps) {
   // burden right now (used to spotlight a single tile in the grid). On a
   // genuinely clean day we skip the spotlight so we don't dramatise a
   // near-zero reading.
-  const guidance = aqiGuidance(category);
+  const guidance = t.has(`airQuality.guidance.${category}`)
+    ? t(`airQuality.guidance.${category}` as never)
+    : '';
   const dominant = category === 'good' ? null : dominantPollutant(data);
 
   const pollutants: Array<{ label: string; value: number | null; unit: string }> = [
@@ -77,9 +79,9 @@ export function AirQualityCard({ data }: AirQualityCardProps) {
               className="px-3 py-2 transition-shadow duration-flow ease-standard hover:shadow-glass"
             >
               <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-muted-fg">
-                Next 24h
+                {t.has('airQuality.next24h') ? t('airQuality.next24h' as never) : 'Next 24h'}
               </div>
-              <AqiSparkline hours={data.hourly} />
+              <AqiSparkline hours={data.hourly} t={t} />
             </Surface>
           )}
         </div>
@@ -116,7 +118,7 @@ export function AirQualityCard({ data }: AirQualityCardProps) {
                     </span>
                     {isDominant && (
                       <span className="rounded-pill bg-weather/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.1em] text-weather">
-                        Main
+                        {t.has('airQuality.dominant') ? t('airQuality.dominant' as never) : 'Main'}
                       </span>
                     )}
                   </div>
@@ -140,9 +142,9 @@ export function AirQualityCard({ data }: AirQualityCardProps) {
       {/* Pollen row — only render when the provider returned any pollen */}
       {pollen && (pollen.grass != null || pollen.tree != null || pollen.weed != null) && (
         <div className="mt-3 grid grid-cols-3 gap-3">
-          <PollenTile label="Grass" value={pollen.grass} icon={<Sprout className="h-4 w-4" aria-hidden />} delay={0.06} />
-          <PollenTile label="Tree"  value={pollen.tree}  icon={<Leaf className="h-4 w-4" aria-hidden />}   delay={0.10} />
-          <PollenTile label="Weed"  value={pollen.weed}  icon={<Flower2 className="h-4 w-4" aria-hidden />} delay={0.14} />
+          <PollenTile label={t('airQuality.pollen.grass')} value={pollen.grass} icon={<Sprout className="h-4 w-4" aria-hidden />} delay={0.06} t={t} />
+          <PollenTile label={t('airQuality.pollen.tree')}  value={pollen.tree}  icon={<Leaf className="h-4 w-4" aria-hidden />}   delay={0.10} t={t} />
+          <PollenTile label={t('airQuality.pollen.weed')}  value={pollen.weed}  icon={<Flower2 className="h-4 w-4" aria-hidden />} delay={0.14} t={t} />
         </div>
       )}
     </section>
@@ -156,7 +158,9 @@ export function AirQualityCard({ data }: AirQualityCardProps) {
  * afternoon followed by an evening spike turns the line warning-orange rather
  * than hiding the bump in a neutral palette.
  */
-function AqiSparkline({ hours }: { hours: AirQualityHour[] }) {
+type Translate = ReturnType<typeof useTranslations>;
+
+function AqiSparkline({ hours, t }: { hours: AirQualityHour[]; t: Translate }) {
   const { path, peak, stroke } = useMemo(() => {
     const values = hours.map((h) => h.aqi).filter((v): v is number => v != null);
     if (values.length < 2) return { path: '', peak: 0, stroke: 'currentColor' };
@@ -194,19 +198,27 @@ function AqiSparkline({ hours }: { hours: AirQualityHour[] }) {
       <svg viewBox="0 0 200 28" className="h-4 flex-1" aria-hidden>
         <path d={path} fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="text-[10px] tabular-nums text-muted-fg">peak {Math.round(peak)}</span>
+      <span className="text-[10px] tabular-nums text-muted-fg">
+        {t.has('airQuality.peak')
+          ? t('airQuality.peak' as never, { value: Math.round(peak) } as never)
+          : `peak ${Math.round(peak)}`}
+      </span>
     </div>
   );
 }
 
 function PollenTile({
-  label, value, icon, delay,
-}: { label: string; value: number | null; icon: React.ReactNode; delay: number }) {
+  label, value, icon, delay, t,
+}: { label: string; value: number | null; icon: React.ReactNode; delay: number; t: Translate }) {
+  const hint =
+    value != null
+      ? t(`airQuality.pollen.severity.${pollenSeverityKey(value)}` as never)
+      : undefined;
   return (
     <MetricCard
       label={label}
       value={value != null ? `${value.toFixed(1)}` : '—'}
-      hint={value != null ? pollenSeverity(value) : undefined}
+      hint={hint}
       icon={icon}
       tone={value != null ? pollenTone(value) : 'neutral'}
       delay={delay}
@@ -249,13 +261,14 @@ function prettifyCategory(c: AirQuality['category']): string {
   }
 }
 
-/** Pollen scale (grains/m³) — using EAA/EAACI common bands. */
-function pollenSeverity(v: number): string {
-  if (v < 1)   return 'None';
-  if (v < 10)  return 'Low';
-  if (v < 50)  return 'Moderate';
-  if (v < 200) return 'High';
-  return 'Very high';
+/** Pollen scale (grains/m³) — using EAA/EAACI common bands. Returns the message
+ *  key suffix under `airQuality.pollen.severity.*`. */
+function pollenSeverityKey(v: number): 'none' | 'low' | 'moderate' | 'high' | 'very-high' {
+  if (v < 1)   return 'none';
+  if (v < 10)  return 'low';
+  if (v < 50)  return 'moderate';
+  if (v < 200) return 'high';
+  return 'very-high';
 }
 
 function pollenTone(v: number): 'success' | 'warning' | 'danger' | 'neutral' {

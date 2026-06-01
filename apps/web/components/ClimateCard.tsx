@@ -5,6 +5,7 @@ import { fmtTemp, type Units } from '@weatherlyx/shared';
 import { MotionDiv, Surface } from '@weatherlyx/ui';
 import { useReducedMotion } from 'framer-motion';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { useApi } from '@/lib/api-context';
 
@@ -30,6 +31,7 @@ interface ClimateCardProps {
  */
 export function ClimateCard({ lat, lon, todayMin, todayMax, units, locale }: ClimateCardProps) {
   const api = useApi();
+  const t = useTranslations();
   const reduce = useReducedMotion() ?? false;
   const { data } = useClimateNormal(api, lat, lon);
   if (!data) return null;
@@ -42,9 +44,11 @@ export function ClimateCard({ lat, lon, todayMin, todayMax, units, locale }: Cli
 
   const tone = warm ? '#f97316' : cool ? '#38bdf8' : '#94a3b8';
   const Icon = warm ? TrendingUp : cool ? TrendingDown : Minus;
-  const headline = warm || cool
-    ? `${Math.abs(rounded)}° ${warm ? 'warmer' : 'cooler'} than usual`
-    : 'About average for today';
+  const headline = warm
+    ? t('climate.warmer', { value: Math.abs(rounded) })
+    : cool
+      ? t('climate.cooler', { value: Math.abs(rounded) })
+      : t('climate.average');
 
   // Local scale for the two comparison bars.
   const lo = Math.min(todayMin, data.normalMin) - 1;
@@ -74,7 +78,7 @@ export function ClimateCard({ lat, lon, todayMin, todayMax, units, locale }: Cli
         </span>
         <div className="min-w-0 flex-1">
           <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-fg">
-            Climate · today vs {data.baseline}
+            {t('climate.eyebrow', { baseline: data.baseline })}
           </div>
           <div className="font-display text-fluid-base font-semibold leading-tight tracking-tight-x">
             {headline}
@@ -85,14 +89,14 @@ export function ClimateCard({ lat, lon, todayMin, todayMax, units, locale }: Cli
       {/* Two comparison bars — today's high vs the decadal normal high. */}
       <div className="mt-4 space-y-2.5">
         <CompareBar
-          label="Today"
+          label={t('climate.today')}
           valueLabel={fmtTemp(todayMax, units, locale)}
           end={pct(todayMax)}
           color={tone}
           delay={0.05}
         />
         <CompareBar
-          label="Normal"
+          label={t('climate.normal')}
           valueLabel={fmtTemp(data.normalMax, units, locale)}
           end={pct(data.normalMax)}
           color="rgba(148,163,184,0.6)"

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/tokens.dart';
 import '../data/models/weather.dart';
+import '../l10n/gen/app_localizations.dart';
 import 'primitives/section_header.dart';
 import 'primitives/surface.dart';
 
@@ -16,6 +17,7 @@ class AirQualityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL.of(context);
     final tone = _aqiColor(data.category);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final pollutants = <_PollutantData>[
@@ -33,7 +35,7 @@ class AirQualityCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(eyebrow: 'Air & pollen', title: 'Air quality'),
+        SectionHeader(eyebrow: l.airEyebrow, title: l.airTitle),
         Surface(
           tier: SurfaceTier.t2,
           radius: WxTokens.radiusLg,
@@ -69,7 +71,7 @@ class AirQualityCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${_categoryLabel(data.category)} · ${data.aqiScale == 'us-epa' ? 'US AQI' : 'EU AQI'}',
+                          '${_categoryLabel(data.category, l)} · ${data.aqiScale == 'us-epa' ? l.airScaleUs : l.airScaleEu}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11.5, color: tone),
@@ -98,7 +100,7 @@ class AirQualityCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      _healthGuidance(data.category),
+                      _healthGuidance(data.category, l),
                       style: TextStyle(fontSize: 12, height: 1.35, color: muted),
                     ),
                   ),
@@ -106,7 +108,7 @@ class AirQualityCard extends StatelessWidget {
               ),
               if (dominant != null) ...[
                 const SizedBox(height: 6),
-                _DominantNote(label: dominant.label, tone: tone),
+                _DominantNote(label: dominant.label, tone: tone, l: l),
               ],
               const SizedBox(height: WxTokens.space4),
               // Pollutant grid — all six, two rows of three. A fixed tile
@@ -135,7 +137,7 @@ class AirQualityCard extends StatelessWidget {
               if (data.pollen?.hasAny ?? false) ...[
                 const SizedBox(height: WxTokens.space4),
                 Text(
-                  'POLLEN',
+                  l.pollenTitle.toUpperCase(),
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -146,11 +148,11 @@ class AirQualityCard extends StatelessWidget {
                 const SizedBox(height: WxTokens.space2),
                 Row(
                   children: [
-                    Expanded(child: _PollenTile(label: 'Grass', value: data.pollen!.grass)),
+                    Expanded(child: _PollenTile(label: l.pollenGrass, value: data.pollen!.grass, l: l)),
                     const SizedBox(width: WxTokens.space2),
-                    Expanded(child: _PollenTile(label: 'Tree', value: data.pollen!.tree)),
+                    Expanded(child: _PollenTile(label: l.pollenTree, value: data.pollen!.tree, l: l)),
                     const SizedBox(width: WxTokens.space2),
-                    Expanded(child: _PollenTile(label: 'Weed', value: data.pollen!.weed)),
+                    Expanded(child: _PollenTile(label: l.pollenWeed, value: data.pollen!.weed, l: l)),
                   ],
                 ),
               ],
@@ -192,9 +194,10 @@ class _PollutantData {
 }
 
 class _DominantNote extends StatelessWidget {
-  const _DominantNote({required this.label, required this.tone});
+  const _DominantNote({required this.label, required this.tone, required this.l});
   final String label;
   final Color tone;
+  final AppL l;
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +213,7 @@ class _DominantNote extends StatelessWidget {
           Icon(Icons.trending_up, size: 12, color: tone),
           const SizedBox(width: 4),
           Text(
-            'Main pollutant · $label',
+            l.airMainPollutant(label),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -301,9 +304,10 @@ class _Pollutant extends StatelessWidget {
 }
 
 class _PollenTile extends StatelessWidget {
-  const _PollenTile({required this.label, required this.value});
+  const _PollenTile({required this.label, required this.value, required this.l});
   final String label;
   final double? value;
+  final AppL l;
 
   @override
   Widget build(BuildContext context) {
@@ -327,7 +331,7 @@ class _PollenTile extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            value != null ? _pollenSeverity(value!) : '—',
+            value != null ? _pollenSeverity(value!, l) : '—',
             style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: tone),
           ),
         ],
@@ -400,20 +404,20 @@ Color _aqiColor(String category) {
   }
 }
 
-String _categoryLabel(String category) {
+String _categoryLabel(String category, AppL l) {
   switch (category) {
     case 'good':
-      return 'Good';
+      return l.airCategoryGood;
     case 'moderate':
-      return 'Moderate';
+      return l.airCategoryModerate;
     case 'unhealthy-sg':
-      return 'Unhealthy (sensitive)';
+      return l.airCategoryUnhealthySensitive;
     case 'unhealthy':
-      return 'Unhealthy';
+      return l.airCategoryUnhealthy;
     case 'very-unhealthy':
-      return 'Very unhealthy';
+      return l.airCategoryVeryUnhealthy;
     case 'hazardous':
-      return 'Hazardous';
+      return l.airCategoryHazardous;
     default:
       return category;
   }
@@ -421,22 +425,22 @@ String _categoryLabel(String category) {
 
 /// One-line, plain-language advice for each AQI band — what a reasonable
 /// person should actually do today.
-String _healthGuidance(String category) {
+String _healthGuidance(String category, AppL l) {
   switch (category) {
     case 'good':
-      return 'Air quality is great — ideal for outdoor activity.';
+      return l.airGuidanceGood;
     case 'moderate':
-      return 'Air quality is acceptable; unusually sensitive people may take it easy.';
+      return l.airGuidanceModerate;
     case 'unhealthy-sg':
-      return 'Sensitive groups should limit prolonged outdoor exertion.';
+      return l.airGuidanceUnhealthySensitive;
     case 'unhealthy':
-      return 'Everyone may feel effects — cut back on strenuous time outdoors.';
+      return l.airGuidanceUnhealthy;
     case 'very-unhealthy':
-      return 'Health alert: avoid outdoor exertion and keep windows closed.';
+      return l.airGuidanceVeryUnhealthy;
     case 'hazardous':
-      return 'Emergency conditions — stay indoors and use filtration if possible.';
+      return l.airGuidanceHazardous;
     default:
-      return 'Air quality data is available below.';
+      return l.airGuidanceUnknown;
   }
 }
 
@@ -447,10 +451,10 @@ Color _pollenColor(double? v) {
   return const Color(0xFFEF4444);
 }
 
-String _pollenSeverity(double v) {
-  if (v < 1) return 'None';
-  if (v < 10) return 'Low';
-  if (v < 50) return 'Moderate';
-  if (v < 200) return 'High';
-  return 'Very high';
+String _pollenSeverity(double v, AppL l) {
+  if (v < 1) return l.pollenNone;
+  if (v < 10) return l.pollenLow;
+  if (v < 50) return l.pollenModerate;
+  if (v < 200) return l.pollenHigh;
+  return l.pollenVeryHigh;
 }

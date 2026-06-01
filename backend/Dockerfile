@@ -5,7 +5,9 @@
 #   - default (CMD)               → API server (`dist/main.js`)
 #   - WORKER=health  (env)        → provider health worker
 #   - WORKER=alerts  (env)        → alerts ingest worker
-#   - WORKER=push    (env)        → push fanout worker
+#   - WORKER=push    (env)        → push fanout worker (severe-weather alerts)
+#   - WORKER=daily   (env)        → daily-summary sender worker
+#   - WORKER=rain    (env)        → rain-start sender worker
 #   - MIGRATE=true   (env)        → one-shot DB migration, then exit
 #
 # The dispatch happens in `docker-entrypoint.sh` so adding a new worker is a

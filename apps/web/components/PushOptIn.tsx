@@ -33,6 +33,10 @@ export interface PushOptInProps {
  */
 export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
   const t = useTranslations();
+  /** Translate with an English fallback, mirroring the `t.has()` pattern used
+   *  throughout this component so a not-yet-translated key never renders blank. */
+  const tt = (key: string, fallback: string): string =>
+    t.has(key as never) ? t(key as never) : fallback;
   const toast = useToast();
   const [state, setState] = useState<PushState | 'loading'>('loading');
   const [busy, setBusy] = useState(false);
@@ -65,14 +69,14 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
       setError(out.reason ?? 'unknown');
       toast.push({
         tone: 'danger',
-        title: 'Could not subscribe',
-        description: out.reason ?? 'Try again in a moment.',
+        title: tt('push.toast.subscribeFailTitle', 'Could not subscribe'),
+        description: out.reason ?? tt('push.toast.subscribeFailBody', 'Try again in a moment.'),
       });
     } else {
       toast.push({
         tone: 'success',
-        title: 'Alerts enabled',
-        description: 'Severe-weather notifications will reach this device.',
+        title: tt('push.toast.enabledTitle', 'Alerts enabled'),
+        description: tt('push.toast.enabledBody', 'Severe-weather notifications will reach this device.'),
       });
     }
     setState(await readPushState());
@@ -85,8 +89,8 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
     setState(await readPushState());
     toast.push({
       tone: 'info',
-      title: 'Alerts disabled',
-      description: 'You won’t receive severe-weather notifications.',
+      title: tt('push.toast.disabledTitle', 'Alerts disabled'),
+      description: tt('push.toast.disabledBody', 'You won’t receive severe-weather notifications.'),
     });
     setBusy(false);
   }
@@ -171,7 +175,7 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
         <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-fg">
           {t.has('push.severityLabel') ? t('push.severityLabel') : 'Notify me about'}
         </div>
-        <SeverityPicker value={severities} onChange={setSeverities} />
+        <SeverityPicker value={severities} onChange={setSeverities} t={t} />
       </div>
 
       <div className="mt-4 flex justify-end gap-2">
@@ -192,12 +196,14 @@ export function PushOptIn({ placeId, apiBaseUrl, authToken }: PushOptInProps) {
 }
 
 /** All four CAP severities, loudest first. Each maps to a value in the
- *  subscription `types` array the backend fan-out filters on. */
-const SEVERITY_OPTIONS: ReadonlyArray<{ value: string; label: string; tone: string }> = [
-  { value: 'extreme', label: 'Extreme', tone: 'border-danger/40 bg-danger/15 text-danger' },
-  { value: 'severe', label: 'Severe', tone: 'border-danger/30 bg-danger/10 text-danger' },
-  { value: 'moderate', label: 'Moderate', tone: 'border-warning/30 bg-warning/10 text-warning' },
-  { value: 'minor', label: 'Minor', tone: 'border-info/30 bg-info/10 text-info' },
+ *  subscription `types` array the backend fan-out filters on. The display label
+ *  is resolved from `push.severity.<value>` at render time; English copy here is
+ *  the no-i18n fallback. */
+const SEVERITY_OPTIONS: ReadonlyArray<{ value: string; fallback: string; tone: string }> = [
+  { value: 'extreme', fallback: 'Extreme', tone: 'border-danger/40 bg-danger/15 text-danger' },
+  { value: 'severe', fallback: 'Severe', tone: 'border-danger/30 bg-danger/10 text-danger' },
+  { value: 'moderate', fallback: 'Moderate', tone: 'border-warning/30 bg-warning/10 text-warning' },
+  { value: 'minor', fallback: 'Minor', tone: 'border-info/30 bg-info/10 text-info' },
 ];
 
 /** Multi-select chips for the alert-severity threshold. Toggling rebuilds the
@@ -205,9 +211,11 @@ const SEVERITY_OPTIONS: ReadonlyArray<{ value: string; label: string; tone: stri
 function SeverityPicker({
   value,
   onChange,
+  t,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const toggle = (v: string) =>
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
@@ -216,6 +224,8 @@ function SeverityPicker({
     <div className="flex flex-wrap gap-2">
       {SEVERITY_OPTIONS.map((opt) => {
         const active = value.includes(opt.value);
+        const key = `push.severity.${opt.value}`;
+        const label = t.has(key as never) ? t(key as never) : opt.fallback;
         return (
           <button
             key={opt.value}
@@ -227,7 +237,7 @@ function SeverityPicker({
               active ? opt.tone : 'border-white/10 bg-white/[0.03] text-muted-fg hover:bg-white/[0.06]',
             ].join(' ')}
           >
-            {opt.label}
+            {label}
           </button>
         );
       })}

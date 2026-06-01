@@ -59,6 +59,115 @@
   "aiSummaryTitle": "Today, in plain English",
   "aiSummaryLoading": "Generating your summary…",
   "aiSummaryRegenerate": "Regenerate",
+  "nowcastRainStarting": "Rain starting in ~{minutes} min",
+  "@nowcastRainStarting": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowcastRainStartingSub": "Grab an umbrella before you head out",
+  "nowcastRainStopping": "Rain stopping in ~{minutes} min",
+  "@nowcastRainStopping": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "nowcastRainStoppingSub": "Then clear for the rest of the window",
+  "nowcastRainContinuing": "Rain continuing",
+  "nowcastRainContinuingSub": "No let-up in the next couple of hours",
+  "nowcastNoRain": "No rain expected",
+  "nowcastNoRainSub": "Dry for the next couple of hours",
+  "nowcastAxisNow": "now",
+  "airTitle": "Air quality",
+  "airEyebrow": "Air & pollen",
+  "airScaleUs": "US AQI",
+  "airScaleEu": "EU AQI",
+  "airMainPollutant": "Main pollutant · {label}",
+  "@airMainPollutant": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "airCategoryGood": "Good",
+  "airCategoryModerate": "Moderate",
+  "airCategoryUnhealthySensitive": "Unhealthy (sensitive)",
+  "airCategoryUnhealthy": "Unhealthy",
+  "airCategoryVeryUnhealthy": "Very unhealthy",
+  "airCategoryHazardous": "Hazardous",
+  "airGuidanceGood": "Air quality is great — ideal for outdoor activity.",
+  "airGuidanceModerate": "Air quality is acceptable; unusually sensitive people may take it easy.",
+  "airGuidanceUnhealthySensitive": "Sensitive groups should limit prolonged outdoor exertion.",
+  "airGuidanceUnhealthy": "Everyone may feel effects — cut back on strenuous time outdoors.",
+  "airGuidanceVeryUnhealthy": "Health alert: avoid outdoor exertion and keep windows closed.",
+  "airGuidanceHazardous": "Emergency conditions — stay indoors and use filtration if possible.",
+  "airGuidanceUnknown": "Air quality data is available below.",
+  "pollenTitle": "Pollen",
+  "pollenGrass": "Grass",
+  "pollenTree": "Tree",
+  "pollenWeed": "Weed",
+  "pollenNone": "None",
+  "pollenLow": "Low",
+  "pollenModerate": "Moderate",
+  "pollenHigh": "High",
+  "pollenVeryHigh": "Very high",
+  "alertsDismiss": "Dismiss",
+  "alertsMore": "+{count} more",
+  "@alertsMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sunDaylight": "Daylight {duration}",
+  "@sunDaylight": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "moonNew": "New moon",
+  "moonWaxingCrescent": "Waxing crescent",
+  "moonFirstQuarter": "First quarter",
+  "moonWaxingGibbous": "Waxing gibbous",
+  "moonFull": "Full moon",
+  "moonWaningGibbous": "Waning gibbous",
+  "moonLastQuarter": "Last quarter",
+  "moonWaningCrescent": "Waning crescent",
+  "settingsUnitsTemperature": "Temperature",
+  "onboardingSkip": "Skip",
+  "onboardingNext": "Next",
+  "onboardingBack": "Back",
+  "onboardingGetStarted": "Get started",
+  "onboardingWelcomeTitle": "Weather you can plan around",
+  "onboardingWelcomeBody": "Hyperlocal forecasts, minute-by-minute rain, air quality and severe-weather alerts — beautifully clear, wherever you are.",
+  "onboardingLocationTitle": "Forecasts for right where you are",
+  "onboardingLocationBody": "Allow location access and we'll show the weather for your exact spot. You can always search for any place instead.",
+  "onboardingLocationCta": "Allow location",
+  "onboardingLocationSkip": "Not now",
+  "onboardingPrefsTitle": "Make it yours",
+  "onboardingPrefsBody": "Pick your units and turn on alerts for rain and severe weather. You can change these any time in Settings.",
+  "onboardingNotificationsCta": "Enable weather alerts",
+  "favoritesTitle": "Favorites",
+  "favoritesEmpty": "No saved places yet. Search for a city and add it to your favorites for quick access.",
+  "favoritesAdd": "Add a place",
+  "favoritesRemove": "Remove",
+  "favoritesRemoved": "Removed {name}",
+  "@favoritesRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonUndo": "Undo",
   "settingsUnitsTitle": "Units",
   "settingsUnitsMetric": "Metric",
   "settingsUnitsImperial": "Imperial",

@@ -48,6 +48,9 @@
   "airQuality": {
     "eyebrow": "Air & pollen",
     "title": "Air quality",
+    "next24h": "Next 24h",
+    "peak": "peak {value}",
+    "dominant": "Main",
     "category": {
       "good": "Good",
       "moderate": "Moderate",
@@ -55,6 +58,14 @@
       "unhealthy": "Unhealthy",
       "very-unhealthy": "Very unhealthy",
       "hazardous": "Hazardous"
+    },
+    "guidance": {
+      "good": "Air is clean — enjoy the outdoors.",
+      "moderate": "Acceptable for most; unusually sensitive people may take it easy.",
+      "unhealthy-sg": "Sensitive groups should limit prolonged exertion outside.",
+      "unhealthy": "Everyone may feel effects — reduce strenuous activity outdoors.",
+      "very-unhealthy": "Avoid outdoor exertion; keep windows closed if you can.",
+      "hazardous": "Stay indoors — serious health effects for everyone."
     },
     "pollen": {
       "grass": "Grass",
@@ -74,7 +85,34 @@
     "daily": "{n}-day forecast",
     "tomorrow": "Tomorrow",
     "today": "Today",
-    "now": "Now"
+    "now": "Now",
+    "source": {
+      "label": "Source",
+      "updatedJustNow": "updated just now",
+      "updatedMinutes": "updated {value}",
+      "updatedHours": "updated {value}",
+      "blended": "high-confidence (blended)",
+      "cached": "cached"
+    }
+  },
+  "climate": {
+    "eyebrow": "Climate · today vs {baseline}",
+    "warmer": "{value}° warmer than usual",
+    "cooler": "{value}° cooler than usual",
+    "average": "About average for today",
+    "today": "Today",
+    "normal": "Normal"
+  },
+  "nowcast": {
+    "rainStarting": "Rain starting in ~{value} min",
+    "rainStartingSub": "Grab an umbrella before you head out",
+    "rainStopping": "Rain stopping in ~{value} min",
+    "rainStoppingSub": "Then clearing for the rest of the window",
+    "rainContinuing": "Rain continuing",
+    "rainContinuingSub": "No let-up in the next couple of hours",
+    "now": "now",
+    "rateMm": "{value} mm/h",
+    "rateIn": "{value} in/h"
   },
   "alerts": {
     "heading": "Active alerts",
@@ -150,11 +188,43 @@
     "search": "Search"
   },
   "radar": {
+    "opacity": "Opacity",
+    "timeline": "Radar timeline",
+    "play": "Play",
+    "pause": "Pause",
+    "now": "now",
     "layers": {
       "precipitation": "Precipitation",
       "clouds": "Clouds",
       "wind": "Wind",
-      "temperature": "Temperature"
+      "temperature": "Temperature",
+      "satellite": "Satellite"
+    }
+  },
+  "push": {
+    "title": "Get severe-weather alerts",
+    "body": "Receive thunder, snow and wind alerts for this place even when the tab is closed.",
+    "enable": "Enable alerts",
+    "enabling": "Enabling…",
+    "disable": "Disable",
+    "subscribedLine": "You'll get severe weather alerts here.",
+    "deniedTitle": "Notifications are blocked",
+    "deniedBody": "To get severe-weather alerts, allow notifications in your browser settings.",
+    "errorPrefix": "Could not subscribe",
+    "severityLabel": "Notify me about",
+    "toast": {
+      "subscribeFailTitle": "Could not subscribe",
+      "subscribeFailBody": "Try again in a moment.",
+      "enabledTitle": "Alerts enabled",
+      "enabledBody": "Severe-weather notifications will reach this device.",
+      "disabledTitle": "Alerts disabled",
+      "disabledBody": "You won’t receive severe-weather notifications."
+    },
+    "severity": {
+      "extreme": "Extreme",
+      "severe": "Severe",
+      "moderate": "Moderate",
+      "minor": "Minor"
     }
   },
   "compare": {

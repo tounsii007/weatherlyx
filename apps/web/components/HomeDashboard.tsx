@@ -39,6 +39,7 @@ import { MinutelyNowcastCard } from '@/components/MinutelyNowcastCard';
 import { UnitsToggle } from '@/components/UnitsToggle';
 import {
   dayLengthLabel,
+  localizedSourceLabels,
   peakUvHour,
   pressureTrend,
   trendLabel,
@@ -205,7 +206,12 @@ export function HomeDashboard({ initialGeo }: HomeDashboardProps) {
 
           {/* Provenance footer — quiet "Source: … · updated N min ago" line,
               with a blended-confidence chip for ensemble readings. */}
-          <ForecastSource meta={wx.data.meta} locale={wx.data.locale} className="pt-1" />
+          <ForecastSource
+            meta={wx.data.meta}
+            locale={wx.data.locale}
+            className="pt-1"
+            {...localizedSourceLabels(t, wx.data.locale, wx.data.meta)}
+          />
         </>
       )}
     </div>

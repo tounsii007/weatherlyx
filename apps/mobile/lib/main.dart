@@ -8,6 +8,7 @@ import 'app/app.dart';
 import 'core/background/background_refresh.dart';
 import 'core/flavors/flavor.dart';
 import 'core/messaging/push_service.dart';
+import 'core/onboarding/onboarding_controller.dart';
 import 'core/security/app_check_service.dart';
 import 'core/security/cert_pinning.dart';
 import 'firebase_options.dart';
@@ -56,9 +57,17 @@ Future<void> bootstrap(Flavor flavor) async {
     await BackgroundRefresh.schedulePeriodic();
   } catch (_) {/* not all platforms support workmanager */}
 
+  // 6) First-run onboarding flag — preloaded here so the router can decide
+  //    synchronously whether to open the onboarding flow, with no flash of the
+  //    home screen on a fresh install.
+  final seenOnboarding = await OnboardingController.loadSeen();
+
   runApp(
     ProviderScope(
-      overrides: [_firebaseAvailableProvider.overrideWithValue(firebaseOk)],
+      overrides: [
+        _firebaseAvailableProvider.overrideWithValue(firebaseOk),
+        onboardingSeenInitialProvider.overrideWithValue(seenOnboarding),
+      ],
       child: const WeatherlyXApp(),
     ),
   );

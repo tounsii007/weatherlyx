@@ -187,17 +187,24 @@ class _PressScale extends StatefulWidget {
 
 class _PressScaleState extends State<_PressScale>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: WxTokens.durationSwift,
-    value: 1,
-    lowerBound: 0.97,
-    upperBound: 1,
-  );
+  // Created lazily on first use so reduced-motion builds (which return the
+  // child directly and never animate) don't spin up a ticker at all. Nullable
+  // rather than `late final` so dispose() can skip it when it was never built —
+  // touching a `late final` in dispose would force its initializer (and thus a
+  // TickerMode ancestor lookup) on an already-deactivated element.
+  AnimationController? _controller;
+
+  AnimationController get _c => _controller ??= AnimationController(
+        vsync: this,
+        duration: WxTokens.durationSwift,
+        value: 1,
+        lowerBound: 0.97,
+        upperBound: 1,
+      );
 
   @override
   void dispose() {
-    _c.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 

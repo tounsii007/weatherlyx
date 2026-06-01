@@ -46,6 +46,37 @@ export const conditionToIcon: Record<WeatherConditionCode, string> = {
 };
 
 /**
+ * Short human-readable English label per condition. Used by notification
+ * senders (daily summary, rain-start) that compose a one-line forecast string
+ * server-side. UI surfaces localize via their own i18n catalogs; this is the
+ * fallback/source label and stays intentionally terse.
+ */
+export const conditionToLabel: Record<WeatherConditionCode, string> = {
+  'clear-day': 'Clear',
+  'clear-night': 'Clear',
+  'partly-cloudy-day': 'Partly cloudy',
+  'partly-cloudy-night': 'Partly cloudy',
+  cloudy: 'Cloudy',
+  overcast: 'Overcast',
+  fog: 'Fog',
+  drizzle: 'Drizzle',
+  rain: 'Rain',
+  'heavy-rain': 'Heavy rain',
+  sleet: 'Sleet',
+  snow: 'Snow',
+  'heavy-snow': 'Heavy snow',
+  thunderstorm: 'Thunderstorm',
+  'thunderstorm-rain': 'Thunderstorms',
+  hail: 'Hail',
+  tornado: 'Tornado',
+  hurricane: 'Hurricane',
+  wind: 'Windy',
+  dust: 'Dust',
+  haze: 'Haze',
+  unknown: 'Mixed',
+};
+
+/**
  * HSL gradient stops per condition. We use HSL component strings (no `hsl()` wrapper)
  * so they can be embedded as CSS-vars OR formatted into runtime style props.
  *

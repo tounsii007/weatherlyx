@@ -67,6 +67,17 @@
         "high": "Yüksek",
         "very-high": "Çok yüksek"
       }
+    },
+    "next24h": "Sonraki 24 sa.",
+    "peak": "zirve {value}",
+    "dominant": "Ana",
+    "guidance": {
+      "good": "Hava temiz — açık havanın tadını çıkarın.",
+      "moderate": "Çoğu kişi için uygun; çok hassas kişiler ağırdan alabilir.",
+      "unhealthy-sg": "Hassas gruplar dışarıda uzun süreli eforu sınırlamalı.",
+      "unhealthy": "Herkes etkilenebilir — dışarıda yorucu aktiviteyi azaltın.",
+      "very-unhealthy": "Dışarıda efordan kaçının; mümkünse pencereleri kapalı tutun.",
+      "hazardous": "İçeride kalın — herkes için ciddi sağlık etkileri."
     }
   },
   "forecast": {
@@ -74,7 +85,15 @@
     "daily": "{n} günlük tahmin",
     "tomorrow": "Yarın",
     "today": "Bugün",
-    "now": "Şimdi"
+    "now": "Şimdi",
+    "source": {
+      "label": "Kaynak",
+      "updatedJustNow": "az önce güncellendi",
+      "updatedMinutes": "güncellendi {value}",
+      "updatedHours": "güncellendi {value}",
+      "blended": "yüksek güven (birleşik)",
+      "cached": "önbellekten"
+    }
   },
   "alerts": {
     "heading": "Aktif uyarılar",
@@ -154,8 +173,14 @@
       "precipitation": "Yağış",
       "clouds": "Bulutlar",
       "wind": "Rüzgar",
-      "temperature": "Sıcaklık"
-    }
+      "temperature": "Sıcaklık",
+      "satellite": "Uydu"
+    },
+    "opacity": "Saydamlık",
+    "timeline": "Radar zaman çizelgesi",
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "now": "şimdi"
   },
   "compare": {
     "empty": "Karşılaştırmak için en az iki yer ekleyin."
@@ -183,5 +208,50 @@
     "dust": "Tozlu",
     "haze": "Puslu",
     "unknown": "—"
+  },
+  "climate": {
+    "eyebrow": "İklim · bugün vs {baseline}",
+    "warmer": "normalden {value}° daha sıcak",
+    "cooler": "normalden {value}° daha serin",
+    "average": "Bugün için ortalama civarı",
+    "today": "Bugün",
+    "normal": "Normal"
+  },
+  "nowcast": {
+    "rainStarting": "Yağmur ~{value} dk içinde",
+    "rainStartingSub": "Çıkmadan önce şemsiye al",
+    "rainStopping": "Yağmur ~{value} dk içinde diniyor",
+    "rainStoppingSub": "Sonra dönemin kalanında açıyor",
+    "rainContinuing": "Yağmur sürüyor",
+    "rainContinuingSub": "Önümüzdeki saatlerde ara yok",
+    "now": "şimdi",
+    "rateMm": "{value} mm/sa",
+    "rateIn": "{value} in/sa"
+  },
+  "push": {
+    "title": "Şiddetli hava uyarıları al",
+    "body": "Sekme kapalıyken bile bu yer için gök gürültüsü, kar ve rüzgâr uyarıları al.",
+    "enable": "Uyarıları etkinleştir",
+    "enabling": "Etkinleştiriliyor…",
+    "disable": "Devre dışı bırak",
+    "subscribedLine": "Şiddetli hava uyarılarını burada alacaksın.",
+    "deniedTitle": "Bildirimler engellendi",
+    "deniedBody": "Şiddetli hava uyarıları için tarayıcı ayarlarından bildirimlere izin ver.",
+    "errorPrefix": "Abone olunamadı",
+    "severityLabel": "Şunları bildir",
+    "toast": {
+      "subscribeFailTitle": "Abone olunamadı",
+      "subscribeFailBody": "Birazdan tekrar dene.",
+      "enabledTitle": "Uyarılar etkin",
+      "enabledBody": "Şiddetli hava bildirimleri bu cihaza ulaşacak.",
+      "disabledTitle": "Uyarılar kapalı",
+      "disabledBody": "Artık şiddetli hava bildirimleri almayacaksın."
+    },
+    "severity": {
+      "extreme": "Aşırı",
+      "severe": "Şiddetli",
+      "moderate": "Orta",
+      "minor": "Hafif"
+    }
   }
 }

@@ -67,6 +67,17 @@
         "high": "Élevé",
         "very-high": "Très élevé"
       }
+    },
+    "next24h": "Prochaines 24 h",
+    "peak": "pic {value}",
+    "dominant": "Principal",
+    "guidance": {
+      "good": "L'air est pur — profitez du plein air.",
+      "moderate": "Acceptable pour la plupart ; les personnes très sensibles peuvent lever le pied.",
+      "unhealthy-sg": "Les groupes sensibles devraient limiter l'effort prolongé en extérieur.",
+      "unhealthy": "Chacun peut ressentir des effets — réduisez les activités intenses dehors.",
+      "very-unhealthy": "Évitez l'effort en extérieur ; gardez les fenêtres fermées si possible.",
+      "hazardous": "Restez à l’intérieur — effets graves pour la santé de tous."
     }
   },
   "forecast": {
@@ -74,7 +85,15 @@
     "daily": "Prévision sur {n} jours",
     "tomorrow": "Demain",
     "today": "Aujourd'hui",
-    "now": "Maintenant"
+    "now": "Maintenant",
+    "source": {
+      "label": "Source",
+      "updatedJustNow": "mis à jour à l'instant",
+      "updatedMinutes": "mis à jour {value}",
+      "updatedHours": "mis à jour {value}",
+      "blended": "haute confiance (combiné)",
+      "cached": "en cache"
+    }
   },
   "alerts": {
     "heading": "Alertes actives",
@@ -154,8 +173,14 @@
       "precipitation": "Précipitations",
       "clouds": "Nuages",
       "wind": "Vent",
-      "temperature": "Température"
-    }
+      "temperature": "Température",
+      "satellite": "Satellite"
+    },
+    "opacity": "Opacité",
+    "timeline": "Chronologie du radar",
+    "play": "Lecture",
+    "pause": "Pause",
+    "now": "maintenant"
   },
   "compare": {
     "empty": "Ajoutez au moins deux lieux pour les comparer."
@@ -183,5 +208,50 @@
     "dust": "Poussière",
     "haze": "Brume",
     "unknown": "—"
+  },
+  "climate": {
+    "eyebrow": "Climat · aujourd'hui vs {baseline}",
+    "warmer": "{value}° plus chaud que d’habitude",
+    "cooler": "{value}° plus frais que d’habitude",
+    "average": "Proche de la moyenne du jour",
+    "today": "Aujourd'hui",
+    "normal": "Normale"
+  },
+  "nowcast": {
+    "rainStarting": "Pluie dans ~{value} min",
+    "rainStartingSub": "Prenez un parapluie avant de sortir",
+    "rainStopping": "Fin de la pluie dans ~{value} min",
+    "rainStoppingSub": "Puis éclaircies pour le reste de la période",
+    "rainContinuing": "La pluie continue",
+    "rainContinuingSub": "Pas de répit dans les prochaines heures",
+    "now": "maintenant",
+    "rateMm": "{value} mm/h",
+    "rateIn": "{value} in/h"
+  },
+  "push": {
+    "title": "Recevez les alertes météo",
+    "body": "Recevez les alertes orage, neige et vent pour ce lieu même lorsque l’onglet est fermé.",
+    "enable": "Activer les alertes",
+    "enabling": "Activation…",
+    "disable": "Désactiver",
+    "subscribedLine": "Vous recevrez les alertes météo ici.",
+    "deniedTitle": "Les notifications sont bloquées",
+    "deniedBody": "Pour recevoir les alertes météo, autorisez les notifications dans les réglages du navigateur.",
+    "errorPrefix": "Échec de l'abonnement",
+    "severityLabel": "Me prévenir pour",
+    "toast": {
+      "subscribeFailTitle": "Échec de l'abonnement",
+      "subscribeFailBody": "Réessayez dans un instant.",
+      "enabledTitle": "Alertes activées",
+      "enabledBody": "Les alertes météo arriveront sur cet appareil.",
+      "disabledTitle": "Alertes désactivées",
+      "disabledBody": "Vous ne recevrez plus d’alertes météo."
+    },
+    "severity": {
+      "extreme": "Extrême",
+      "severe": "Sévère",
+      "moderate": "Modéré",
+      "minor": "Mineur"
+    }
   }
 }

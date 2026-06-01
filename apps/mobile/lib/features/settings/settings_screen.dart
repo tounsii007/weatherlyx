@@ -128,7 +128,7 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(height: WxTokens.space3),
                   // Temperature: °C / °F
                   _UnitRow(
-                    label: 'Temperature',
+                    label: l.settingsUnitsTemperature,
                     control: WxSegmentedControl<TempUnit>(
                       dense: true,
                       value: units.temperature,

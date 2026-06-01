@@ -11,6 +11,29 @@ export interface PushSubscribeInput {
   types?: string[];
 }
 
+/**
+ * Allowed values for `push_subs.types[]`.
+ *
+ * Two families share the column:
+ *   - alert severities — the push-fanout worker matches `a.severity = ANY(types)`;
+ *   - sender types — `'daily'` (morning summary) and `'rain'` (rain-start),
+ *     consumed by the daily-summary / rain-start workers.
+ *
+ * Kept as the single source of truth so the controller DTO and the service-side
+ * guard validate against the same list. Additive only — existing subscriptions
+ * (which all store severities) stay valid.
+ */
+export const PUSH_SUB_TYPES = [
+  'minor',
+  'moderate',
+  'severe',
+  'extreme',
+  'unknown',
+  'daily',
+  'rain',
+] as const;
+export type PushSubType = (typeof PUSH_SUB_TYPES)[number];
+
 @Injectable()
 export class MeService {
   constructor(
@@ -116,6 +139,14 @@ export class MeService {
       throw new BadRequestException('bad platform');
     }
     const types = input.types?.length ? input.types : ['severe', 'extreme'];
+    // Service-side guard mirrors the DTO so non-HTTP callers can't persist a
+    // type no worker will ever match. Existing severities + the new
+    // 'daily'/'rain' sender types are all allowed.
+    const allowed = new Set<string>(PUSH_SUB_TYPES);
+    const bad = types.filter((t) => !allowed.has(t));
+    if (bad.length > 0) {
+      throw new BadRequestException(`invalid push types: ${bad.join(', ')}`);
+    }
     const sql = this.db.query();
     const rows = await sql`
       INSERT INTO push_subs (user_id, platform, token, place_id, types)

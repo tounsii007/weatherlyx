@@ -18,6 +18,13 @@ export interface ForecastSourceProps {
   blendedLabel?: string;
   /** Override the "cached" note shown when the reading is stale. */
   cachedLabel?: string;
+  /**
+   * Fully-resolved "updated N min ago" phrase. When provided it replaces the
+   * built-in English `relativeAge()` formatting, letting the host app localize
+   * both the wording and the relative-time unit via next-intl. The built-in
+   * fallback is kept for non-i18n callers (Storybook, tests).
+   */
+  updatedLabel?: string;
   className?: string;
 }
 
@@ -81,12 +88,13 @@ export function ForecastSource({
   sourceLabel = 'Source',
   blendedLabel = 'high-confidence (blended)',
   cachedLabel = 'cached',
+  updatedLabel,
   className,
 }: ForecastSourceProps) {
   const reduce = useReducedMotion() ?? false;
   const { isEnsemble, members } = parseEnsemble(meta.source);
   const name = prettySource(meta.source);
-  const age = relativeAge(meta.ageSeconds, locale);
+  const age = updatedLabel ?? relativeAge(meta.ageSeconds, locale);
 
   // Surface the fallback chain (e.g. when the primary provider timed out and we
   // dropped to a secondary) in the title attribute for the curious, without

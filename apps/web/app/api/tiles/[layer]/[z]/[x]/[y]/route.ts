@@ -9,6 +9,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  *
  * Layers we support today:
  *   - precipitation (RainViewer keyless public radar)
+ *   - satellite     (RainViewer keyless infrared satellite — needs a ?path=)
  *   - clouds        (OWM, requires OPENWEATHERMAP_KEY)
  *   - wind          (OWM)
  *   - temperature   (OWM)
@@ -28,7 +29,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
-const ALLOWED_LAYERS = new Set(['precipitation', 'clouds', 'wind', 'temperature']);
+const ALLOWED_LAYERS = new Set(['precipitation', 'satellite', 'clouds', 'wind', 'temperature']);
 const ALLOWED_HOSTS = new Set([
   'tilecache.rainviewer.com',
   'tile.openweathermap.org',
@@ -119,10 +120,19 @@ function upstreamUrl(layer: string, z: number, x: number, y: number, framePath?:
   if (layer === 'precipitation') {
     // When the caller passes a frame path from /api/radar/frames we serve that
     // exact past/forecast frame (enables the time-slider animation); otherwise
-    // fall back to the latest nowcast frame for a static "now" view.
-    const path = framePath ?? '/v2/radar/nowcast_0';
+    // fall back to the latest nowcast frame for a static "now" view. Guard the
+    // path to the radar namespace so a satellite path can't be served here.
+    const path = framePath && /^\/v\d\/radar\/[a-z0-9_]+$/i.test(framePath) ? framePath : '/v2/radar/nowcast_0';
     // color 2 = Universal Blue, options 1_1 = smooth + show-snow.
     return `https://tilecache.rainviewer.com${path}/256/${z}/${x}/${y}/2/1_1.png`;
+  }
+  if (layer === 'satellite') {
+    // Infrared satellite has no static "now" tile — a frame path from
+    // /api/radar/frames is required. Restrict it to the satellite namespace so
+    // a radar path can't be smuggled onto the satellite endpoint.
+    if (!framePath || !/^\/v\d\/satellite\/[a-z0-9_]+$/i.test(framePath)) return null;
+    // color 0 = IR default palette, options 0_0 = no smoothing / no snow.
+    return `https://tilecache.rainviewer.com${framePath}/256/${z}/${x}/${y}/0/0_0.png`;
   }
   const key = process.env.OPENWEATHERMAP_KEY;
   if (!key) return null;

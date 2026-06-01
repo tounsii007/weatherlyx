@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../core/theme/tokens.dart';
 import '../data/models/weather.dart';
+import '../l10n/gen/app_localizations.dart';
 
 /// AlertsBanner — inline severe-weather warning above the dashboard, fed by the
 /// `alerts[]` bundled in the weather payload (NOAA / DWD / Meteoalarm via the
@@ -27,6 +28,7 @@ class _AlertsBannerState extends State<AlertsBanner> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL.of(context);
     final candidates = widget.alerts
         .where((a) => AlertsBanner._minSeverity.contains(a.severity) && !_dismissed.contains(a.id))
         .toList(growable: false);
@@ -95,7 +97,7 @@ class _AlertsBannerState extends State<AlertsBanner> {
                   if (othersCount > 0) ...[
                     const SizedBox(height: 4),
                     Text(
-                      '+$othersCount more',
+                      l.alertsMore(othersCount),
                       style: TextStyle(fontSize: 11, color: chrome.fg.withValues(alpha: 0.7)),
                     ),
                   ],
@@ -107,7 +109,7 @@ class _AlertsBannerState extends State<AlertsBanner> {
               iconSize: 18,
               color: chrome.fg,
               visualDensity: VisualDensity.compact,
-              tooltip: 'Dismiss',
+              tooltip: l.alertsDismiss,
               icon: const Icon(Icons.close),
             ),
           ],
