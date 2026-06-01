@@ -7,7 +7,10 @@
 # ---------- 1. install ----------
 FROM node:26-bookworm-slim AS deps
 WORKDIR /repo
-RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+# Node 25+ no longer bundles Corepack in the official images, so install it
+# explicitly before enabling it (otherwise `corepack: not found`, exit 127).
+RUN npm install -g corepack@latest \
+ && corepack enable && corepack prepare pnpm@9.12.0 --activate
 
 COPY pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY apps/web/package.json ./apps/web/
@@ -33,7 +36,8 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN corepack enable && corepack prepare pnpm@9.12.0 --activate \
+RUN npm install -g corepack@latest \
+ && corepack enable && corepack prepare pnpm@9.12.0 --activate \
  && groupadd -g 10001 app && useradd -u 10001 -g 10001 -m -s /usr/sbin/nologin app
 
 # Copy the full repo build output (no standalone mode). We mount it into /app

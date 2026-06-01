@@ -17,7 +17,10 @@
 FROM node:26-bookworm-slim AS build
 WORKDIR /repo
 
-RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+# Node 25+ no longer bundles Corepack in the official images, so install it
+# explicitly before enabling it (otherwise `corepack: not found`, exit 127).
+RUN npm install -g corepack@latest \
+ && corepack enable && corepack prepare pnpm@9.12.0 --activate
 
 # Copy lockfile + workspace manifests first for layer caching
 COPY pnpm-workspace.yaml package.json tsconfig.base.json ./
