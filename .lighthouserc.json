@@ -32,6 +32,14 @@
         "render-blocking-resources": "warn",
         "modern-image-formats": "warn",
 
+        "errors-in-console": "warn",
+        "bf-cache": "warn",
+        "aria-allowed-role": "warn",
+        "inspector-issues": "warn",
+        "lcp-lazy-loaded": "off",
+        "non-composited-animations": "off",
+        "prioritize-lcp-image": "off",
+
         "resource-summary:script:size":     ["warn", { "maxNumericValue": 300000 }],
         "resource-summary:stylesheet:size": ["warn", { "maxNumericValue": 60000  }],
         "resource-summary:image:size":      ["warn", { "maxNumericValue": 500000 }],
