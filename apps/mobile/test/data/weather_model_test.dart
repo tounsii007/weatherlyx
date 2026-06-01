@@ -20,6 +20,29 @@ void main() {
       expect(decoded.meta.source, original.meta.source);
     });
 
+    test('HourlyPoint carries pressure through fromJson / toJson', () {
+      final original = fixtureWeather();
+      final encoded = jsonEncode(original.toJson());
+      final decoded =
+          WeatherResponse.fromJson(jsonDecode(encoded) as Map<String, dynamic>);
+      // Fixture seeds a rising pressure series; the field must survive the
+      // round-trip (parsed from j['pressure'], emitted in toJson).
+      expect(decoded.hourly.first.pressure, original.hourly.first.pressure);
+      expect(decoded.hourly.first.pressure, isNotNull);
+    });
+
+    test('HourlyPoint.pressure tolerates an absent field', () {
+      final json = {
+        'time': '2026-01-01T00:00:00Z',
+        'temperature': 10.0,
+        'condition': 'clear-day',
+        'icon': 'sun',
+        'isDay': true,
+      };
+      final h = HourlyPoint.fromJson(json);
+      expect(h.pressure, isNull);
+    });
+
     test('copyWith on meta preserves rest of payload', () {
       final w = fixtureWeather();
       final aged = w.copyWith(meta: w.meta.copyWith(ageSeconds: 9999, stale: true));

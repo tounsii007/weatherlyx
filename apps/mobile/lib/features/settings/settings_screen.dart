@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/locale_controller.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/units/units.dart';
+import '../../core/units/units_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/primitives/section_header.dart';
 import '../../widgets/primitives/surface.dart';
@@ -29,6 +31,7 @@ class SettingsScreen extends ConsumerWidget {
     final l = AppL.of(context);
     final locale = ref.watch(localeControllerProvider);
     final themeMode = ref.watch(themeControllerProvider);
+    final units = ref.watch(unitsControllerProvider);
     final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     // Running stagger cursor — each section card reveals a beat after the
@@ -82,6 +85,77 @@ class SettingsScreen extends ConsumerWidget {
                         icon: Icons.brightness_auto_outlined,
                       ),
                     ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: WxTokens.space4),
+
+          // Units card — temperature + wind segmented controls, with a
+          // Metric/Imperial quick-set above them. Mirrors the theme control's
+          // visual language; changes persist + re-render the dashboard live.
+          enter(
+            Surface(
+              tier: SurfaceTier.t2,
+              radius: WxTokens.radiusLg,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SectionHeader(title: l.settingsUnitsTitle),
+                  const SizedBox(height: WxTokens.space2),
+                  // Quick-set: flip every unit between the metric default and
+                  // the imperial preset in one tap.
+                  WxSegmentedControl<bool>(
+                    value: units.isImperial,
+                    onChanged: (imperial) => ref
+                        .read(unitsControllerProvider.notifier)
+                        .setAll(imperial ? UnitPrefs.imperial : UnitPrefs.metric),
+                    segments: [
+                      WxSegment(
+                        value: false,
+                        label: l.settingsUnitsMetric,
+                        icon: Icons.straighten,
+                      ),
+                      WxSegment(
+                        value: true,
+                        label: l.settingsUnitsImperial,
+                        icon: Icons.square_foot,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: WxTokens.space3),
+                  // Temperature: °C / °F
+                  _UnitRow(
+                    label: 'Temperature',
+                    control: WxSegmentedControl<TempUnit>(
+                      dense: true,
+                      value: units.temperature,
+                      onChanged: (u) => ref
+                          .read(unitsControllerProvider.notifier)
+                          .setTemperature(u),
+                      segments: const [
+                        WxSegment(value: TempUnit.c, label: '°C'),
+                        WxSegment(value: TempUnit.f, label: '°F'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: WxTokens.space3),
+                  // Wind: km/h / mph / m/s
+                  _UnitRow(
+                    label: l.weatherWind,
+                    control: WxSegmentedControl<WindUnit>(
+                      dense: true,
+                      value: units.wind,
+                      onChanged: (u) =>
+                          ref.read(unitsControllerProvider.notifier).setWind(u),
+                      segments: const [
+                        WxSegment(value: WindUnit.kmh, label: 'km/h'),
+                        WxSegment(value: WindUnit.mph, label: 'mph'),
+                        WxSegment(value: WindUnit.ms, label: 'm/s'),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -256,5 +330,39 @@ class SettingsScreen extends ConsumerWidget {
       default:
         return code.toUpperCase();
     }
+  }
+}
+
+/// One labelled unit picker row: a short caption on the leading edge and its
+/// segmented [control] filling the rest. The label is width-capped and the
+/// control is [Expanded], so the row can't overflow on a 320 dp phone even with
+/// the three-segment wind control.
+class _UnitRow extends StatelessWidget {
+  const _UnitRow({required this.label, required this.control});
+
+  final String label;
+  final Widget control;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        SizedBox(
+          width: 96,
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: muted,
+            ),
+          ),
+        ),
+        const SizedBox(width: WxTokens.space3),
+        Expanded(child: control),
+      ],
+    );
   }
 }

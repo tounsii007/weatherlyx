@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../core/intl/date_format_x.dart';
 import '../core/theme/tokens.dart';
 import '../core/theme/weather_palette.dart';
+import '../core/units/units.dart';
 import '../data/models/weather.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'primitives/surface.dart';
@@ -22,11 +23,16 @@ class DailyForecast extends StatelessWidget {
     required this.days,
     required this.timezone,
     required this.currentCondition,
+    this.units = UnitPrefs.metric,
   });
 
   final List<DailyPoint> days;
   final String timezone;
   final String currentCondition;
+
+  /// Display-unit preferences (min/max temps + the meta-strip wind/precip).
+  /// Defaults to metric so existing call sites stay valid.
+  final UnitPrefs units;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +68,7 @@ class DailyForecast extends StatelessWidget {
               range: range,
               accent: accent,
               glow: glow,
+              units: units,
             ),
           ],
         ],
@@ -86,6 +93,7 @@ class _Row extends StatelessWidget {
     required this.range,
     required this.accent,
     required this.glow,
+    required this.units,
   });
 
   final DailyPoint day;
@@ -96,6 +104,7 @@ class _Row extends StatelessWidget {
   final double range;
   final Color accent;
   final Color glow;
+  final UnitPrefs units;
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +181,7 @@ class _Row extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${day.temperatureMin.round()}°',
+                        '${tempValue(day.temperatureMin, units)}°',
                         style: TextStyle(
                           fontSize: 13.5,
                           color: scheme.onSurface.withValues(alpha: 0.55),
@@ -181,7 +190,7 @@ class _Row extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        '${day.temperatureMax.round()}°',
+                        '${tempValue(day.temperatureMax, units)}°',
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
@@ -193,7 +202,7 @@ class _Row extends StatelessWidget {
                 ),
               ],
             ),
-            _MetaStrip(day: day),
+            _MetaStrip(day: day, units: units),
           ],
         ),
       ),
@@ -253,13 +262,15 @@ class _Row extends StatelessWidget {
 /// Indented to sit under the temperature bar so it reads as that row's
 /// supporting detail. Renders nothing when the day carries no extra signal.
 class _MetaStrip extends StatelessWidget {
-  const _MetaStrip({required this.day});
+  const _MetaStrip({required this.day, required this.units});
   final DailyPoint day;
+  final UnitPrefs units;
 
   static const _rainColor = Color(0xFF38BDF8);
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final chance = day.precipitationProbability;
     final mm = day.precipitationMm ?? 0;
@@ -274,7 +285,7 @@ class _MetaStrip extends StatelessWidget {
       items.add(
         _chip(
           icon: Icons.umbrella_outlined,
-          text: '${mm >= 10 ? mm.round() : mm.toStringAsFixed(1)} mm',
+          text: fmtPrecip(mm, units, locale: locale),
           color: _rainColor,
         ),
       );
@@ -283,7 +294,7 @@ class _MetaStrip extends StatelessWidget {
       items.add(
         _chip(
           icon: Icons.air,
-          text: '${wind.round()} km/h',
+          text: fmtWind(wind, units, locale: locale),
           color: muted,
         ),
       );

@@ -8,6 +8,9 @@ WeatherResponse fixtureWeather({
   String condition = 'clear-day',
   bool stale = false,
   int ageSeconds = 30,
+  /// Place id. Defaults to a real-looking id; pass 0 to render the dashboard
+  /// without the AI summary card (which would otherwise hit the network).
+  int placeId = 2464470,
   /// Optional override. Defaults to "today at 16:30 UTC" so the daily series
   /// always renders a "Today"/"Heute" label and tests don't drift over time.
   DateTime? referenceTime,
@@ -22,7 +25,7 @@ WeatherResponse fixtureWeather({
   return WeatherResponse(
     locale: 'en',
     place: PlaceRef(
-      id: 2464470,
+      id: placeId,
       name: name,
       country: country,
       countryCode: 'TN',
@@ -60,6 +63,9 @@ WeatherResponse fixtureWeather({
           precipitationProbability: i == 3 ? 35 : 5,
           windSpeed: 11.2,
           windGust: 18,
+          // Gently rising pressure so the trend tile reads "rising" (the
+          // 3h-ahead value exceeds the 1014 hPa current observation).
+          pressure: 1014 + i.toDouble(),
           cloudCover: 10,
           humidity: 55,
           uvIndex: 6 - i.toDouble(),

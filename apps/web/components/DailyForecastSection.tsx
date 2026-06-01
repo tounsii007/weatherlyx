@@ -1,6 +1,6 @@
 'use client';
 
-import type { DailyPoint, Units } from '@weatherlyx/shared';
+import type { DailyPoint, HourlyPoint, Units } from '@weatherlyx/shared';
 import { DailyForecast, SectionHeader } from '@weatherlyx/ui';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -18,10 +18,13 @@ export function DailyForecastSection({
   days,
   units,
   locale,
+  hourly,
 }: {
   days: DailyPoint[];
   units: Units;
   locale: string;
+  /** Forwarded to DailyForecast to power the per-day hourly mini-strip. */
+  hourly?: HourlyPoint[];
 }) {
   const t = useTranslations();
   const [expanded, setExpanded] = useState(false);
@@ -57,6 +60,7 @@ export function DailyForecastSection({
         locale={locale}
         todayLabel={t('forecast.today')}
         tomorrowLabel={t('forecast.tomorrow')}
+        {...(hourly ? { hourly } : {})}
       />
     </section>
   );

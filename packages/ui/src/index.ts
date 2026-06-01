@@ -33,6 +33,7 @@ export { HourlyStrip } from './components/HourlyStrip';
 export { HourlyChart, type HourlyChartProps } from './components/HourlyChart';
 export { DailyGrid } from './components/DailyGrid';
 export { DailyForecast, type DailyForecastProps } from './components/DailyForecast';
+export { ForecastSource, type ForecastSourceProps } from './components/ForecastSource';
 export { WeatherIcon } from './components/WeatherIcon';
 export { AnimatedBackground } from './components/AnimatedBackground';
 export { TempDisplay, type TempDisplayProps } from './components/TempDisplay';

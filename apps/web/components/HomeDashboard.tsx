@@ -12,6 +12,7 @@ import type {
 import {
   AnimatedBackground,
   cn,
+  ForecastSource,
   HeroWeather,
   HourlyChart,
   MetricCard,
@@ -33,6 +34,9 @@ import { AdvisoryChips } from '@/components/AdvisoryChips';
 import { AiSummaryCard } from '@/components/AiSummaryCard';
 import { AirQualityCard } from '@/components/AirQualityCard';
 import { CitySearchTrigger } from '@/components/CitySearchTrigger';
+import { DailyForecastSection } from '@/components/DailyForecastSection';
+import { MinutelyNowcastCard } from '@/components/MinutelyNowcastCard';
+import { UnitsToggle } from '@/components/UnitsToggle';
 import {
   dayLengthLabel,
   peakUvHour,
@@ -43,9 +47,6 @@ import {
   visibilityCategory,
   type PressureTrend,
 } from '@/components/city/weather-helpers';
-import { DailyForecastSection } from '@/components/DailyForecastSection';
-import { MinutelyNowcastCard } from '@/components/MinutelyNowcastCard';
-import { UnitsToggle } from '@/components/UnitsToggle';
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
 
@@ -196,11 +197,15 @@ export function HomeDashboard({ initialGeo }: HomeDashboardProps) {
             <HourlyChart hours={wx.data.hourly.slice(0, 24)} units={units} locale={wx.data.locale} nowLabel={t('forecast.now')} />
           </section>
 
-          <DailyForecastSection days={wx.data.daily} units={units} locale={wx.data.locale} />
+          <DailyForecastSection days={wx.data.daily} units={units} locale={wx.data.locale} hourly={wx.data.hourly} />
 
           <AirQualityCard data={wx.data.airQuality} />
 
           <AiSummaryCard placeId={Number(wx.data.place.id ?? 0)} locale={wx.data.locale} />
+
+          {/* Provenance footer — quiet "Source: … · updated N min ago" line,
+              with a blended-confidence chip for ensemble readings. */}
+          <ForecastSource meta={wx.data.meta} locale={wx.data.locale} className="pt-1" />
         </>
       )}
     </div>

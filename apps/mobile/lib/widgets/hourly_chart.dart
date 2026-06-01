@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/intl/date_format_x.dart';
 import '../core/theme/tokens.dart';
 import '../core/theme/weather_palette.dart';
+import '../core/units/units.dart';
 import '../data/models/weather.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'primitives/surface.dart';
@@ -17,11 +18,16 @@ class HourlyChart extends StatelessWidget {
     required this.hours,
     required this.timezone,
     required this.currentCondition,
+    this.units = UnitPrefs.metric,
   });
 
   final List<HourlyPoint> hours;
   final String timezone;
   final String currentCondition;
+
+  /// Display-unit preferences (drives the per-hour temperature labels).
+  /// Defaults to metric so existing call sites stay valid.
+  final UnitPrefs units;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +89,7 @@ class HourlyChart extends StatelessWidget {
                                 : DateFormatX.hour(clipped[i].time, timezone, locale),
                             isNow: i == 0,
                             accent: accent,
+                            units: units,
                           ),
                         ),
                     ],
@@ -103,12 +110,14 @@ class _HourCell extends StatelessWidget {
     required this.label,
     required this.isNow,
     required this.accent,
+    required this.units,
   });
 
   final HourlyPoint point;
   final String label;
   final bool isNow;
   final Color accent;
+  final UnitPrefs units;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +143,7 @@ class _HourCell extends StatelessWidget {
             color: Colors.white.withValues(alpha: 0.85),
           ),
           Text(
-            '${point.temperature.round()}°',
+            '${tempValue(point.temperature, units)}°',
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,

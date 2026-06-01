@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/intl/date_format_x.dart';
 import '../core/theme/tokens.dart';
 import '../core/theme/weather_palette.dart';
+import '../core/units/units.dart';
+import '../core/units/units_controller.dart';
 import '../data/models/weather.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'ai_summary_card.dart';
@@ -19,6 +22,24 @@ import 'primitives/metric_card.dart';
 import 'primitives/section_header.dart';
 import 'sun_arc.dart';
 
+/// Direction the barometric pressure is heading.
+enum PressureTrend { rising, steady, falling }
+
+/// Compares the current pressure (hPa) with the forecast ~3h out (the 4th
+/// hourly sample) and classifies the change. A pure mirror of the web's
+/// `pressureTrend`: a ±0.5 hPa dead-band keeps ordinary drift "steady"; returns
+/// null when there isn't enough data (no current reading, fewer than 4 hourly
+/// points, or that sample lacks pressure) so callers can hide the indicator.
+PressureTrend? pressureTrend(double? current, List<HourlyPoint> hourly) {
+  if (current == null || hourly.length < 4) return null;
+  final future = hourly[3].pressure;
+  if (future == null) return null;
+  final delta = future - current;
+  if (delta > 0.5) return PressureTrend.rising;
+  if (delta < -0.5) return PressureTrend.falling;
+  return PressureTrend.steady;
+}
+
 /// Dashboard — the shared layout used by both HomeScreen (geolocation-based)
 /// and ForecastScreen (placeId-based).
 ///
@@ -26,17 +47,17 @@ import 'sun_arc.dart';
 /// composition only — no fetching, no state — so it can be reused for any
 /// scenario where we have a complete weather payload (favourites detail,
 /// compare drill-down, future "shared forecast" deep-link, etc.).
-class Dashboard extends StatefulWidget {
+class Dashboard extends ConsumerStatefulWidget {
   const Dashboard({super.key, required this.data, this.onRefresh});
 
   final WeatherResponse data;
   final Future<void> Function()? onRefresh;
 
   @override
-  State<Dashboard> createState() => _DashboardState();
+  ConsumerState<Dashboard> createState() => _DashboardState();
 }
 
-class _DashboardState extends State<Dashboard> {
+class _DashboardState extends ConsumerState<Dashboard> {
   /// Drives the hero scroll-parallax. Owned here so it survives rebuilds and
   /// is disposed cleanly.
   final ScrollController _scroll = ScrollController();
@@ -55,6 +76,9 @@ class _DashboardState extends State<Dashboard> {
     final current = data.current;
     final accent = WeatherPalette.accent(current.condition);
     final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    // Display-unit preferences — watching here rebuilds the whole feed (hero,
+    // bento, charts) the moment the user changes a unit in settings.
+    final units = ref.watch(unitsControllerProvider);
 
     // Running stagger cursor — each major section reveals a beat after the
     // previous one for a smooth top-down cascade on load. `move: false` still
@@ -89,6 +113,7 @@ class _DashboardState extends State<Dashboard> {
           enabled: !reduced,
           child: HeroWeather(
             current: current,
+            units: units,
             placeName: '${data.place.name}, ${data.place.country}',
             subtitle: (data.place.admin1?.isNotEmpty ?? false)
                 ? '${data.place.admin1} · ${data.place.timezone}'
@@ -131,6 +156,7 @@ class _DashboardState extends State<Dashboard> {
             hourly: data.hourly,
             timezone: data.place.timezone,
             accent: accent,
+            units: units,
             l: l,
           ),
           move: false,
@@ -150,6 +176,7 @@ class _DashboardState extends State<Dashboard> {
             hours: data.hourly,
             timezone: data.place.timezone,
             currentCondition: current.condition,
+            units: units,
           ),
         ),
 
@@ -189,6 +216,7 @@ class _DashboardState extends State<Dashboard> {
             timezone: data.place.timezone,
             currentCondition: current.condition,
             accent: accent,
+            units: units,
           ),
         ),
 
@@ -311,6 +339,7 @@ class _MetricBento extends StatelessWidget {
     required this.hourly,
     required this.timezone,
     required this.accent,
+    required this.units,
     required this.l,
   });
 
@@ -319,6 +348,7 @@ class _MetricBento extends StatelessWidget {
   final List<HourlyPoint> hourly;
   final String timezone;
   final Color accent;
+  final UnitPrefs units;
   final AppL l;
 
   @override
@@ -335,11 +365,11 @@ class _MetricBento extends StatelessWidget {
     final wind = MetricCard(
       label: l.weatherWind,
       value: current.windSpeed != null
-          ? '${current.windSpeed!.round()} km/h'
+          ? fmtWind(current.windSpeed!, units, locale: locale)
           : '—',
       hint: current.windDirection?.cardinal,
       secondary: current.windGust != null
-          ? '${l.weatherGust} ${current.windGust!.round()} km/h'
+          ? '${l.weatherGust} ${fmtWind(current.windGust!, units, locale: locale)}'
           : null,
       icon: Icons.air,
       trailing: current.windDirection != null && (current.windSpeed ?? 0) > 0
@@ -359,7 +389,7 @@ class _MetricBento extends StatelessWidget {
       label: l.weatherHumidity,
       value: '${current.humidity.round()}%',
       hint: current.dewPoint != null
-          ? '${l.weatherDewpoint} ${current.dewPoint!.round()}°'
+          ? '${l.weatherDewpoint} ${tempValue(current.dewPoint!, units)}°'
           : null,
       icon: Icons.water_drop_outlined,
       progress: current.humidity / 100,
@@ -367,6 +397,7 @@ class _MetricBento extends StatelessWidget {
       weatherAccent: accent,
       delay: 80.ms,
     );
+    // Dew point hint honours the temperature unit so a °F user sees a °F value.
     // UV — index + descriptor, plus today's peak hour derived from hourly.
     // (No progress bar here: the two supporting lines already carry the read,
     // and a bar on top would tip the tile from informative into cluttered.)
@@ -381,12 +412,13 @@ class _MetricBento extends StatelessWidget {
       tone: _uvTone(current.uvIndex),
       delay: 140.ms,
     );
-    // PRESSURE — value + a plain barometric band (low / normal / high)
-    // relative to standard sea-level (1013 hPa).
+    // PRESSURE — value + a rising / steady / falling barometric TREND, derived
+    // by comparing the current reading with the forecast ~3h ahead (mirrors the
+    // web's `pressureTrend`). The arrow icon makes the direction glanceable.
     final pressure = MetricCard(
       label: l.weatherPressure,
       value: current.pressure != null
-          ? '${current.pressure!.round()} hPa'
+          ? fmtPressure(current.pressure!, units, locale: locale)
           : '—',
       hint: pressureInfo?.label,
       icon: pressureInfo?.icon ?? Icons.speed_outlined,
@@ -407,9 +439,7 @@ class _MetricBento extends StatelessWidget {
     // PRECIPITATION — today's total with the day's max chance.
     final precipitation = MetricCard(
       label: l.weatherPrecipitation,
-      value: precip.totalMm != null
-          ? '${_fmtMm(precip.totalMm!)} mm'
-          : '0 mm',
+      value: fmtPrecip(precip.totalMm ?? 0, units, locale: locale),
       hint: precip.maxChance != null
           ? l.weatherPrecipitationChance(precip.maxChance!)
           : null,
@@ -423,7 +453,7 @@ class _MetricBento extends StatelessWidget {
     // The second featured tile: it anchors the wide cell of the mixed row.
     final feelsLike = MetricCard(
       label: _feelsLabel(l),
-      value: '${current.feelsLike.round()}°',
+      value: '${tempValue(current.feelsLike, units)}°',
       hint: _feelsDelta(),
       icon: Icons.thermostat_outlined,
       tone: _feelsTone(),
@@ -533,16 +563,22 @@ class _MetricBento extends StatelessWidget {
     return best > 0 ? at : null;
   }
 
-  /// Classifies the current pressure into a barometric band against standard
-  /// sea-level pressure (1013 hPa) — the conventional low/normal/high read a
-  /// barometer face gives. A ~±9 hPa dead-band keeps the centre reading
-  /// "normal" so ordinary fluctuation doesn't flip the label.
+  /// Barometric TREND from the current reading vs the value ~3h out — the
+  /// rising/steady/falling read a barometer needle gives, which forecasts
+  /// change better than an absolute high/normal/low band. Delegates to the
+  /// pure [pressureTrend]; returns null (no hint, plain icon) when there isn't
+  /// enough data — exactly when the web hides its trend chip too.
   ({String label, IconData icon})? _pressureInfo() {
-    final p = current.pressure;
-    if (p == null) return null;
-    if (p >= 1022) return (label: 'High', icon: Icons.arrow_upward);
-    if (p <= 1005) return (label: 'Low', icon: Icons.arrow_downward);
-    return (label: 'Normal', icon: Icons.remove);
+    switch (pressureTrend(current.pressure, hourly)) {
+      case PressureTrend.rising:
+        return (label: 'Rising', icon: Icons.trending_up);
+      case PressureTrend.falling:
+        return (label: 'Falling', icon: Icons.trending_down);
+      case PressureTrend.steady:
+        return (label: 'Steady', icon: Icons.trending_flat);
+      case null:
+        return null;
+    }
   }
 
   /// Today's accumulated precipitation + the peak hourly chance, from the
@@ -565,12 +601,17 @@ class _MetricBento extends StatelessWidget {
     return '${h}h ${m.toString().padLeft(2, '0')}m daylight';
   }
 
-  /// Signed difference between feels-like and the dry-bulb temperature.
+  /// Signed difference between feels-like and the dry-bulb temperature. The
+  /// delta is a temperature *difference*, so for °F it scales by 1.8 only (no
+  /// +32 offset); the "vs X°" reference is a real reading, so it goes through
+  /// [tempValue].
   String? _feelsDelta() {
-    final d = (current.feelsLike - current.temperature).round();
+    final isF = units.temperature == TempUnit.f;
+    final rawDelta = current.feelsLike - current.temperature;
+    final d = (isF ? rawDelta * 1.8 : rawDelta).round();
     if (d == 0) return 'Same as actual';
     final sign = d > 0 ? '+' : '−';
-    return '$sign${d.abs()}° vs ${current.temperature.round()}°';
+    return '$sign${d.abs()}° vs ${tempValue(current.temperature, units)}°';
   }
 
   /// Warm tone when it feels hotter than it is, cool/info when colder.
@@ -605,9 +646,6 @@ class _MetricBento extends StatelessWidget {
     final mm = t.minute.toString().padLeft(2, '0');
     return '$hh:$mm';
   }
-
-  static String _fmtMm(double mm) =>
-      mm >= 10 ? mm.round().toString() : mm.toStringAsFixed(1);
 
   static String? _uvHint(double? uv) {
     if (uv == null) return null;
@@ -700,12 +738,14 @@ class _DailySection extends StatefulWidget {
     required this.days,
     required this.timezone,
     required this.currentCondition,
+    required this.units,
     this.accent,
   });
 
   final List<DailyPoint> days;
   final String timezone;
   final String currentCondition;
+  final UnitPrefs units;
   final Color? accent;
 
   @override
@@ -748,6 +788,7 @@ class _DailySectionState extends State<_DailySection> {
             days: shown,
             timezone: widget.timezone,
             currentCondition: widget.currentCondition,
+            units: widget.units,
           ),
         ),
       ],

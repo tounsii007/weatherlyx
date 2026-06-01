@@ -33,6 +33,8 @@ class WeatherRepository {
     double? lat,
     double? lon,
     bool forceRefresh = false,
+    String tempUnit = 'c',
+    String windUnit = 'kmh',
   }) async {
     if (placeId == null && (lat == null || lon == null)) {
       throw ArgumentError('placeId or (lat,lon) required');
@@ -56,7 +58,13 @@ class WeatherRepository {
     }
 
     try {
-      final fresh = await _api.getWeather(placeId: placeId, lat: lat, lon: lon);
+      final fresh = await _api.getWeather(
+        placeId: placeId,
+        lat: lat,
+        lon: lon,
+        tempUnit: tempUnit,
+        windUnit: windUnit,
+      );
       await _db.putWeather(
         key: key,
         placeId: fresh.place.id,
@@ -82,9 +90,18 @@ class WeatherRepository {
     int? placeId,
     double? lat,
     double? lon,
+    String tempUnit = 'c',
+    String windUnit = 'kmh',
   }) async {
     try {
-      await load(placeId: placeId, lat: lat, lon: lon, forceRefresh: true);
+      await load(
+        placeId: placeId,
+        lat: lat,
+        lon: lon,
+        forceRefresh: true,
+        tempUnit: tempUnit,
+        windUnit: windUnit,
+      );
     } catch (_) {/* best-effort */}
   }
 

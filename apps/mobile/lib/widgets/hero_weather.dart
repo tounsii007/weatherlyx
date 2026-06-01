@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../core/theme/tokens.dart';
 import '../core/theme/weather_palette.dart';
+import '../core/units/units.dart';
 import '../data/models/weather.dart';
 import 'glass_card.dart';
 import 'primitives/pill.dart';
@@ -22,12 +23,18 @@ class HeroWeather extends StatelessWidget {
     required this.placeName,
     required this.conditionLabel,
     required this.feelsLikeLabel,
+    this.units = UnitPrefs.metric,
     this.subtitle,
     this.highC,
     this.lowC,
   });
 
   final CurrentWeather current;
+
+  /// Display-unit preferences. Defaults to metric so existing call sites stay
+  /// valid; the dashboard threads the user's choice through.
+  final UnitPrefs units;
+
   final String placeName;
   final String conditionLabel;
   final String feelsLikeLabel;
@@ -42,8 +49,10 @@ class HeroWeather extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = WeatherPalette.pair(current.condition);
-    final temp = current.temperature.round();
-    final feels = current.feelsLike.round();
+    // Hero numbers honour the chosen temperature unit; the backend is always
+    // °C, so convert at the display edge.
+    final temp = tempValue(current.temperature, units);
+    final feels = tempValue(current.feelsLike, units);
     final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final feelsText = feelsLikeLabel.replaceFirst('{value}', '$feels°');
 
@@ -242,6 +251,7 @@ class HeroWeather extends StatelessWidget {
                 child: _SummaryLine(
                   highC: highC,
                   lowC: lowC,
+                  units: units,
                   feelsText: feelsText,
                 ),
               ).animate(delay: 140.ms).fadeIn(duration: 380.ms).moveX(begin: -6, end: 0),
@@ -312,11 +322,13 @@ class _SummaryLine extends StatelessWidget {
   const _SummaryLine({
     required this.highC,
     required this.lowC,
+    required this.units,
     required this.feelsText,
   });
 
   final double? highC;
   final double? lowC;
+  final UnitPrefs units;
   final String feelsText;
 
   @override
@@ -336,12 +348,12 @@ class _SummaryLine extends StatelessWidget {
         children: [
           if (hasRange) ...[
             TextSpan(
-              text: '↑${highC!.round()}°',
+              text: '↑${tempValue(highC!, units)}°',
               style: TextStyle(color: strong, fontWeight: FontWeight.w600),
             ),
             TextSpan(text: '  ', style: TextStyle(color: faint)),
             TextSpan(
-              text: '↓${lowC!.round()}°',
+              text: '↓${tempValue(lowC!, units)}°',
               style: TextStyle(color: dim, fontWeight: FontWeight.w600),
             ),
             TextSpan(text: '   ·   ', style: TextStyle(color: faint)),

@@ -112,6 +112,7 @@ class HourlyPoint {
   final int? precipitationProbability;
   final double? windSpeed;
   final double? windGust;
+  final double? pressure;
   final double? cloudCover;
   final double? humidity;
   final double? uvIndex;
@@ -127,6 +128,7 @@ class HourlyPoint {
     required this.precipitationProbability,
     required this.windSpeed,
     required this.windGust,
+    required this.pressure,
     required this.cloudCover,
     required this.humidity,
     required this.uvIndex,
@@ -143,6 +145,7 @@ class HourlyPoint {
         precipitationProbability: (j['precipitationProbability'] as num?)?.toInt(),
         windSpeed: _d(j['windSpeed']),
         windGust: _d(j['windGust']),
+        pressure: _d(j['pressure']),
         cloudCover: _d(j['cloudCover']),
         humidity: _d(j['humidity']),
         uvIndex: _d(j['uvIndex']),
@@ -159,6 +162,7 @@ class HourlyPoint {
         'precipitationProbability': precipitationProbability,
         'windSpeed': windSpeed,
         'windGust': windGust,
+        'pressure': pressure,
         'cloudCover': cloudCover,
         'humidity': humidity,
         'uvIndex': uvIndex,

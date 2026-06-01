@@ -4,6 +4,7 @@ import { useWeather } from '@weatherlyx/api';
 import { fmtTemp } from '@weatherlyx/shared';
 import {
   AnimatedBackground,
+  ForecastSource,
   HeroWeather,
   HourlyChart,
   SectionHeader,
@@ -16,12 +17,12 @@ import { ActiveAlertsBanner } from '@/components/ActiveAlertsBanner';
 import { AdvisoryChips } from '@/components/AdvisoryChips';
 import { AiSummaryCard } from '@/components/AiSummaryCard';
 import { AirQualityCard } from '@/components/AirQualityCard';
-import { CityMetricBento } from '@/components/city/CityMetricBento';
-import { CitySkeleton } from '@/components/city/CitySkeleton';
-import { SunMoonSection } from '@/components/city/SunMoonSection';
 import { ClimateCard } from '@/components/ClimateCard';
 import { DailyForecastSection } from '@/components/DailyForecastSection';
 import { MinutelyNowcastCard } from '@/components/MinutelyNowcastCard';
+import { CityMetricBento } from '@/components/city/CityMetricBento';
+import { CitySkeleton } from '@/components/city/CitySkeleton';
+import { SunMoonSection } from '@/components/city/SunMoonSection';
 import { conditionPhrase } from '@/components/city/weather-helpers';
 import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
@@ -106,7 +107,7 @@ export function CityDashboard({ placeId }: { placeId: number }) {
 
       <SunMoonSection daily={wx.data.daily[0]} locale={wx.data.locale} t={t} />
 
-      <DailyForecastSection days={wx.data.daily} units={units} locale={wx.data.locale} />
+      <DailyForecastSection days={wx.data.daily} units={units} locale={wx.data.locale} hourly={wx.data.hourly} />
 
       {wx.data.daily[0] && (
         <ClimateCard
@@ -122,6 +123,10 @@ export function CityDashboard({ placeId }: { placeId: number }) {
       <AirQualityCard data={wx.data.airQuality} />
 
       <AiSummaryCard placeId={Number(wx.data.place.id ?? placeId)} locale={wx.data.locale} />
+
+      {/* Provenance footer — quiet "Source: … · updated N min ago" line,
+          with a blended-confidence chip for ensemble readings. */}
+      <ForecastSource meta={wx.data.meta} locale={wx.data.locale} className="pt-1" />
     </div>
   );
 }
