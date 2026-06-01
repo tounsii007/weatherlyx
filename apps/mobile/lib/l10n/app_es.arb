@@ -191,5 +191,18 @@
   "conditionWind": "Ventoso",
   "conditionDust": "Polvo",
   "conditionHaze": "Calima",
-  "conditionUnknown": "—"
+  "conditionUnknown": "—",
+  "premiumBadge": "Premium",
+  "premiumUpgradeTitle": "Unlock Premium",
+  "premiumUpgradeSubtitle": "Plan around the weather with pro-grade tools.",
+  "premiumFeatureHistory": "40-year historical data",
+  "premiumFeatureRadar": "Advanced radar layers",
+  "premiumFeaturePlanner": "AI-powered trip planner",
+  "premiumFeatureAdsFree": "Ad-free everywhere",
+  "premiumUpgradeCta": "Upgrade",
+  "premiumWebHint": "Complete your upgrade securely in your browser:",
+  "premiumOpenWeb": "Open in browser",
+  "premiumCopyLink": "Copy link",
+  "premiumLinkCopied": "Link copied to clipboard",
+  "premiumNote": "Cancel anytime."
 }

@@ -108,7 +108,23 @@ export class BillingService {
   /** Inner dispatch — pure side effect, no idempotency. */
   private async dispatch(event: StripeEvent): Promise<string | null> {
     switch (event.type) {
-      case 'checkout.session.completed':
+      case 'checkout.session.completed': {
+        // The session created by our checkout-session endpoint carries
+        // `client_reference_id = <our userId>`. On completion Stripe has minted
+        // (or reused) a customer; we persist that customer id onto the user so
+        // every later subscription.* event resolves by `stripe_customer_id`, and
+        // we promote the user to premium right away.
+        const obj = event.data?.object as StripeCheckoutSessionLike | undefined;
+        if (!obj) return null;
+        const userId = obj.client_reference_id ?? obj.metadata?.userId ?? '';
+        const customerId = obj.customer ?? '';
+        if (userId) {
+          return this.linkAndPromote(userId, customerId);
+        }
+        // No reference id (e.g. a session created outside our flow) — fall back
+        // to the customer-id path so legacy/manually-created sessions still work.
+        return this.setTierByCustomer(customerId, 'premium');
+      }
       case 'customer.subscription.created':
       case 'customer.subscription.updated': {
         const obj = event.data?.object as StripeSubscriptionLike | undefined;
@@ -132,14 +148,53 @@ export class BillingService {
   private async setTierByCustomer(customerId: string, tier: 'free' | 'premium'): Promise<string | null> {
     if (!customerId) return null;
     const sql = this.db.query();
+    // Also stamp subscription_status + premium_since so the rest of the app has
+    // a queryable record beyond the coarse `tier`. `premium_since` is set the
+    // first time a user becomes premium (COALESCE keeps the original date across
+    // renewals) and cleared on downgrade so a re-subscription starts fresh.
+    const rows = tier === 'premium'
+      ? await sql`
+          UPDATE users
+             SET tier = 'premium',
+                 subscription_status = 'active',
+                 premium_since = COALESCE(premium_since, now()),
+                 updated_at = now()
+           WHERE stripe_customer_id = ${customerId}
+           RETURNING id
+        `
+      : await sql`
+          UPDATE users
+             SET tier = 'free',
+                 subscription_status = 'canceled',
+                 premium_since = NULL,
+                 updated_at = now()
+           WHERE stripe_customer_id = ${customerId}
+           RETURNING id
+        `;
+    const id = (rows[0]?.['id'] as string | undefined) ?? null;
+    if (id) this.log.log(`stripe→user ${id} now ${tier}`);
+    return id;
+  }
+
+  /**
+   * Attach the Stripe customer to the user (so future subscription.* events can
+   * resolve them) and promote them to premium. Keyed by our own user id from
+   * the checkout session's `client_reference_id`.
+   */
+  private async linkAndPromote(userId: string, customerId: string): Promise<string | null> {
+    const sql = this.db.query();
     const rows = await sql`
       UPDATE users
-         SET tier = ${tier}, updated_at = now()
-       WHERE stripe_customer_id = ${customerId}
+         SET tier = 'premium',
+             subscription_status = 'active',
+             premium_since = COALESCE(premium_since, now()),
+             stripe_customer_id = COALESCE(${customerId || null}, stripe_customer_id),
+             updated_at = now()
+       WHERE id::text = ${userId}
        RETURNING id
     `;
     const id = (rows[0]?.['id'] as string | undefined) ?? null;
-    if (id) this.log.log(`stripe→user ${id} now ${tier}`);
+    if (id) this.log.log(`stripe checkout→user ${id} now premium (customer ${customerId || 'n/a'})`);
     return id;
   }
 }
@@ -147,6 +202,11 @@ export class BillingService {
 interface StripeSubscriptionLike {
   customer?: string;
   status?: 'active' | 'trialing' | 'canceled' | 'past_due' | 'unpaid' | 'incomplete' | 'incomplete_expired';
+}
+interface StripeCheckoutSessionLike {
+  customer?: string;
+  client_reference_id?: string;
+  metadata?: { userId?: string };
 }
 interface StripeEvent {
   id?: string;

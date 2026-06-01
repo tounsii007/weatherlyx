@@ -151,7 +151,10 @@
       "advancedRadar": "Gelişmiş radar katmanları",
       "aiPlanner": "Yapay zekâ seyahat planlayıcısı",
       "adsFree": "Reklamsız"
-    }
+    },
+    "badge": "Premium",
+    "activeTitle": "Premium active",
+    "activeBody": "Thanks for supporting WeatherlyX. All premium features are unlocked."
   },
   "errors": {
     "generic": "Bir hata oluştu. Tekrar deneyin.",
@@ -293,5 +296,19 @@
       "moderate": "Orta",
       "minor": "Hafif"
     }
+  },
+  "paywall": {
+    "title": "Unlock WeatherlyX Premium",
+    "subtitle": "Plan around the weather with pro-grade tools.",
+    "upgrade": "Upgrade",
+    "note": "Cancel anytime.",
+    "successTitle": "You're Premium!",
+    "successBody": "Thanks for subscribing. Your premium features are unlocking now.",
+    "cancelledBody": "Checkout cancelled — you weren't charged. You can upgrade whenever you're ready.",
+    "backHome": "Back to weather",
+    "unconfiguredTitle": "Billing unavailable",
+    "unconfiguredBody": "Subscriptions aren't set up yet. Please check back soon.",
+    "errorTitle": "Could not start checkout",
+    "errorBody": "Please sign in and try again."
   }
 }

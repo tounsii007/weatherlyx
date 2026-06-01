@@ -11,6 +11,8 @@ import {
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { Paywall } from '@/components/Paywall';
+
 interface Leg {
   /** Stable client-only id — keys the AnimatePresence list so add/remove
    *  animates the correct card. Never sent to the API (payload is mapped). */
@@ -145,21 +147,27 @@ export function TripPlannerClient({ apiBaseUrl }: { apiBaseUrl: string }) {
     }
   }
 
-  if (gateState) {
+  // Premium gate (HTTP 402 from the API when PREMIUM_ENFORCED is on) → show the
+  // full paywall with an Upgrade CTA rather than a generic error, then let the
+  // user step back to their route.
+  if (gateState === 'premium') {
+    return (
+      <div className="space-y-4">
+        <Paywall />
+        <Button variant="ghost" onClick={() => setGateState(null)}>
+          {t.has('common.cancel') ? t('common.cancel') : 'Go back'}
+        </Button>
+      </div>
+    );
+  }
+
+  if (gateState === 'auth') {
     return (
       <EmptyState
         icon={<AlertTriangle className="h-7 w-7" strokeWidth={1.5} aria-hidden />}
-        tone={gateState === 'auth' ? 'warning' : 'weather'}
-        title={
-          gateState === 'auth'
-            ? (t.has('trip.errorAuth') ? t('trip.errorAuth') : 'Sign in to use the trip planner.')
-            : (t.has('trip.errorPremium') ? t('trip.errorPremium') : 'Upgrade to premium to plan trips.')
-        }
-        description={
-          gateState === 'auth'
-            ? 'Your route stays on this device until you save it.'
-            : 'Get 40-year historical data, advanced radar, and the AI trip planner.'
-        }
+        tone="warning"
+        title={t.has('trip.errorAuth') ? t('trip.errorAuth') : 'Sign in to use the trip planner.'}
+        description="Your route stays on this device until you save it."
         action={
           <Button variant="weather" onClick={() => setGateState(null)}>
             Go back

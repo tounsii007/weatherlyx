@@ -78,7 +78,10 @@ describe('BillingService.handle', () => {
           return Promise.resolve([]);
         }
         if (sql.includes('UPDATE users')) {
-          observed.tiers.push(vals[0] as string);
+          // The tier is now written as a SQL literal (SET tier = 'premium'|'free')
+          // rather than a bound parameter, so detect it from the statement text.
+          if (/tier = 'premium'/.test(sql)) observed.tiers.push('premium');
+          else if (/tier = 'free'/.test(sql)) observed.tiers.push('free');
           return Promise.resolve([{ id: userId }]);
         }
         return Promise.resolve([]);
@@ -97,6 +100,34 @@ describe('BillingService.handle', () => {
     } as any);
     expect(out).toEqual({ userId: 'u-42', duplicate: false });
     expect(observed.tiers).toEqual(['premium']);
+  });
+
+  it('links the customer to the user and promotes on checkout.session.completed', async () => {
+    // The session carries our own user id in client_reference_id; the handler
+    // should resolve the user by id (not by customer) and promote them.
+    const updates: { byId: string[]; setStripe: boolean } = { byId: [], setStripe: false };
+    const db = {
+      query: () => (strings: TemplateStringsArray, ...vals: any[]) => {
+        const sql = strings.join('?');
+        if (sql.includes('INSERT INTO stripe_processed_events')) return Promise.resolve([{ event_id: vals[0] }]);
+        if (sql.includes('UPDATE stripe_processed_events')) return Promise.resolve([]);
+        if (sql.includes('UPDATE users') && sql.includes('id::text')) {
+          updates.byId.push(vals[vals.length - 1] as string); // userId is the last bound value
+          if (sql.includes('stripe_customer_id')) updates.setStripe = true;
+          return Promise.resolve([{ id: 'user-77' }]);
+        }
+        return Promise.resolve([]);
+      },
+    } as any;
+    const svc = new BillingService(db);
+    const out = await svc.handle({
+      id: 'evt_checkout',
+      type: 'checkout.session.completed',
+      data: { object: { customer: 'cus_new', client_reference_id: 'user-77' } },
+    } as any);
+    expect(out).toEqual({ userId: 'user-77', duplicate: false });
+    expect(updates.byId).toContain('user-77');
+    expect(updates.setStripe).toBe(true);
   });
 
   it('demotes user to free on subscription deletion', async () => {

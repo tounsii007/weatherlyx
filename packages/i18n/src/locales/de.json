@@ -165,12 +165,29 @@
   "premium": {
     "title": "Premium freischalten",
     "cta": "7 Tage kostenlos testen",
+    "badge": "Premium",
+    "activeTitle": "Premium aktiv",
+    "activeBody": "Danke, dass du WeatherlyX unterstützt. Alle Premium-Funktionen sind freigeschaltet.",
     "features": {
       "history": "40 Jahre historische Daten",
       "advancedRadar": "Erweiterte Radar-Layer",
       "aiPlanner": "KI-Reiseplaner",
       "adsFree": "Werbefrei überall"
     }
+  },
+  "paywall": {
+    "title": "WeatherlyX Premium freischalten",
+    "subtitle": "Plane mit professionellen Tools rund ums Wetter.",
+    "upgrade": "Upgraden",
+    "note": "Jederzeit kündbar.",
+    "successTitle": "Du bist Premium!",
+    "successBody": "Danke für dein Abo. Deine Premium-Funktionen werden jetzt freigeschaltet.",
+    "cancelledBody": "Bezahlung abgebrochen — dir wurde nichts berechnet. Du kannst jederzeit upgraden.",
+    "backHome": "Zurück zum Wetter",
+    "unconfiguredTitle": "Zahlung nicht verfügbar",
+    "unconfiguredBody": "Abos sind noch nicht eingerichtet. Bitte schau später wieder vorbei.",
+    "errorTitle": "Bezahlvorgang fehlgeschlagen",
+    "errorBody": "Bitte melde dich an und versuche es erneut."
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",

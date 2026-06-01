@@ -6,6 +6,7 @@ import '../../features/favorites/favorites_screen.dart';
 import '../../features/forecast/forecast_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/premium/upgrade_screen.dart';
 import '../../features/radar/radar_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/settings/settings_screen.dart';
@@ -32,6 +33,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/favorites', builder: (_, __) => const FavoritesScreen()),
       GoRoute(path: '/radar',     builder: (_, __) => const RadarScreen()),
       GoRoute(path: '/settings',  builder: (_, __) => const SettingsScreen()),
+      GoRoute(path: '/upgrade',   builder: (_, __) => const UpgradeScreen()),
       GoRoute(path: '/compare',   builder: (_, __) => const CompareScreen()),
       GoRoute(
         path: '/forecast/:placeId',

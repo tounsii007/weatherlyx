@@ -6,8 +6,9 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-import { Premium } from '../auth/auth.decorators.js';
+import { Public } from '../auth/auth.decorators.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { PremiumGuard } from '../auth/premium.guard.js';
 
 import { HistoricalService } from './historical.service.js';
 import { TripPlannerService} from './trip-planner.service.js';
@@ -32,11 +33,25 @@ class TripDto {
   legs!: TripLegDto[];
 }
 
+/**
+ * Premium feature surface (trip risk scoring + historical/climatology).
+ *
+ * Access model:
+ *   - `@Public()` keeps the JwtAuthGuard from hard-rejecting anonymous callers,
+ *     but the guard still parses a bearer token when present so `req.user.tier`
+ *     is available to {@link PremiumGuard}.
+ *   - {@link PremiumGuard} runs second and does the actual gating, which is a
+ *     no-op (open to everyone) unless `PREMIUM_ENFORCED=true`. When enforced,
+ *     non-premium / anonymous callers get HTTP 402 `{ error:'premium_required' }`.
+ *
+ * Guard order matters: JwtAuthGuard MUST precede PremiumGuard so the parsed
+ * identity exists before the tier check.
+ */
 @ApiTags('premium')
 @ApiBearerAuth()
 @Controller('premium')
-@UseGuards(JwtAuthGuard)
-@Premium()
+@Public()
+@UseGuards(JwtAuthGuard, PremiumGuard)
 export class PremiumController {
   constructor(
     private readonly tripPlanner: TripPlannerService,

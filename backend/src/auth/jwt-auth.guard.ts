@@ -27,13 +27,21 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const req = ctx.switchToHttp().getRequest();
+
     const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC, [
       ctx.getHandler(),
       ctx.getClass(),
     ]);
-    if (isPublic) return true;
+    if (isPublic) {
+      // Best-effort identity on public routes: if a valid bearer token is
+      // present, populate `req.user` so downstream guards (e.g. PremiumGuard)
+      // and handlers can read the caller's tier. A missing or invalid token is
+      // simply ignored here — the route stays public either way.
+      await this.attachUserIfPresent(req);
+      return true;
+    }
 
-    const req = ctx.switchToHttp().getRequest();
     const auth = req.headers['authorization'];
     if (typeof auth !== 'string' || !auth.startsWith('Bearer ')) {
       throw new UnauthorizedException();
@@ -59,5 +67,27 @@ export class JwtAuthGuard implements CanActivate {
 
     req.user = payload;
     return true;
+  }
+
+  /**
+   * Parse a bearer token if one is present and valid, attaching the payload to
+   * `req.user`. Never throws — used on public routes where auth is optional but
+   * a recognised identity (and its tier) is still useful downstream.
+   */
+  private async attachUserIfPresent(req: {
+    headers: Record<string, unknown>;
+    user?: unknown;
+  }): Promise<void> {
+    const auth = req.headers['authorization'];
+    if (typeof auth !== 'string' || !auth.startsWith('Bearer ')) return;
+    try {
+      const payload = await this.jwt.verifyAsync<{ sub: string; typ?: string; tier?: string }>(
+        auth.slice('Bearer '.length),
+      );
+      if (payload.typ && payload.typ !== 'access') return;
+      req.user = payload;
+    } catch {
+      // Invalid/expired token on a public route → stay anonymous.
+    }
   }
 }

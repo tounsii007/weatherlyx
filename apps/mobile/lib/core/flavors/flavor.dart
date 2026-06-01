@@ -28,6 +28,25 @@ class FlavorScope {
         : 'https://api.weatherlyx.app';
   }
 
+  /// Public web app base URL. Used to send the user to the hosted upgrade /
+  /// checkout flow (`<webAppUrl>/<locale>/upgrade`) since the mobile app does
+  /// not run Stripe Checkout in-app. Overridable via
+  /// `--dart-define=WEATHERLY_WEB_URL=...`.
+  static String get webAppUrl {
+    const fromEnv = String.fromEnvironment('WEATHERLY_WEB_URL', defaultValue: '');
+    if (fromEnv.isNotEmpty) return fromEnv;
+    return _current == Flavor.dev
+        ? 'https://staging.weatherlyx.app'
+        : 'https://weatherlyx.app';
+  }
+
+  /// Build the locale-aware upgrade URL the Upgrade screen surfaces.
+  static String upgradeUrl(String locale) {
+    final base = webAppUrl.replaceAll(RegExp(r'/$'), '');
+    final loc = locale.isEmpty ? 'en' : locale;
+    return '$base/$loc/upgrade';
+  }
+
   /// Sentry DSN per flavor. Empty in dev unless explicitly defined.
   static String get sentryDsn {
     const dev = String.fromEnvironment('SENTRY_DSN_DEV', defaultValue: '');

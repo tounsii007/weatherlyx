@@ -1,7 +1,7 @@
 import { useQuery, useMutation, type UseQueryOptions } from '@tanstack/react-query';
 import type { WeatherResponse, PlaceSuggestion } from '@weatherlyx/shared';
 
-import { type WeatherlyClient } from './client';
+import { type MeProfile, type WeatherlyClient } from './client';
 import { queryKeys } from './query-keys';
 
 export interface UseWeatherArgs {
@@ -72,6 +72,57 @@ export function useAiSummary(client: WeatherlyClient) {
   return useMutation({
     mutationFn: (args: { placeId: number; locale: string; audience?: 'general' | 'commute' | 'family' | 'outdoor' }) =>
       client.aiSummary(args),
+  });
+}
+
+/**
+ * Current authenticated profile (`GET /v1/me`). `null` while signed out.
+ *
+ * Cached for a few minutes — tier only changes on a billing event, and the
+ * paywall reacts within one cache window. `retry: false` so a 401 (anonymous)
+ * resolves immediately to `null` instead of retrying.
+ */
+export function useMe(client: WeatherlyClient) {
+  return useQuery<MeProfile | null>({
+    queryKey: queryKeys.me(),
+    queryFn: () => client.getMe(),
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    retry: false,
+  });
+}
+
+/**
+ * Premium gate for the UI. Derives `premium` from the user's tier.
+ *
+ * Returns the loading + signed-in flags too so callers can avoid flashing a
+ * paywall before the profile has resolved. While loading, `premium` is `false`
+ * but `isLoading` is `true` — gate any destructive "you're not premium" UI on
+ * `!isLoading`.
+ */
+export function usePremium(client: WeatherlyClient): {
+  premium: boolean;
+  signedIn: boolean;
+  isLoading: boolean;
+  tier: string | null;
+} {
+  const { data, isLoading } = useMe(client);
+  return {
+    premium: data?.tier === 'premium',
+    signedIn: data != null,
+    isLoading,
+    tier: data?.tier ?? null,
+  };
+}
+
+/**
+ * Start a premium Checkout. On success the caller redirects the browser to the
+ * returned Stripe URL. A {@link BillingUnconfiguredError} surfaces as the
+ * mutation error so the UI can show a "billing unavailable" message.
+ */
+export function useCheckoutSession(client: WeatherlyClient) {
+  return useMutation({
+    mutationFn: (): Promise<{ url: string }> => client.createCheckoutSession(),
   });
 }
 

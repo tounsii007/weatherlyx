@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/push_subscription_handle.dart';
 import '../../core/i18n/locale_controller.dart';
@@ -10,6 +11,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/units/units.dart';
 import '../../core/units/units_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/primitives/premium_badge.dart';
 import '../../widgets/primitives/section_header.dart';
 import '../../widgets/primitives/surface.dart';
 import '../../widgets/primitives/wx_segmented_control.dart';
@@ -55,6 +57,83 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
+          // Premium / upgrade card — taps through to the dedicated Upgrade
+          // screen (benefits + secure web checkout link).
+          enter(
+            Surface(
+              tier: SurfaceTier.t2,
+              radius: WxTokens.radiusLg,
+              padding: EdgeInsets.zero,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(WxTokens.radiusLg),
+                onTap: () => context.push('/upgrade'),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .primary
+                              .withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(WxTokens.radiusMd),
+                        ),
+                        child: Icon(
+                          Icons.auto_awesome,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: WxTokens.space4),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  l.premiumUpgradeTitle,
+                                  style: const TextStyle(
+                                    fontFamily: 'Manrope',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(width: WxTokens.space2),
+                                const PremiumBadge(),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l.premiumUpgradeSubtitle,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.65),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: WxTokens.space4),
+
           // Theme card
           enter(
             Surface(

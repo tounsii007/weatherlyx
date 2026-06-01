@@ -1,17 +1,20 @@
 'use client';
 
+import { usePremium } from '@weatherlyx/api';
 import {
-  MotionDiv, MotionSpan, SectionHeader, SegmentedControl, Surface,
+  Button, MotionDiv, MotionSpan, SectionHeader, SegmentedControl, Surface,
 } from '@weatherlyx/ui';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ChevronDown, Languages, Monitor, Moon, Sun } from 'lucide-react';
+import { BadgeCheck, ChevronDown, Languages, Monitor, Moon, Sparkles, Sun } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { PremiumBadge } from '@/components/PremiumBadge';
 import { PushOptIn } from '@/components/PushOptIn';
+import { useApi } from '@/lib/api-context';
 import { useUi } from '@/lib/store';
 
 export interface SettingsClientProps {
@@ -78,8 +81,13 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
 
   return (
     <div className="space-y-6">
-      {/* Units */}
+      {/* Premium / upgrade */}
       <Section index={0} reduce={reduce}>
+        <PremiumSection locale={params?.locale ?? 'en'} />
+      </Section>
+
+      {/* Units */}
+      <Section index={1} reduce={reduce}>
         <SectionHeader title={t.has('settings.units') ? t('settings.units') : 'Units'} />
         <div className="space-y-4">
           <Row label={t.has('settings.temperature') ? t('settings.temperature') : 'Temperature'}>
@@ -124,7 +132,7 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
       </Section>
 
       {/* Appearance */}
-      <Section index={1} reduce={reduce}>
+      <Section index={2} reduce={reduce}>
         <SectionHeader title={t.has('settings.appearance') ? t('settings.appearance') : 'Appearance'} />
         <Row label={t.has('settings.theme') ? t('settings.theme') : 'Theme'}>
           <div className="flex items-center gap-2.5">
@@ -163,7 +171,7 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
       </Section>
 
       {/* Language */}
-      <Section index={2} reduce={reduce}>
+      <Section index={3} reduce={reduce}>
         <SectionHeader title={t.has('settings.language') ? t('settings.language') : 'Language'} />
         <div className="group relative">
           <Languages
@@ -191,12 +199,75 @@ export function SettingsClient({ apiBaseUrl }: SettingsClientProps) {
       </Section>
 
       {/* Notifications */}
-      <Section index={3} reduce={reduce}>
+      <Section index={4} reduce={reduce}>
         <SectionHeader
           title={t.has('settings.notifications') ? t('settings.notifications') : 'Notifications'}
         />
         <PushOptIn placeId={defaultPlaceId} apiBaseUrl={apiBaseUrl} />
       </Section>
+    </div>
+  );
+}
+
+/**
+ * PremiumSection — settings entry point for the subscription.
+ *
+ * Shows the user's current state from {@link usePremium}: a confirmation row
+ * when already premium, otherwise a short pitch with an "Upgrade" button that
+ * routes to the dedicated /upgrade page. Anonymous users see the upgrade CTA
+ * too (the upgrade flow prompts sign-in at checkout). Colours are token-driven.
+ */
+function PremiumSection({ locale }: { locale: string }) {
+  const t = useTranslations();
+  const router = useRouter();
+  const api = useApi();
+  const { premium, isLoading } = usePremium(api);
+
+  if (premium) {
+    return (
+      <div className="flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-success/15 text-success">
+          <BadgeCheck className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="font-display text-fluid-base font-semibold">
+              {t.has('premium.activeTitle') ? t('premium.activeTitle') : 'Premium active'}
+            </h3>
+            <PremiumBadge />
+          </div>
+          <p className="text-fluid-xs text-muted-fg">
+            {t.has('premium.activeBody')
+              ? t('premium.activeBody')
+              : 'Thanks for supporting WeatherlyX. All premium features are unlocked.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-weather/15 text-weather">
+        <Sparkles className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-display text-fluid-base font-semibold">
+          {t.has('premium.title') ? t('premium.title') : 'Go Premium'}
+        </h3>
+        <p className="text-fluid-xs text-muted-fg">
+          {t.has('paywall.subtitle')
+            ? t('paywall.subtitle')
+            : 'Plan around the weather with pro-grade tools.'}
+        </p>
+      </div>
+      <Button
+        variant="weather"
+        onClick={() => router.push(`/${locale}/upgrade`)}
+        disabled={isLoading}
+      >
+        {t.has('paywall.upgrade') ? t('paywall.upgrade') : 'Upgrade'}
+      </Button>
     </div>
   );
 }

@@ -13,4 +13,6 @@ export const queryKeys = {
     summary: (placeId: number, locale: string, audience: string) =>
       ['ai', 'summary', placeId, locale, audience] as const,
   },
+  /** Authenticated profile + tier (`GET /v1/me`). */
+  me: () => ['me'] as const,
 } as const;

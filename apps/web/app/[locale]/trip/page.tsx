@@ -1,6 +1,8 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getTranslations } from 'next-intl/server';
 
+import { PremiumBadge } from '@/components/PremiumBadge';
+
 import { TripPlannerClient } from './_trip-client';
 
 export const dynamic = 'force-dynamic';
@@ -21,9 +23,12 @@ export default async function TripPage({
   return (
     <main className="mx-auto max-w-3xl px-4 pt-12 pb-24 text-card-fg">
       <header className="mb-6 space-y-1">
-        <h1 className="text-2xl font-semibold">
-          {t.has('trip.title') ? t('trip.title') : 'Trip planner'}
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">
+            {t.has('trip.title') ? t('trip.title') : 'Trip planner'}
+          </h1>
+          <PremiumBadge />
+        </div>
         <p className="text-sm opacity-70">
           {t.has('trip.subtitle')
             ? t('trip.subtitle')

@@ -191,5 +191,18 @@
   "conditionWind": "Windig",
   "conditionDust": "Staubig",
   "conditionHaze": "Dunst",
-  "conditionUnknown": "—"
+  "conditionUnknown": "—",
+  "premiumBadge": "Premium",
+  "premiumUpgradeTitle": "Premium freischalten",
+  "premiumUpgradeSubtitle": "Plane mit professionellen Tools rund ums Wetter.",
+  "premiumFeatureHistory": "40 Jahre historische Daten",
+  "premiumFeatureRadar": "Erweiterte Radar-Layer",
+  "premiumFeaturePlanner": "KI-Reiseplaner",
+  "premiumFeatureAdsFree": "Werbefrei überall",
+  "premiumUpgradeCta": "Upgraden",
+  "premiumWebHint": "Schließe dein Upgrade sicher im Browser ab:",
+  "premiumOpenWeb": "Im Browser öffnen",
+  "premiumCopyLink": "Link kopieren",
+  "premiumLinkCopied": "Link in die Zwischenablage kopiert",
+  "premiumNote": "Jederzeit kündbar."
 }

@@ -5,13 +5,39 @@ import {
   type PlaceSuggestion,
   type Units,
 } from '@weatherlyx/shared';
-import ky, { type KyInstance } from 'ky';
+import ky, { HTTPError, type KyInstance } from 'ky';
+
+/** Thrown by `createCheckoutSession()` when the server reports Stripe is not
+ *  configured (HTTP 503). Lets the UI distinguish "billing off" from a
+ *  transient error. */
+export class BillingUnconfiguredError extends Error {
+  constructor() {
+    super('billing_unconfigured');
+    this.name = 'BillingUnconfiguredError';
+  }
+}
+
+/** True when `err` is a ky HTTPError carrying the given response status. */
+function isHttpStatus(err: unknown, status: number): boolean {
+  return err instanceof HTTPError && err.response.status === status;
+}
 
 export interface ClimateNormal {
   normalMin: number;
   normalMax: number;
   samples: number;
   baseline: string;
+}
+
+/** Subset of the authenticated profile returned by `GET /v1/me`. */
+export interface MeProfile {
+  id: string;
+  email: string;
+  locale: string;
+  units: string;
+  tier: 'free' | 'premium' | string;
+  premium_since: string | null;
+  created_at: string;
 }
 
 export interface WeatherlyClientConfig {
@@ -94,6 +120,42 @@ export class WeatherlyClient {
       .get('climate/normal', { searchParams: { lat, lon } })
       .json<{ normal: ClimateNormal | null }>();
     return json.normal ?? null;
+  }
+
+  /**
+   * Authenticated profile + tier for the current user (`GET /v1/me`).
+   *
+   * Sends credentials so the web's cookie session authenticates; mobile/native
+   * callers authenticate via the bearer token from `getAccessToken`. Returns
+   * `null` on 401 (signed-out) so callers can treat "anonymous" as a normal
+   * state rather than an error.
+   */
+  async getMe(): Promise<MeProfile | null> {
+    try {
+      return await this.http.get('me', { credentials: 'include' }).json<MeProfile>();
+    } catch (e) {
+      if (isHttpStatus(e, 401)) return null;
+      throw e;
+    }
+  }
+
+  /**
+   * Create a Stripe Checkout Session for the premium plan
+   * (`POST /v1/billing/checkout-session`) and return the hosted URL to redirect
+   * to. Auth required.
+   *
+   * Throws a tagged {@link BillingUnconfiguredError} on a 503 so the UI can
+   * show a "billing unavailable" message instead of a generic failure.
+   */
+  async createCheckoutSession(): Promise<{ url: string }> {
+    try {
+      return await this.http
+        .post('billing/checkout-session', { credentials: 'include' })
+        .json<{ url: string }>();
+    } catch (e) {
+      if (isHttpStatus(e, 503)) throw new BillingUnconfiguredError();
+      throw e;
+    }
   }
 
   raw(): KyInstance {
