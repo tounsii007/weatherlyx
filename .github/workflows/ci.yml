@@ -152,7 +152,16 @@ jobs:
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v6
-      - run: cp .env.example .env
+      - name: prepare .env
+        run: |
+          cp .env.example .env
+          # The one-shot places-seed downloads geonames cities1000.zip (~35 MB)
+          # from the public internet. This smoke test only verifies the stack
+          # boots and /v1/health + web respond — not the geonames import — so
+          # make the seeder self-skip (COUNT 0 >= 0) instead of depending on a
+          # flaky external download. backend's service_completed_successfully
+          # dependency on places-seed is still satisfied (it exits 0).
+          echo "SEED_PLACES_MIN_ROWS=0" >> .env
       - name: compose up
         run: |
           docker compose up -d --build postgres redis migrate backend web

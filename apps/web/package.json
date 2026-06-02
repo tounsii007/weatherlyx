@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "build:icons": "node tools/build-icons.mjs"
+    "build:icons": "node tools/build-icons.mjs",
+    "size": "node tools/check-bundle-size.mjs"
   },
   "dependencies": {
     "@sentry/nextjs": "10.53.1",

@@ -52,7 +52,7 @@ export function CitySearchTrigger() {
         <span className="hidden sm:inline">{t('search.placeholder')}</span>
         <span
           aria-hidden
-          className="ml-1 hidden items-center gap-0.5 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-fg/55 transition-colors group-hover:border-white/20 sm:inline-flex"
+          className="ml-1 hidden items-center gap-0.5 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-fg/70 transition-colors group-hover:border-white/20 sm:inline-flex"
         >
           {isMac ? '⌘' : 'Ctrl'}
           <span>K</span>
