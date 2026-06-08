@@ -64,6 +64,6 @@
     "@weatherlyx/config": "workspace:*",
     "tsx": "4.22.3",
     "typescript": "5.5.4",
-    "vitest": "2.1.9"
+    "vitest": "3.2.6"
   }
 }
