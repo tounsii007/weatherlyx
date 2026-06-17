@@ -23,8 +23,12 @@ class AppCheckService {
     await FirebaseAppCheck.instance.activate(
       // Debug provider in dev; on a real device the system provider takes over.
       // The debug token must be registered in the Firebase console for `kDebugMode` builds.
-      androidProvider: kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity,
-      appleProvider: kDebugMode ? AppleProvider.debug : AppleProvider.appAttestWithDeviceCheckFallback,
+      providerAndroid: kDebugMode
+          ? const AndroidDebugProvider()
+          : const AndroidPlayIntegrityProvider(),
+      providerApple: kDebugMode
+          ? const AppleDebugProvider()
+          : const AppleAppAttestWithDeviceCheckFallbackProvider(),
     );
     // Auto-refresh keeps the token rotating without us reaching for it.
     await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(true);

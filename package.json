@@ -21,14 +21,14 @@
   },
   "devDependencies": {
     "@weatherlyx/config": "workspace:*",
-    "prettier": "3.8.3",
-    "turbo": "2.9.14",
-    "typescript": "5.5.4"
+    "prettier": "3.8.4",
+    "turbo": "2.9.18",
+    "typescript": "6.0.3"
   },
   "pnpm": {
     "overrides": {
-      "react": "19.0.0",
-      "react-dom": "19.0.0",
+      "react": "19.2.7",
+      "react-dom": "19.2.7",
       "fast-xml-parser": ">=5.8.0",
       "fast-uri": ">=3.1.2",
       "lodash": ">=4.17.23",

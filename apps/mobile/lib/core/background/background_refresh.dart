@@ -33,7 +33,7 @@ class BackgroundRefresh {
   /// `runApp`. Calling more than once is a no-op.
   static Future<void> init() async {
     if (kIsWeb) return;
-    await Workmanager().initialize(_dispatcher, isInDebugMode: kDebugMode);
+    await Workmanager().initialize(_dispatcher);
     await HomeWidget.setAppGroupId(_widgetGroup);
   }
 
@@ -52,7 +52,7 @@ class BackgroundRefresh {
       ),
       backoffPolicy: BackoffPolicy.exponential,
       backoffPolicyDelay: const Duration(minutes: 10),
-      existingWorkPolicy: ExistingWorkPolicy.replace,
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.replace,
     );
   }
 

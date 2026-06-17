@@ -1,10 +1,18 @@
 targets:
   $default:
     builders:
-      openapi_generator|openapi_generator:
+      # openapi_generator was removed from dev_dependencies (analyzer version
+      # conflict — see pubspec.yaml). The marker file lib/data/generated/
+      # weatherly_api_client.dart still carries an @Openapi annotation; exclude
+      # the generated/ tree so json_serializable & friends don't try to resolve
+      # that now-absent annotation and abort the whole build. The typed dio
+      # client under lib/data/generated/openapi/ is checked in and regenerated
+      # out-of-band via tools/ when the OpenAPI spec changes.
+      json_serializable:
         generate_for:
-          - lib/data/generated/weatherly_api_client.dart
-        options:
-          additional_properties:
-            pubName: weatherlyx_openapi
-            serializationLibrary: json_serializable
+          exclude:
+            - lib/data/generated/**
+      source_gen|combining_builder:
+        generate_for:
+          exclude:
+            - lib/data/generated/**
