@@ -38,7 +38,7 @@ class PushService {
 
     // 1) local notifications channel + init.
     await _localNotifications.initialize(
-      const InitializationSettings(
+      settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(),
       ),
@@ -63,10 +63,10 @@ class PushService {
       final n = m.notification;
       if (n == null) return;
       _localNotifications.show(
-        n.hashCode,
-        n.title,
-        n.body,
-        NotificationDetails(
+        id: n.hashCode,
+        title: n.title,
+        body: n.body,
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _channel.id,
             _channel.name,
