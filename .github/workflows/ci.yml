@@ -1,4 +1,4 @@
-﻿name: ci
+name: ci
 on:
   push:
     branches: [main]
@@ -42,7 +42,7 @@ jobs:
       DATABASE_URL: postgres://weatherlyx:weatherlyx@localhost:5432/weatherlyx
       REDIS_URL: redis://localhost:6379
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with: { node-version: 20, cache: pnpm }
@@ -79,7 +79,7 @@ jobs:
       run:
         working-directory: apps/mobile
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '3.41.x', channel: stable, cache: true }
       - run: flutter pub get
@@ -103,7 +103,7 @@ jobs:
       matrix:
         target: [backend, web]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - name: Log in to GHCR
@@ -151,7 +151,7 @@ jobs:
     needs: [docker]
     if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: prepare .env
         run: |
           cp .env.example .env

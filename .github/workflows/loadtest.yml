@@ -1,4 +1,4 @@
-﻿name: Load test (k6)
+name: Load test (k6)
 
 on:
   pull_request:
@@ -46,7 +46,7 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
@@ -114,7 +114,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install k6
         run: |
           sudo gpg -k
