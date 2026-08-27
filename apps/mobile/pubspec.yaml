@@ -40,7 +40,7 @@ dependencies:
   cached_network_image: ^3.4.1
 
   # maps
-  maplibre_gl: ^0.26.1
+  maplibre_gl: ^0.27.0
 
   # location + permissions
   geolocator: ^14.0.2
